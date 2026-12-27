@@ -25,9 +25,6 @@ export interface CharacterDraft extends CharacterData {
 	id: string;
 	firstName: string;
 	lastName: string;
-	race: string;
-	class: string;
-	level: number;
 	motivation: string;
 	description: string;
 	trait: string;
@@ -81,13 +78,13 @@ export function getCharacterCardPresentation(
 	notes: readonly CardNote[],
 	viewMode: CampaignCardViewMode,
 	hasToggleCollapse: boolean,
+	summary = "",
 ): CampaignCardPresentation {
 	const hasNotesData = hasCampaignCardNoteData(notes);
 	const hasCardData = [
 		character.firstName,
 		character.lastName,
-		character.race,
-		character.class,
+		summary,
 		character.motivation,
 		character.description,
 		character.trait,
@@ -152,9 +149,6 @@ export function createCharacterDraft(
 		id: `new-${entityType}-${now}`,
 		firstName: "",
 		lastName: "",
-		race: "",
-		class: "",
-		level: 1,
 		motivation: "",
 		description: "",
 		trait: "",

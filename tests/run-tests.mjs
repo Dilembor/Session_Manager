@@ -1,3 +1,4 @@
+import { characters as adventurerRules, characterLevel } from "../shared/game-systems/systems/dnd55/characters.ts";
 import { setSourceCatalog } from "../src/shared/lib/sourceCatalog.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -211,6 +212,7 @@ import {
 	rollDiceFormula as evaluateFormula,
 } from "../src/shared/lib/index.js";
 import { dice as dndDice } from "../shared/game-systems/systems/dnd55/dice.ts";
+const createCampaignEntityCommands = repository => createEntityCommands(repository, adventurerRules);
 const rollDiceFormula = input => evaluateFormula(input, dndDice);
 import {
 	extractContentTokens,
@@ -1189,7 +1191,7 @@ const {
 } = require("../server/modules/ai/application/aiChatCommands.ts");
 const {
 	CAMPAIGN_ENTITY_TYPES,
-	createCampaignEntityCommands,
+	createCampaignEntityCommands: createEntityCommands,
 	getEntityDisplayName: getServerCampaignEntityDisplayName,
 } = require("../server/modules/campaign/application/campaignEntityCommands.ts");
 const {
@@ -47004,7 +47006,7 @@ await run("CharacterCardModel derives fields and maintains notes", async () => {
 	});
 	assert.equal(model.displayName, "Ім'я");
 	assert.equal(model.fullName, "Ім'я Прізвище");
-	assert.equal(model.level, 3);
+	assert.equal(characterLevel(model.character), 3);
 	assert.equal(model.notes.length, 0);
 	const noteId = getNotesForRender(model.notes)[0].id;
 	const updatedNotes = model.withUpdatedNote(noteId, { title: "T" });

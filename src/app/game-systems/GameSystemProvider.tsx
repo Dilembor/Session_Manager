@@ -1,3 +1,4 @@
+import { basicSheet, CharacterSheetProvider, type CharacterSheet } from "../../widgets/campaign-entity-card/index.js";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { systems, type SystemId } from "../../../shared/game-systems/registry.ts";
 import type { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
@@ -7,6 +8,7 @@ import { DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.j
 
 interface GameUI {
 	dice?: DiceRules;
+	characters?: CharacterSheet;
 	theme?: { workspaceClass: string; accentAttribute: string };
 	assistant?: { available: boolean };
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
@@ -47,7 +49,9 @@ export function GameSystemProvider({system, children}: {system: ActiveSystem; ch
 	return (
 		<Context.Provider value={system}>
 			<GameManifestProvider value={system.manifest}>
-				<DiceRulesProvider value={system.ui.dice ?? standardDice}>{children}</DiceRulesProvider>
+				<DiceRulesProvider value={system.ui.dice ?? standardDice}>
+					<CharacterSheetProvider value={system.ui.characters ?? basicSheet}>{children}</CharacterSheetProvider>
+				</DiceRulesProvider>
 			</GameManifestProvider>
 		</Context.Provider>
 	);

@@ -10,9 +10,7 @@ export interface CharacterData extends CardEntity {
 	name?: string;
 	firstName?: string;
 	lastName?: string;
-	race?: string;
-	class?: string;
-	level?: number | string;
+	systemData?: Record<string, unknown>;
 	motivation?: string;
 	description?: string;
 	trait?: string;
@@ -43,22 +41,6 @@ export default class CharacterCardModel extends CardNoteModel<CharacterData> {
 		return `${this.character.firstName || ""} ${this.character.lastName || ""}`.trim();
 	}
 
-	get level(): number | "" {
-		return this.character.level === ""
-			? ""
-			: Number(this.character.level || 1);
-	}
-
-	get briefMeta(): string {
-		const race = this.character.race || "";
-		const className = this.character.class || "";
-
-		return [race && className ? `${race} |` : race, className]
-			.filter(Boolean)
-			.join(" ")
-			.trim();
-	}
-
 	get description(): string {
 		return this.character.description || "";
 	}
@@ -67,7 +49,4 @@ export default class CharacterCardModel extends CardNoteModel<CharacterData> {
 		return this.character.trait || "";
 	}
 
-	static getLevelOptions(max = 20): number[] {
-		return Array.from({ length: max }, (_, index) => index + 1);
-	}
 }

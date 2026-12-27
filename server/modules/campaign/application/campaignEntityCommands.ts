@@ -1,4 +1,4 @@
-import { coc } from "../../gameSystems/runtime.ts";
+import type { CharacterRules } from "../../../../shared/game-systems/contracts/CharacterRules.ts";
 import type {
 	CampaignEntityId,
 	CampaignEntityRecord,
@@ -120,10 +120,6 @@ function assertEntityName(name: string): void {
 	throw error;
 }
 
-function getPersonEntityLevel(payload: Record<string, unknown>): unknown {
-	if (payload.level === "") return "";
-	return payload.level || 1;
-}
 
 function createLocationEntityData(
 	payload: Record<string, unknown>,
@@ -143,6 +139,7 @@ function createLocationEntityData(
 }
 
 function createPersonEntityData(
+	rules: CharacterRules,
 	payload: Record<string, unknown>,
 	name: string,
 	createId: () => CampaignEntityId,
@@ -150,9 +147,7 @@ function createPersonEntityData(
 	const person: CampaignEntityRecord = {
 		firstName: String(getTruthyPayloadProperty(payload, "firstName", name)),
 		lastName: String(getTruthyPayloadProperty(payload, "lastName", "")),
-		race: getTruthyPayloadProperty(payload, "race", ""),
-		class: getTruthyPayloadProperty(payload, "class", ""),
-		level: getPersonEntityLevel(payload),
+		...rules.defaults(payload),
 		motivation: getTruthyPayloadProperty(payload, "motivation", ""),
 		description: getTruthyPayloadProperty(payload, "description", ""),
 		trait: getTruthyPayloadProperty(payload, "trait", ""),
@@ -160,15 +155,12 @@ function createPersonEntityData(
 		...payload,
 		id: createId(),
 	};
-	if (coc) {
-		delete person.race;
-		delete person.class;
-		delete person.level;
-	}
+	rules.prepare(person);
 	return person;
 }
 
 function createEntityData(
+	rules: CharacterRules,
 	type: CampaignEntityType,
 	payload: Record<string, unknown>,
 	name: string,
@@ -176,7 +168,7 @@ function createEntityData(
 ): CampaignEntityRecord {
 	return isLocationEntityType(type)
 		? createLocationEntityData(payload, name, createId)
-		: createPersonEntityData(payload, name, createId);
+		: createPersonEntityData(rules, payload, name, createId);
 }
 
 function getReplacementEntities(entities: unknown): CampaignEntityRecord[] {
@@ -263,6 +255,7 @@ function assertCharacterTypeMove(
 
 export function createCampaignEntityCommands(
 	repository: CampaignEntityRepository,
+	rules: CharacterRules,
 ) {
 	return {
 		async list({
@@ -298,7 +291,7 @@ export function createCampaignEntityCommands(
 				campaignSlug,
 				type,
 				entitySlug,
-				createEntityData(type, payload, name, repository.createId),
+				createEntityData(rules, type, payload, name, repository.createId),
 			);
 		},
 		async update({

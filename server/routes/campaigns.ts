@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from "express";
+import { characterRules } from "../modules/gameSystems/activeRules.ts";
 import { tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import storage from "../storage.ts";
 import { historyService } from "../modules/history/runtime.ts";
@@ -17,13 +18,14 @@ import {
 	validateEntityMove,
 	validateReorderRequest,
 } from "../modules/campaign/http/campaignRequestSchemas.ts";
-import { validateBody } from "../http/requestValidation.ts";
+import { createRequestValidationError, validateBody, validationIssue } from "../http/requestValidation.ts";
 import { validateHistoryRestoreRequest } from "../modules/history/http/historyRequestSchemas.ts";
 
 const router = express.Router();
 const campaignEntityRepository = createSqliteCampaignEntityRepository(storage);
 const campaignEntityCommands = createCampaignEntityCommands(
 	campaignEntityRepository,
+	characterRules,
 );
 const campaignCommands = createCampaignCommands(
 	createSqliteCampaignRepository(storage),
@@ -224,8 +226,17 @@ router.get("/:slug/entities/:type", async (req, res, next) => {
 	}
 });
 
+function validatePersonFields(type: string, value: unknown) {
+	if (type !== "characters" && type !== "npc") return;
+	if (!value || typeof value !== "object" || Array.isArray(value)) return;
+	const issues = characterRules.validate(value as Record<string, unknown>).map(field =>
+		validationIssue("body." + field, "Invalid character field."));
+	if (issues.length) throw createRequestValidationError(issues, "Invalid character data.");
+}
+
 router.post("/:slug/entities/:type", async (req, res, next) => {
 	try {
+		validatePersonFields(req.params.type, req.body);
 		res.status(201).json(
 			await campaignEntityCommands.create({
 				campaignSlug: req.params.slug,
@@ -255,6 +266,7 @@ router.put("/:slug/entities/:type", async (req, res, next) => {
 
 router.patch("/:slug/entities/:type/:entitySlug", async (req, res, next) => {
 	try {
+		validatePersonFields(req.params.type, req.body);
 		res.json(
 			await campaignEntityCommands.update({
 				campaignSlug: req.params.slug,

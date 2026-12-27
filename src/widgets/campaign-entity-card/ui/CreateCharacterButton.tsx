@@ -1,3 +1,4 @@
+import { useCharacterSheet } from "./CharacterSheet.tsx";
 import { useState } from "react";
 import type { CampaignEntityRecord, CampaignEntityType, CharacterData } from "../../../entities/campaign/index.js";
 import { buildCreateEntityPayload, submitCreateEntity } from "../../../features/campaign-entity/index.js";
@@ -37,20 +38,26 @@ export default function CreateCharacterButton({
 	onCreate = null,
 	onCreated,
 }: CreateCharacterButtonProps) {
+	const { rules } = useCharacterSheet();
 	const { notifyError, refreshEntities } = useCampaignEntityCreationRuntime();
 	const [isOpen, setIsOpen] = useState(false);
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const [draft, setDraft] = useState<CharacterData>(() => createCharacterDraft(entityType));
+	const [draft, setDraft] = useState<CharacterData>(() => ({ ...createCharacterDraft(entityType), ...rules.defaults({}) }));
 	const isNpc = entityType === "npc";
 	const modalTitle = isNpc ? lang.t("New NPC") : lang.t("New character");
-	const openModal = () => { setDraft(createCharacterDraft(entityType)); setIsOpen(true); };
+	const openModal = () => { setDraft(({ ...createCharacterDraft(entityType), ...rules.defaults({}) })); setIsOpen(true); };
 	const closeModal = () => { if (!isSubmitting) setIsOpen(false); };
 	const handleSubmit = async () => {
 		if (!isCharacterDraftValid(draft)) {
 			notifyError({ title: lang.t("Error"), message: lang.t("Name is required to create an entry.") });
 			return;
 		}
-		const payload = buildCreateEntityPayload({ firstName: "", lastName: "", race: "", class: "", level: 1, motivation: "", description: "", trait: "", notes: [], collapsed: false, isNotesCollapsed: false }, draft);
+		const invalid = rules.validate(draft);
+		if (invalid.length) {
+			notifyError({ title: lang.t("Error"), message: invalid.join(", ") });
+			return;
+		}
+		const payload = buildCreateEntityPayload({ firstName: "", lastName: "", motivation: "", description: "", trait: "", notes: [], collapsed: false, isNotesCollapsed: false }, draft);
 		setIsSubmitting(true);
 		try {
 			await submitCreateEntity({
