@@ -208,8 +208,10 @@ import {
 } from "../src/features/settings/model/databaseUpdate.ts";
 import {
 	getDiceProbabilityDistribution,
-	rollDiceFormula,
+	rollDiceFormula as evaluateFormula,
 } from "../src/shared/lib/index.js";
+import { dice as dndDice } from "../shared/game-systems/systems/dnd55/dice.ts";
+const rollDiceFormula = input => evaluateFormula(input, dndDice);
 import {
 	extractContentTokens,
 	getCampaignIgnoreSourcesList,
@@ -15822,10 +15824,10 @@ await run(
 				"setHistory((prev) => prependDiceHistory(prev, resultEntry));",
 				"setIsOpen(true);",
 				"publishResult(resultEntry, context);",
-				"[publishResult]",
+				"[publishResult, rules, percentile]",
 				"readPendingDiceRoll(diceRollRequest)",
 				"[diceRollRequest, parseAndRoll]",
-				'requestRoll(checking ? {formula:trimmedInput,context:{kind:"cocCheck",skill:target,modifier}} : trimmedInput);',
+				'requestRoll(checking ? {formula:trimmedInput,context:percentile.context(target, modifier)} : trimmedInput);',
 				'if (event.key === "Enter" && manualInput.trim())',
 				"executeRoll();",
 				"requestRoll(createHistoryRollPayload(roll))",

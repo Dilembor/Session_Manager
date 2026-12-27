@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkLevel, isPercentile, percentile, percentileDistribution } from "../src/features/dice/percentile.ts";
+import { checkLevel, isPercentile, percentile, percentileDistribution } from "../shared/game-systems/mechanics/percentile.ts";
 
 test("CoC thresholds and fumble boundary",()=>{
 	for (const [skill,roll,result] of [

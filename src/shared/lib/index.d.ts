@@ -129,7 +129,7 @@ export interface DiceFormulaResult {
 	max: number;
 	isCritical: boolean;
 }
-export function rollDiceFormula(input: unknown): DiceFormulaResult | null;
+export function rollDiceFormula(input: unknown, options?: { random?: () => number; critical?: import("../../../shared/game-systems/contracts/DiceRules.ts").DiceRules["critical"] }): DiceFormulaResult | null;
 export function getDiceProbabilityDistribution(
 	input: string,
 	options?: DiceProbabilityOptions,

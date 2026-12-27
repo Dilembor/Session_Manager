@@ -1,5 +1,6 @@
 import { lang } from "../../../shared/lib/index.js";
-import { thresholds, type Check } from "../percentile.ts";
+import type { Check } from "../../../../shared/game-systems/mechanics/percentile.ts";
+import { useDiceRules } from "../../../shared/ui/index.js";
 import "./Percentile.css";
 
 const labels = {
@@ -19,7 +20,9 @@ export function CheckHistory({check}:{check:Check}) {
 
 export function CheckDisplay({skill,check}:{skill:number;check?:Check}) {
 	const uk = lang.getLanguage()==="uk";
-	const limits = thresholds(skill);
+	const { percentile } = useDiceRules();
+	if (!percentile) return null;
+	const limits = percentile.thresholds(skill);
 	return <div className="CocCheck" data-level={check?.level} role="status">
 		{check && check.candidates.length>1 && <div className="CocCheck__dice">
 			{check.candidates.map((n,i)=><span key={i} data-picked={i===check.candidates.indexOf(check.total)}>{number(n)}</span>)}

@@ -2,9 +2,11 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { systems, type SystemId } from "../../../shared/game-systems/registry.ts";
 import type { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
 import { useGameSystemAccent } from "../../features/settings/index.js";
-import { GameManifestProvider } from "../../shared/ui/index.js";
+import { standardDice, type DiceRules } from "../../../shared/game-systems/contracts/DiceRules.ts";
+import { DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.js";
 
 interface GameUI {
+	dice?: DiceRules;
 	theme?: { workspaceClass: string; accentAttribute: string };
 	assistant?: { available: boolean };
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
@@ -44,7 +46,9 @@ export function GameSystemProvider({system, children}: {system: ActiveSystem; ch
 	}, [accent, theme]);
 	return (
 		<Context.Provider value={system}>
-			<GameManifestProvider value={system.manifest}>{children}</GameManifestProvider>
+			<GameManifestProvider value={system.manifest}>
+				<DiceRulesProvider value={system.ui.dice ?? standardDice}>{children}</DiceRulesProvider>
+			</GameManifestProvider>
 		</Context.Provider>
 	);
 }

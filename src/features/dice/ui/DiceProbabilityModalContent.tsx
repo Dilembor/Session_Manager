@@ -1,4 +1,4 @@
-import { percentileDistribution } from "../percentile.ts";
+import { useDiceRules } from "../../../shared/ui/index.js";
 import { useMemo } from "react";
 import {
 	getDiceProbabilityDistribution,
@@ -17,13 +17,14 @@ export interface DiceProbabilityModalContentProps {
 export default function DiceProbabilityModalContent({
 	formula, modifier = 0,
 }: DiceProbabilityModalContentProps) {
+	const { percentile } = useDiceRules();
 	const distribution = useMemo(
-		() => modifier ? percentileDistribution(modifier) :
+		() => modifier && percentile ? percentile.distribution(modifier) :
 			getDiceProbabilityDistribution(formula, {
 				maxRollCombinations: 200000,
 				maxStates: 20000,
 			}),
-		[formula, modifier],
+		[formula, modifier, percentile],
 	);
 
 	if (!distribution) {

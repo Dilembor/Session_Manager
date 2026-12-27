@@ -1,5 +1,3 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
-import { isPercentile, percentile } from "../percentile.ts";
 import { CheckDisplay, CheckInputs, CheckHistory } from "./Percentile.tsx";
 import {
 	Fragment,
@@ -12,6 +10,7 @@ import {
 	type ReactNode,
 } from "react";
 import {
+	useDiceRules,
 	Button,
 	Icon,
 	Modal,
@@ -45,7 +44,6 @@ import { useDiceRequestRuntime } from "./DiceRuntime.tsx";
 const PLAYER_QUESTIONS_HIDE_DELAY_MS = 2200;
 const PANEL_HIDE_ANIMATION_MS = 220;
 
-const DICE_TYPES = [4, 6, 8, 10, 12, 20, 100] as const;
 
 export interface DiceCalculatorProps {
 	diceRollRequest: unknown;
@@ -58,16 +56,18 @@ export default function DiceCalculator({
 	openRequest = 0,
 	publishResult,
 }: DiceCalculatorProps) {
+	const rules = useDiceRules();
+	const { percentile } = rules;
 	const [isOpen, setIsOpen] = useState(false);
 	const [modalOwnerId, setModalOwnerId] = useState<string | undefined>();
 	const [isPanelMounted, setIsPanelMounted] = useState(false);
 	const [isRolling, setIsRolling] = useState(false);
 	const [history, setHistory] = useState<DiceResultEntry[]>([]);
 	const [lastResult, setLastResult] = useState<DiceResultEntry | null>(null);
-	const [manualInput, setManualInput] = useState(coc ? "1d100" : "");
+	const [manualInput, setManualInput] = useState(rules.initialFormula);
 	const [skill,setSkill] = useState("50");
 	const [modifier,setModifier] = useState(0);
-	const checking = coc && isPercentile(manualInput);
+	const checking = percentile !== undefined && percentile.matches(manualInput);
 	const target = Number(skill || 50);
 	const [formulaError, setFormulaError] = useState(false);
 	const [probabilityFormula, setProbabilityFormula] = useState("");
@@ -212,7 +212,7 @@ export default function DiceCalculator({
 			const dialogs = document.querySelectorAll<HTMLElement>('.Modal__card[role="dialog"]');
 			setModalOwnerId(dialogs[dialogs.length - 1]?.id);
 
-			const entry = rollDiceFormula(str);
+			const entry = rollDiceFormula(str, rules);
 			if (!entry || !entry.formula) {
 				setFormulaError(true);
 				setIsOpen(true);
@@ -242,12 +242,10 @@ export default function DiceCalculator({
 			const resultEntry: DiceResultEntry = context
 				? { ...entry, context }
 				: entry;
-			if (coc) {
+			if (percentile) {
 				setManualInput(entry.formula);
-				if (isPercentile(entry.formula)) {
-					const options = context as {kind?:string; skill:number; modifier:number} | null;
-					const settings = options?.kind==="cocCheck" ? options : {skill:50,modifier:0};
-					const check = percentile(entry.total, settings.skill, settings.modifier);
+				if (percentile.matches(entry.formula)) {
+					const check = percentile.check(entry.total, context);
 					setSkill(String(check.skill));
 					setModifier(check.modifier);
 					resultEntry.check = check;
@@ -268,7 +266,7 @@ export default function DiceCalculator({
 			}
 			const source = context as {type?:string; kind?:string; keepOpen?:boolean} | null;
 			if ((source?.type === "cocTable" && !source.keepOpen) ||
-				(!coc && isPlayerQuestionsRollContext(context)) ||
+				(rules.closeOnQuestion && isPlayerQuestionsRollContext(context)) ||
 				source?.kind === "encounter_recharge") {
 				autoCloseTimeoutRef.current = setTimeout(() => {
 					setIsOpen(false);
@@ -276,7 +274,7 @@ export default function DiceCalculator({
 				}, PLAYER_QUESTIONS_HIDE_DELAY_MS);
 			}
 		},
-		[publishResult],
+		[publishResult, rules, percentile],
 	);
 
 	useEffect(() => {
@@ -299,7 +297,7 @@ export default function DiceCalculator({
 				setLastResult(null);
 				setManualInput("");
 			}
-			setManualInput((prev) => coc && (value===100 || isPercentile(prev))
+			setManualInput((prev) => percentile && (value===100 || percentile.matches(prev))
 				? "1d"+value : addDieToFormula(prev, value));
 		}
 	};
@@ -313,7 +311,7 @@ export default function DiceCalculator({
 	const executeRoll = () => {
 		const trimmedInput = manualInput.trim();
 		if (trimmedInput) {
-			requestRoll(checking ? {formula:trimmedInput,context:{kind:"cocCheck",skill:target,modifier}} : trimmedInput);
+			requestRoll(checking ? {formula:trimmedInput,context:percentile.context(target, modifier)} : trimmedInput);
 		}
 	};
 
@@ -501,7 +499,7 @@ export default function DiceCalculator({
 							value={manualInput}
 							aria-invalid={formulaError}
 							onChange={(event: ChangeEvent<HTMLInputElement>) => {
-								if (coc) setLastResult(null);
+								if (percentile) setLastResult(null);
 								setManualInput(event.target.value);
 								setFormulaError(false);
 							}}
@@ -524,8 +522,8 @@ export default function DiceCalculator({
 					{formulaError && <div className="DiceCalculator__formulaError" role="alert">{lang.t("Invalid dice formula. Check the syntax and try again.")}</div>}
 
 					<div>
-						<div className={classNames("DiceCalculator__group",{CocDice:coc})}>
-							{(coc ? [3,...DICE_TYPES] : DICE_TYPES).map((sides) => (
+						<div className={classNames("DiceCalculator__group",{PercentileDice:!!percentile})}>
+							{rules.sides.map((sides) => (
 								<Button
 									key={sides}
 									variant="ghost"

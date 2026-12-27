@@ -27,8 +27,7 @@ function createEmptyStats() {
 		expression: "0",
 		precedence: 3,
 		diceMap: {},
-		d20Count: 0,
-		lastD20Value: 0,
+
 	};
 }
 
@@ -64,8 +63,7 @@ function addStats(left, right, sign = 1) {
 		expression: `${left.expression} ${sign === 1 ? "+" : "-"} ${right.expression}`,
 		precedence: 1,
 		diceMap: mergeDiceMap({ ...left.diceMap }, right.diceMap),
-		d20Count: left.d20Count + right.d20Count,
-		lastD20Value: right.d20Count ? right.lastD20Value : left.lastD20Value,
+
 	};
 }
 
@@ -100,24 +98,17 @@ function multiplyStats(left, right) {
 		expression: `${formatOperandExpression(left, 2)} * ${formatOperandExpression(right, 2)}`,
 		precedence: 2,
 		diceMap: mergeDiceMap({ ...left.diceMap }, right.diceMap),
-		d20Count: left.d20Count + right.d20Count,
-		lastD20Value: right.d20Count ? right.lastD20Value : left.lastD20Value,
+
 	};
 }
 
-function collectDiceRolls(count, sides) {
+function collectDiceRolls(count, sides, random) {
 	const rolls = [];
 	for (let i = 0; i < count; i += 1) {
-		const roll = Math.floor(Math.random() * sides) + 1;
+		const roll = Math.floor(random() * sides) + 1;
 		rolls.push({ val: roll, max: sides });
 	}
 	return rolls;
-}
-
-function applyD20Tracking(stats, rolls, sides, keepSuffix) {
-	if (sides !== 20 || keepSuffix) return;
-	stats.d20Count = rolls.length;
-	stats.lastD20Value = rolls.length ? rolls[rolls.length - 1].val : 0;
 }
 
 function getKeptRollIndices(rolls, keepType, keepCount) {
@@ -171,11 +162,13 @@ function projectPlainDiceStats(stats, rolls, sides, count) {
 	return stats;
 }
 
-function rollDiceTerm(count, sides, keepSuffix = "") {
+function rollDiceTerm(count, sides, keepSuffix = "", options) {
 	const stats = createEmptyStats();
 	stats.diceMap[`${sides}${keepSuffix || ""}`] = count;
-	const rolls = collectDiceRolls(count, sides);
-	applyD20Tracking(stats, rolls, sides, keepSuffix);
+	const rolls = collectDiceRolls(count, sides, options.random);
+	if (!keepSuffix && options.critical) {
+		for (const roll of rolls) options.plain.push(roll);
+	}
 
 	return keepSuffix
 		? projectKeptDiceStats(stats, rolls, sides, count, keepSuffix)
@@ -192,8 +185,7 @@ function createNumberStats(value) {
 		expression: String(value),
 		precedence: 3,
 		diceMap: {},
-		d20Count: 0,
-		lastD20Value: 0,
+
 	};
 }
 
@@ -252,14 +244,14 @@ function tokenize(input) {
 	return tokens;
 }
 
-function createRollStatsValue(token) {
+function createRollStatsValue(token, options) {
 	if (token.type === "number") return createNumberStats(token.value);
-	return rollDiceTerm(token.count, token.sides, token.keepSuffix);
+	return rollDiceTerm(token.count, token.sides, token.keepSuffix, options);
 }
 
-function parseTokens(tokens) {
+function parseTokens(tokens, options) {
 	return parseDiceExpressionTokens(tokens, {
-		createValue: createRollStatsValue,
+		createValue: token => createRollStatsValue(token, options),
 		negate: (value) =>
 			multiplyStats(
 				createNumberStats(-1),
@@ -501,19 +493,9 @@ function createInvalidDiceFormulaResult() {
 	};
 }
 
-function parseRollStats(cleanFormula) {
+function parseRollStats(cleanFormula, options) {
 	const tokens = tokenize(cleanFormula);
-	return tokens ? parseTokens(tokens) : null;
-}
-
-function getDiceCriticalState(stats) {
-	const isCriticalValue =
-		stats.lastD20Value === 1 || stats.lastD20Value === 20;
-	const isCritical = stats.d20Count === 1 && isCriticalValue;
-	return {
-		isCritical,
-		total: isCritical ? stats.lastD20Value : stats.total,
-	};
+	return tokens ? parseTokens(tokens, options) : null;
 }
 
 function getDiceFormulaPresentation(input, cleanFormula, stats) {
@@ -524,27 +506,27 @@ function getDiceFormulaPresentation(input, cleanFormula, stats) {
 	};
 }
 
-function createDiceFormulaResult(input, cleanFormula, stats) {
-	const critical = getDiceCriticalState(stats);
+function createDiceFormulaResult(input, cleanFormula, stats, critical) {
 	const presentation = getDiceFormulaPresentation(input, cleanFormula, stats);
 	return {
 		id: Date.now(),
 		formula: presentation.formula,
 		breakdown: stats.breakdown,
 		expressionBreakdown: presentation.expressionBreakdown,
-		total: critical.total,
+		total: critical ?? stats.total,
 		average: Math.floor(stats.average),
 		min: stats.min,
 		max: stats.max,
-		isCritical: critical.isCritical,
+		isCritical: critical !== undefined,
 	};
 }
 
-export function rollDiceFormula(input) {
+export function rollDiceFormula(input, { random = Math.random, critical } = {}) {
 	const cleanStr = normalizeFormula(input);
 	if (!cleanStr) return null;
-	const stats = parseRollStats(cleanStr);
+	const plain = [];
+	const stats = parseRollStats(cleanStr, { random, critical, plain });
 	return stats
-		? createDiceFormulaResult(input, cleanStr, stats)
+		? createDiceFormulaResult(input, cleanStr, stats, critical?.(plain))
 		: createInvalidDiceFormulaResult();
 }
