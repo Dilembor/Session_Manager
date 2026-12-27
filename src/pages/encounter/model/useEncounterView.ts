@@ -828,7 +828,7 @@ export default function useEncounterView(): EncounterViewModel {
 			return Number(initB) - Number(initA);
 		});
 		applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
-		setNotification(lang.t("Participants sorted by initiative."));
+		setNotification(lang.t("Initiative Tracker sorted by turn order."));
 	}, [encounter, applyEncounterUpdate]);
 
 	const reportParticipantSyncError = useCallback((error: unknown, operation: string) => {

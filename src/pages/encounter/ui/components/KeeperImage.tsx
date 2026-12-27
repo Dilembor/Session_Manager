@@ -67,6 +67,7 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 			commit();
 		};
 		const start = (e:PointerEvent) => {
+			if (e.target instanceof Element && e.target.closest(".KeeperQuick .RulesLink")) return;
 			if (!frame || scale === 1 || e.button !== 0 || drag) return;
 			box.setPointerCapture(e.pointerId);
 			drag = {id:e.pointerId,x:e.clientX-x,y:e.clientY-y};

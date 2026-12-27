@@ -718,6 +718,8 @@
 .SidebarResourceEditor__icons {
     display: grid;
     grid-template-columns: repeat(8, var(--control-h));
+    max-height: 60vh;
+    overflow: auto;
     gap: var(--space-1);
 }
 

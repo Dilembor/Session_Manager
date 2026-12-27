@@ -1,5 +1,7 @@
+import { Icon } from "../../../../shared/ui/index.js";
 import { withQuickRules } from "../../../../widgets/rules-reference-modal/model/quickRules.ts";
-import { QuickRule, quickCost } from "../../../../widgets/rules-reference-modal/ui/QuickRule.tsx";
+import cards from "../../../../../shared/cocQuickRules.json";
+import { QuickRule, QuickSection, sections as quickSections, quickCost } from "../../../../widgets/rules-reference-modal/ui/QuickRule.tsx";
 import { spellRows, type GrimoireSpell } from "../../../../widgets/rules-reference-modal/model/cocSpells.ts";
 import { DamageTable } from "../../../../widgets/rules-reference-modal/ui/DamageTable.tsx";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
@@ -58,17 +60,28 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 	for(const [name,title] of [["Combat Flow","Бій"],["Damage & Healing","Шкода й лікування"]]) {
 		rows.push({tab:"flowcharts",name,title,uk:"",en:""});
 	}
-	return rows.map(r=>({
+	const groups:Item[] = [["all","All Quick Rules","Усі швидкі правила"], ...quickSections].map(([id,en,title])=>({
+		kind:"variantrules", name:uk ? title : en,
+		data:{cocTab:"quick", quickSection:id, name:en, source:sections.quick},
+	}));
+	return groups.concat(rows.map(r=>({
 		// Reuse the board's existing reference tile storage.
 		kind:"variantrules", name:(uk && r.title) || r.name,
 		data:{cocTab:r.tab, ...(r.profiles?{profiles:r.profiles}:{}), name:r.name, source:sections[r.tab],
 			...(r.tab==="quick" ? {quickCost:quickCost(r.short??"")} : {}),
 			entries:r.profiles?[]:[r.tab==="skills" || r.tab==="spells" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
-	}));
+	})));
 }
 
-export function CocPicker({add,openBestiary}:{openBestiary:()=>void;add:(kind:string,name:string,data:Record<string,unknown>)=>void}) {
-	const [tab,select] = useState("");
+export function CocCategories({select,openBestiary}:{select:(tab:string)=>void;openBestiary:()=>void}) {
+	return <div className="KeeperPickerGrid">
+		<button onClick={openBestiary}>{lang.t("Bestiary")}</button>
+		{Object.entries(sections).map(([key,label])=><button key={key} onClick={()=>select(key)}>{lang.t(label)}</button>)}
+	</div>;
+}
+
+export function CocPicker({add,tab,back}:{tab:string;back:()=>void;add:(kind:string,name:string,data:Record<string,unknown>)=>void}) {
+	const [section,select] = useState("");
 	const [items,set] = useState<Item[]>();
 	const [error,fail] = useState(false);
 	useEffect(()=>{
@@ -76,23 +89,69 @@ export function CocPicker({add,openBestiary}:{openBestiary:()=>void;add:(kind:st
 		cocPanels(controller.signal).then(set).catch(()=>{if(!controller.signal.aborted) fail(true);});
 		return ()=>controller.abort();
 	},[]);
-	return <>
-		<div className="EncounterBoard__line">
-			{Object.entries(sections).map(([key,label])=><button key={key} aria-pressed={tab===key}
-				className={tab===key?"EncounterBoard__active":""}
-				onClick={()=>select(tab===key?"":key)}>{lang.t(label)}</button>)}
-			<button onClick={openBestiary}>{lang.t("Bestiary")}</button>
+	const uk = lang.getLanguage()==="uk";
+	const group = (id:string)=>items?.find(item=>item.data.quickSection===id);
+	const current = group(section);
+	const all = group("all");
+	const insert = (item:Item)=>add(item.kind,item.name,item.data);
+	const addLabel = (item:Item)=>(uk?"Додати розділ ":"Add section ")+item.name;
+	return <div className="EncounterBoard__form KeeperPicker">
+		<div className="KeeperPickerBar">
+			<button onClick={()=>section ? select("") : back()}><Icon name="back" size={16}/>{lang.t("Back")}</button>
+			<strong>{current?.name ?? lang.t(sections[tab])}</strong>
+			{current && <button className="EncounterBoard__active" onClick={()=>insert(current)}>＋ {uk?"Додати всі":"Add all"}</button>}
 		</div>
-		{tab && <div className="EncounterBoard__form" style={{maxHeight:"32vh",overflowY:"auto"}}>
-			{!items && lang.t(error?"Error":"Loading...")}
-			{items?.filter(x=>x.data.cocTab===tab).map(x=><button key={x.name} onClick={()=>add(x.kind,x.name,x.data)}>{x.name}</button>)}
+		{!items ? lang.t(error?"Error":"Loading...") : tab!=="quick" ?
+			<div className="KeeperPickerGrid">
+				{items.filter(item=>item.data.cocTab===tab).map(item=>
+					<button key={item.name} onClick={()=>insert(item)}>{item.name}</button>)}
+			</div>
+		: !section ? <>
+			{all && <button className="EncounterBoard__active" onClick={()=>insert(all)}>＋ {all.name}</button>}
+			{quickSections.map(([id,,,icon])=>{
+				const item = group(id);
+				if (!item) return null;
+				return <div key={id} className="KeeperPickerRow">
+					<button onClick={()=>select(id)}>
+						<Icon name={icon} size={18}/>{item.name}
+						<small>{cards.filter(card=>card.section===id).length}</small> ›
+					</button>
+					<button aria-label={addLabel(item)} title={addLabel(item)} onClick={()=>insert(item)}><Icon name="plus" size={18}/></button>
+				</div>;
+			})}
+		</> : <div className="KeeperPickerGrid">
+			{cards.filter(card=>card.section===section).map(card=>{
+				const item = items.find(x=>x.data.cocTab==="quick" && !x.data.quickSection && x.data.name===card.name);
+				return item && <button key={card.name} onClick={()=>insert(item)}>
+					<img src={"/coc7/quick/"+card.picture+".png"} alt="" width={40} height={40}/>
+					{item.name}
+				</button>;
+			})}
 		</div>}
-	</>;
+	</div>;
 }
 
 export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:Record<string,unknown>}) {
+	const uk = lang.getLanguage()==="uk";
+	if (data.cocTab==="quick" && typeof data.quickSection==="string") {
+		const all = data.quickSection==="all";
+		return <KeeperZoom {...zoomProps} key={name} fitChart>
+			<div className="KeeperQuick" style={{width:all ? 1360 : 900}}>
+				{quickSections.filter(([id])=>all || id===data.quickSection).map(section=>
+					<QuickSection key={section[0]} section={section}>
+						{cards.filter(card=>card.section===section[0]).map(card=>
+							<QuickRule key={card.name} name={uk ? card.title : card.name}
+								cost={quickCost(card.short)} text={uk ? card.uk : card.en}/>)}
+					</QuickSection>)}
+			</div>
+		</KeeperZoom>;
+	}
 	if (data.cocTab==="quick" && typeof data.quickCost==="string" && Array.isArray(data.entries))
-		return <QuickRule name={name} cost={data.quickCost} text={data.entries.join(" ")}/>;
+		return <KeeperZoom {...zoomProps} key={name} fitChart>
+			<div className="KeeperQuick" style={{width:440}}>
+				<QuickRule name={name} cost={data.quickCost} text={data.entries.join(" ")}/>
+			</div>
+		</KeeperZoom>;
 	if (data.cocTab==="flowcharts") return <KeeperZoom {...zoomProps} key={name} fitChart>
 		<CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/>
 	</KeeperZoom>;

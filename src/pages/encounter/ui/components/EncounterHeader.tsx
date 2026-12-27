@@ -112,7 +112,7 @@ function getEncounterHeaderTooltips(
 				<div className="Tooltip__title">{lang.t("Combat encounters")}</div>
 				<div className="EncounterView__metricsTooltipList">
 					<div className="EncounterView__metricsTooltipRow">
-						<span>{lang.t("Participants")}</span>
+						<span>{lang.t("Initiative Tracker")}</span>
 						<strong>{participantCount}</strong>
 					</div>
 					{!coc && participantCount > 0 && (
@@ -174,7 +174,7 @@ function EncounterMetrics({
 	return (
 		<div className="EncounterView__metrics">
 			<div className="EncounterHeader__metric">
-				<span className="EncounterHeader__metricLabel">{lang.t("Participants")}</span>
+				<span className="EncounterHeader__metricLabel">{lang.t("Initiative Tracker")}</span>
 				<span className="EncounterHeader__metricValue">{participantCount}</span>
 			</div>
 			{!coc && participantCount > 0 &&

@@ -31,7 +31,7 @@ const monsters = ["a", "b"].map((instanceId) => ({
 const board = normalizeBoardState(undefined, [...players, ...monsters]);
 assert.deepEqual(
 	board.tiles.map((t) => t.name),
-	["Participants", "local:a", "local:b"],
+	["Initiative Tracker", "local:a", "local:b"],
 );
 assert.equal(
 	mutateTile(board, { action: "add", kind: "notes", name: "Notes" }).tiles.length,

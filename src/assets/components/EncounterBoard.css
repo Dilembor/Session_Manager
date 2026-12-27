@@ -1250,6 +1250,17 @@
 	pointer-events: none;
 }
 
+.EncounterBoard__zoomContent > .KeeperQuick {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	padding: 6px;
+}
+
+.KeeperQuick .RulesLink {
+	pointer-events: auto;
+}
+
 .EncounterBoard__zoomContent > .CocFlow {
 	position: absolute;
 	top: 50%;
@@ -1903,3 +1914,50 @@ body:has(.EncounterBoard__editorModal) :is(.AiFloatingTriggerV2, .DiceCalculator
 	height: 1px;
 	background: var(--border);
 }
+
+.Modal__card.KeeperPanelModal {
+	width: min(540px, calc(100% - 24px));
+	max-height: calc(100dvh - 32px);
+}
+.KeeperPanelModal .EncounterBoard__form {
+	flex-wrap: nowrap;
+}
+.KeeperPanelModal .EncounterBoard__form button {
+	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	min-height: 40px;
+}
+.KeeperPickerGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+	gap: 8px;
+}
+.KeeperPickerGrid button, .KeeperPickerRow button, .KeeperPickerBar button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+}
+.KeeperPickerGrid button:has(img) {
+	flex-direction: column;
+	font-weight: 600;
+}
+.KeeperPickerGrid img { border-radius: 7px; }
+.KeeperPickerRow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 46px;
+	gap: 8px;
+}
+.KeeperPickerRow button:first-child { justify-content: flex-start; }
+.KeeperPickerRow small { margin-left: auto; color: var(--muted); }
+.KeeperPickerRow svg { color: var(--accent); }
+.KeeperPickerBar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid var(--border);
+}
+.KeeperPickerBar strong { margin-right: auto; }
