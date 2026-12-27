@@ -1,3 +1,4 @@
+import { systems } from "../../../shared/game-systems/registry.ts";
 const key = "prm.lastGameSystem";
 export let coc = false;
 let mainPort = "";
@@ -9,11 +10,13 @@ export function systemHref(id: string) {
 }
 
 export async function initializeSystem() {
-	const params = new URLSearchParams(location.search);
-	let preferred = location.pathname === "/" && !params.has("drive") ? params.get("system") : "dnd55";
+	const url = new URL(location.href);
+	let saved: string | null = null;
 	try {
-		preferred ??= localStorage.getItem(key);
+		saved = localStorage.getItem(key);
 	} catch { /* Private browsing. */ }
+	const preferred = systems.select(url, saved, "dnd55").manifest.id;
+	const params = url.searchParams;
 	const open = preferred === "coc7";
 	const response = await fetch("/api/game-system" + (open ? "?open=coc7" : ""), {cache:"no-store"});
 	// A running legacy PRM can serve a newer dist before its next restart.
