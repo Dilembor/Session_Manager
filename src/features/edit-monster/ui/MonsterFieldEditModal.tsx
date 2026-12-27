@@ -1,7 +1,5 @@
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import { useContentSlots } from "../../../shared/ui/index.js";
-import CocFields, { initCocDraft } from "./CocFields.tsx";
-import { creatureStats } from "../../../entities/bestiary/index.js";
-import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	type ChangeEvent,
 	type ComponentType,
@@ -131,6 +129,7 @@ export default function MonsterFieldEditModal({
 	onSave,
 	RulesReferenceContent = null,
 }: MonsterFieldEditModalProps) {
+	const { rules, Fields } = useCreatureCatalog();
 	const { ImageDropzone } = useContentSlots();
 	const [draft, setDraft] = useState<MonsterData | null>(null);
 	const [jsonText, setJsonText] = useState("");
@@ -144,7 +143,7 @@ export default function MonsterFieldEditModal({
 
 	useEffect(() => {
 		const copy = editingMonster ? cloneMonster(editingMonster) : null;
-		const nextDraft = coc && copy ? initCocDraft(copy) : copy;
+		const nextDraft = copy ? rules.init(copy) : copy;
 		setDraft(nextDraft);
 		setJsonText(nextDraft ? JSON.stringify(nextDraft, null, 2) : "");
 		setEditMode("fields");
@@ -152,7 +151,7 @@ export default function MonsterFieldEditModal({
 		setIsHelpOpen(false);
 		setRuleInsertTarget(null);
 		pendingParserFocusRef.current = null;
-	}, [editingMonster]);
+	}, [editingMonster, rules]);
 
 	useEffect(() => {
 		if (ruleInsertTarget || !pendingParserFocusRef.current) return;
@@ -171,8 +170,7 @@ export default function MonsterFieldEditModal({
 	}, [ruleInsertTarget]);
 
 	if (!editingMonster || !draft) return null;
-	const setToken = (imageUrl:string) => updateDraft({...draft, imageUrl,
-		...(draft.coc7 ? {coc7:{...draft.coc7,portrait:imageUrl}} : {})});
+	const setToken = (imageUrl:string) => updateDraft(rules.setToken(draft, imageUrl));
 
 	const updateDraft = (
 		updater: MonsterData | ((current: MonsterData) => MonsterData),
@@ -349,12 +347,9 @@ export default function MonsterFieldEditModal({
 			}
 			return;
 		}
-		if (coc && editMode === "fields") {
-			const stats = creatureStats(result.monster.coc7);
-			if (stats && (stats.actions.some(a=>!a.name.trim()) || Object.keys(stats.skills ?? {}).some(k=>!k.trim()))) {
-				setError(lang.getLanguage()==="uk" ? "Вкажи назви дій і навичок." : "Enter a name for each action and skill.");
-				return;
-			}
+		if (editMode === "fields" && !rules.valid(result.monster)) {
+			setError(lang.getLanguage()==="uk" ? "Вкажи назви дій і навичок." : "Enter a name for each action and skill.");
+			return;
 		}
 		try {
 			const savedMonster = cloneMonster(result.monster);
@@ -568,7 +563,7 @@ export default function MonsterFieldEditModal({
 		<Modal
 			title={ruleInsertTarget ? lang.t("Insert parsed content") : title}
 			headerActions={
-				ruleInsertTarget || (coc && draft.coc7) ? null : (
+				ruleInsertTarget || Fields ? null : (
 					<Button
 						variant="ghost"
 						size={Button.SIZES.SMALL}
@@ -641,7 +636,7 @@ export default function MonsterFieldEditModal({
 								<ImageDropzone defaultImageName={String(draft.name??"")} initialCategory="tokens"
 									onUploadSuccess={image=>setToken(image.url)}/>
 							</section>}
-							{editMode === "fields" && coc && draft.coc7 ? <CocFields draft={draft} update={updateDraft}/> : editMode === "fields" ? (
+							{editMode === "fields" && Fields ? <Fields draft={draft} update={updateDraft}/> : editMode === "fields" ? (
 								<MonsterFieldSections
 									nameField={renderInputField("name", "Name")}
 									metaFields={

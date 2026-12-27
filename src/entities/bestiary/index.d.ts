@@ -23,6 +23,7 @@ export {
 	getMonsterTypeString,
 	matchesMonsterSearch,
 } from "./model/bestiarySearch.ts";
-export { creatureStats, type Stats } from "./cocStats.ts";
-export { cocSections, sectionLabel, sectionFor } from "../../../entities/bestiary/index.js";
+export { creatureStats, type Stats } from "../../../shared/game-systems/systems/coc7/cocStats.ts";
 export { useCatalogToken } from "./model/useCatalogToken.ts";
+export { CreatureCatalogProvider, emptyCatalog, useCreatureCatalog } from "./model/CreatureCatalog.ts";
+export type { CreatureCatalog } from "./model/CreatureCatalog.ts";

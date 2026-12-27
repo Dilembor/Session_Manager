@@ -1,3 +1,4 @@
+import { CreatureCatalogProvider, emptyCatalog, type CreatureCatalog } from "../../entities/bestiary/index.js";
 import { basicSheet, CharacterSheetProvider, type CharacterSheet } from "../../widgets/campaign-entity-card/index.js";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { systems, type SystemId } from "../../../shared/game-systems/registry.ts";
@@ -9,6 +10,7 @@ import { EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from 
 
 interface GameUI {
 	dice?: DiceRules;
+	catalog?: CreatureCatalog;
 	encounter?: EncounterRules;
 	characters?: CharacterSheet;
 	theme?: { workspaceClass: string; accentAttribute: string };
@@ -53,7 +55,9 @@ export function GameSystemProvider({system, children}: {system: ActiveSystem; ch
 			<GameManifestProvider value={system.manifest}>
 				<DiceRulesProvider value={system.ui.dice ?? standardDice}>
 					<CharacterSheetProvider value={system.ui.characters ?? basicSheet}>
-						<EncounterRulesProvider value={system.ui.encounter ?? basicEncounter}>{children}</EncounterRulesProvider>
+						<EncounterRulesProvider value={system.ui.encounter ?? basicEncounter}>
+							<CreatureCatalogProvider value={system.ui.catalog ?? emptyCatalog}>{children}</CreatureCatalogProvider>
+						</EncounterRulesProvider>
 					</CharacterSheetProvider>
 				</DiceRulesProvider>
 			</GameManifestProvider>

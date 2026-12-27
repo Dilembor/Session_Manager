@@ -1,4 +1,4 @@
-import { cocSections, sectionLabel } from "../../../entities/bestiary/index.js";
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import {
 	useCallback,
 	useMemo,
@@ -47,10 +47,11 @@ export function useBestiarySourceSelection({
 	updateCampaign,
 	updateSettings,
 }: UseBestiarySourceSelectionOptions) {
+	const { rules } = useCreatureCatalog();
 	const [sourceFilter, setSourceFilter] = useState("all");
 	const sourceOptions = useMemo(
-		() => sources.filter((source) => !isCustomSource(source)).flatMap(source => source === "COC7" ? Object.keys(cocSections) : [source]),
-		[sources],
+		() => sources.filter((source) => !isCustomSource(source)).flatMap(rules.sourceOptions),
+		[sources, rules],
 	);
 	const filterSourceOptions = useMemo(
 		() => ["CUSTOM", ...sourceOptions],
@@ -72,8 +73,8 @@ export function useBestiarySourceSelection({
 	const sourceFilterLabel = useMemo(() => {
 		if (sourceFilter === "all") return translate("All sources");
 		if (isCustomSource(sourceFilter)) return translate("Custom creatures");
-		return sectionLabel(sourceFilter) ?? formatSourceLabel(sourceFilter.replace(/^bestiary-/i, ""));
-	}, [sourceFilter, translate]);
+		return rules.label(sourceFilter) ?? formatSourceLabel(sourceFilter.replace(/^bestiary-/i, ""));
+	}, [sourceFilter, translate, rules]);
 
 	const saveSelectedSources = useCallback(
 		async (nextSelectedSources: string[]) => {

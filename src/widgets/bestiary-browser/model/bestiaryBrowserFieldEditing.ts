@@ -49,6 +49,7 @@ export function getCreateBasedMonsterPlan(
 	draftMonster: BestiaryMonster,
 	originalMonster: BestiaryMonster | null,
 	fallbackImageUrl: string,
+	preserveEmptyToken = false,
 ): CreateBasedMonsterPlan {
 	const normalizedName = normalizeMonsterName(draftMonster.name);
 	return {
@@ -59,7 +60,7 @@ export function getCreateBasedMonsterPlan(
 		monster: {
 			...draftMonster,
 			source: "CUSTOM",
-			imageUrl: draftMonster.coc7 && draftMonster.imageUrl === "" ? "" :
+			imageUrl: preserveEmptyToken && draftMonster.imageUrl === "" ? "" :
 				getMonsterImageUrl(draftMonster) ||
 				getMonsterImageUrl(originalMonster) ||
 				fallbackImageUrl,

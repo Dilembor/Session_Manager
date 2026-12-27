@@ -9,3 +9,5 @@ export {
 	type MonsterStatBlockRuntime,
 	type MonsterStatBlockRuntimeProviderProps,
 } from "./ui/MonsterStatBlockRuntime.tsx";
+
+export { default as CocMonster, CocAbilities, CocStats } from "./ui/CocMonster.tsx";

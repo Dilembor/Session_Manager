@@ -6,6 +6,7 @@ export const manifest = {
 	contractVersion: 1,
 	version: "1.0.0",
 	dataVersion: 1,
+	catalogCache: "no-store",
 	icon: "book",
 	accentColor: "#adf5dc",
 	terminology: {

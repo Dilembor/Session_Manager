@@ -1,3 +1,4 @@
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import {
 	useState,
 	type ChangeEvent,
@@ -70,6 +71,7 @@ export function useBestiaryCustomMonsterEditing({
 		useState<BestiaryFieldEditMode>("edit");
 	const [fieldEditingOriginalMonster, setFieldEditingOriginalMonster] =
 		useState<BestiaryMonster | null>(null);
+	const { rules } = useCreatureCatalog();
 	const [isCreatingBlankMonster, setIsCreatingBlankMonster] = useState(false);
 
 	const openCreateMonster = () => {
@@ -136,6 +138,7 @@ export function useBestiaryCustomMonsterEditing({
 			draftMonster,
 			fieldEditingOriginalMonster,
 			fallbackImageUrl,
+			rules.preserveEmptyToken,
 		);
 		if (plan.duplicate) {
 			throw new Error(lang.t("Custom creature with this name already exists."));

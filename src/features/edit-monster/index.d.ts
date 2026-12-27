@@ -8,3 +8,5 @@ export type {
 	NamedMonsterData,
 	RuleInsertTarget,
 } from "./model.ts";
+
+export { default as InvestigatorCreatureFields } from "./ui/CocFields.tsx";

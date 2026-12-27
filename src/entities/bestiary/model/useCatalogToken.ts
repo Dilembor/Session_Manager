@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { activeManifest } from "../../../shared/lib/gameSystem.ts";
 
 const eventName = "prm:catalog-token";
 function subscribe(refresh: () => void) {
@@ -12,8 +12,9 @@ function subscribe(refresh: () => void) {
 }
 
 export function useCatalogToken(source: unknown, name: unknown) {
+	const { id } = activeManifest;
 	const key = !name || String(source).toUpperCase() === "CUSTOM" ? "" :
-		"prm.token." + JSON.stringify([coc ? "coc7" : "dnd55", source || "", name]);
+		"prm.token." + JSON.stringify([id, source || "", name]);
 	const url = useSyncExternalStore(subscribe, () => {
 		try { return key ? localStorage.getItem(key) : null; }
 		catch { return null; }

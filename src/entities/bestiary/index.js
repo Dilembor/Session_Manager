@@ -8,6 +8,6 @@ export {
 	getMonsterTypeString,
 	matchesMonsterSearch,
 } from "./model/bestiarySearch.ts";
-export { creatureStats } from "./cocStats.ts";
-export { cocSections, sectionLabel, sectionFor } from "./cocSources.ts";
+export { creatureStats } from "../../../shared/game-systems/systems/coc7/cocStats.ts";
 export { useCatalogToken } from "./model/useCatalogToken.ts";
+export { CreatureCatalogProvider, emptyCatalog, useCreatureCatalog } from "./model/CreatureCatalog.ts";

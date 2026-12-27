@@ -1,4 +1,3 @@
-import { sectionFor } from "../../../entities/bestiary/index.js";
 import type {
 	BestiaryFavorite,
 	BestiaryMonster,
@@ -8,6 +7,7 @@ import { rankSearchResultsByName } from "../../../shared/lib/index.js";
 export type BestiarySortOrder = "none" | "desc" | "asc";
 
 export interface BestiaryFilterOptions {
+	section?: (monster: BestiaryMonster) => string | undefined;
 	selectedSources: string[];
 	sourceFilter: string;
 	onlyFavorites: boolean;
@@ -119,22 +119,24 @@ function matchesSelectedSource(
 	monster: BestiaryMonster,
 	selectedSources: ReadonlySet<string>,
 	sourceFilter: string | null,
+	section?: string,
 ): boolean {
 	return (
 		sourceFilter !== null ||
 		selectedSources.has(normalizeMonsterSource(monster.source)) ||
-		(monster.source === "COC7" && selectedSources.has(sectionFor(monster.type)))
+		(section !== undefined && selectedSources.has(section))
 	);
 }
 
 function matchesBestiarySourceFilter(
 	monster: BestiaryMonster,
 	sourceFilter: string | null,
+	section?: string,
 ): boolean {
 	return (
 		sourceFilter === null ||
 		normalizeMonsterSource(monster.source) === sourceFilter ||
-		(monster.source === "COC7" && sectionFor(monster.type) === sourceFilter)
+		section === sourceFilter
 	);
 }
 
@@ -157,6 +159,7 @@ function createBestiaryFavoriteSet(
 }
 
 interface CompiledBestiaryFilter {
+	section: BestiaryFilterOptions["section"];
 	selectedSources: ReadonlySet<string>;
 	sourceFilter: string | null;
 	favorites: ReadonlySet<string> | null;
@@ -171,6 +174,7 @@ function compileBestiaryFilter(
 	options: BestiaryFilterOptions,
 ): CompiledBestiaryFilter {
 	return {
+		section: options.section,
 		selectedSources: new Set(
 			options.selectedSources.map(normalizeMonsterSource),
 		),
@@ -201,10 +205,11 @@ function matchesBestiaryMonster(
 	monster: BestiaryMonster,
 	filter: CompiledBestiaryFilter,
 ): boolean {
-	if (!matchesSelectedSource(monster, filter.selectedSources, filter.sourceFilter)) {
+	const section = filter.section?.(monster);
+	if (!matchesSelectedSource(monster, filter.selectedSources, filter.sourceFilter, section)) {
 		return false;
 	}
-	if (!matchesBestiarySourceFilter(monster, filter.sourceFilter)) return false;
+	if (!matchesBestiarySourceFilter(monster, filter.sourceFilter, section)) return false;
 	if (!matchesBestiaryFavoriteFilter(monster, filter.favorites)) return false;
 	return filter.searchMatcher(monster, filter.search);
 }

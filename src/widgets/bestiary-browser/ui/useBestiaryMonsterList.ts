@@ -1,4 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import { useEffect, useMemo, useState } from "react";
 import {
 	matchesMonsterSearch,
@@ -30,19 +30,21 @@ export function useBestiaryMonsterList({
 	selectedSources,
 	sourceFilter,
 }: UseBestiaryMonsterListOptions) {
+	const { rules: { value, section } } = useCreatureCatalog();
 	const [monsters, setMonsters] = useState<BestiaryMonster[]>([]);
 	const [onlyFavorites, setOnlyFavorites] = useState(false);
 	const [sortOrder, setSortOrder] = useState<BestiarySortOrder>("none");
 	const displayedMonsters = useMemo(
-		() => coc && sortOrder !== "none"
-			? [...monsters].sort((a,b) => (Number(a.dex || 0) - Number(b.dex || 0)) * (sortOrder === "desc" ? -1 : 1))
+		() => value && sortOrder !== "none"
+			? [...monsters].sort((a,b) => (value(a) - value(b)) * (sortOrder === "desc" ? -1 : 1))
 			: sortBestiaryMonsters(monsters, sortOrder),
-		[monsters, sortOrder],
+		[monsters, sortOrder, value],
 	);
 
 	useEffect(() => {
 		const filtered = filterBestiaryMonsters(allMonsters, {
 			selectedSources,
+			section,
 			sourceFilter,
 			onlyFavorites,
 			favorites,
@@ -59,6 +61,7 @@ export function useBestiaryMonsterList({
 		isDetailedSearch,
 		onlyFavorites,
 		selectedSources,
+		section,
 		sourceFilter,
 	]);
 

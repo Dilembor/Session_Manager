@@ -1,5 +1,6 @@
 import { systems } from "../../../shared/game-systems/registry.ts";
 const key = "prm.lastGameSystem";
+export let activeManifest: ReturnType<typeof systems.require>["manifest"] = systems.list()[0].manifest;
 export let coc = false;
 let mainPort = "";
 
@@ -27,6 +28,7 @@ export async function initializeSystem() {
 	if (response.status === 404) throw new Error("Restart RunProject to enable game system selection.");
 	if (!response.ok) throw new Error("Could not start the selected game system. Check the RunProject window.");
 	const info = await response.json();
+	activeManifest = systems.require(info.id).manifest;
 	coc = info.id === "coc7";
 	if (coc) {
 		mainPort = import.meta.env.DEV && location.port === "3100" ? "3000" : String(info.mainPort);

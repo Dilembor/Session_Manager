@@ -1,6 +1,5 @@
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import { useCatalogToken } from "../../../entities/bestiary/index.js";
-import { coc } from "../../../shared/lib/gameSystem.ts";
-import CocMonster, { CocAbilities } from "./CocMonster.tsx";
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
 	bestiaryApi,
@@ -124,6 +123,7 @@ export default function MonsterStatBlock({
 		requestCampaignsReload: reloadCampaigns,
 		requestDiceRoll,
 	} = useMonsterStatBlockRuntime();
+	const { card, classic } = useCreatureCatalog();
 	const [hasImageError, setHasImageError] = useState(false);
 	const [spells, setSpells] = useState<LoadedMonsterSpell[]>([]);
 	const [loadingSpells, setLoadingSpells] = useState(false);
@@ -308,7 +308,9 @@ export default function MonsterStatBlock({
 					renderSenses={renderSenses}
 				/>
 			</div>
-			{coc && monster.coc7 ? <>{isGridLayout && <CocAbilities data={monster.coc7}/>}<CocMonster data={monster.coc7}/></> : isGridLayout && <div className="MonsterStatBlock__abilities"><MonsterAbilities model={model} helpers={helpers} onRoll={requestDiceRoll} /></div>}
+			{card && <>{isGridLayout && <card.Abilities data={card.data(monster)}/>}<card.Body data={card.data(monster)}/></>}
+			{classic && <>
+			{isGridLayout && <div className="MonsterStatBlock__abilities"><MonsterAbilities model={model} helpers={helpers} onRoll={requestDiceRoll} /></div>}
 			<LegacySpellcastingSection loading={loadingSpells} groups={spellGroups} helpers={helpers} />
 			<StructuredSpellcastingSection entries={spellcastingPlacements.standalone} helpers={helpers} />
 			<MonsterActionList actions={getMonsterEntries(monster.trait)} spellcastingEntries={spellcastingPlacements.trait} title="Traits" field="trait" helpers={helpers} />
@@ -318,6 +320,7 @@ export default function MonsterStatBlock({
 			<MonsterActionList actions={getMonsterEntries(monster.legendary)} spellcastingEntries={spellcastingPlacements.legendary} title="Legendary Actions" field="legendary" helpers={helpers} />
 			<MonsterContentSection content={getMonsterContentArray(monster.lairActions)} title="Lair Actions" field="lairActions" helpers={helpers} />
 			<MonsterContentSection content={getMonsterContentArray(monster.regionalEffects)} title="Regional Effects" field="regionalEffects" helpers={helpers} />
+			</>}
 		</div>
 	);
 }

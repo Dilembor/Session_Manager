@@ -4,6 +4,7 @@ export interface GameSystemManifest {
 	readonly contractVersion: number;
 	readonly version: string;
 	readonly dataVersion: number;
+	readonly catalogCache?: "no-store";
 	readonly icon: string;
 	readonly accentColor: string;
 	readonly terminology: {

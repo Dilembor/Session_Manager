@@ -3,18 +3,6 @@ import { creatureStats, type Stats } from "../../../entities/bestiary/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { Button } from "../../../shared/ui/index.js";
 
-export function initCocDraft(draft:MonsterData):MonsterData {
-	if (creatureStats(draft.coc7)) return draft;
-	const stats = {STR:Number(draft.str ?? 50),CON:Number(draft.con ?? 50),SIZ:50,
-		DEX:Number(draft.dex ?? 50),INT:Number(draft.int ?? 50),POW:50};
-	const hp = Number((draft.hp as {average?:number})?.average ?? draft.hit_points ?? 10);
-	const coc7:Stats = {stats,hp,armor:0,build:0,db:"0",mov:8,swim:0,mp:10,san:"0/1D6",atk:1,
-		power:"",uk:"",url:"",portrait:String(draft.imageUrl || ""),skills:{},
-		actions:[{name:"Fighting",skill:50,damage:"1D3"},{name:"Dodge",skill:25,addDb:false}]};
-	return {...draft,type:draft.type || "Creature",coc7,hp:{average:hp},hit_points:hp,
-		str:stats.STR,con:stats.CON,int:stats.INT,dex:stats.DEX};
-}
-
 export default function CocFields({draft,update}:{draft:MonsterData;update:(next:MonsterData)=>void}) {
 	const m = creatureStats(draft.coc7);
 	if (!m) return null;

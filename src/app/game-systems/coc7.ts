@@ -1,8 +1,17 @@
+import { creatures } from "../../../shared/game-systems/systems/coc7/creatures.ts";
+import { InvestigatorCreatureFields } from "../../features/edit-monster/index.js";
+import { CocMonster, CocStats, CocAbilities } from "../../widgets/monster-stat-block/index.js";
+import type { MonsterData } from "../../entities/bestiary/index.js";
 import { encounter } from "../../../shared/game-systems/systems/coc7/encounter.ts";
 import { investigatorSheet } from "../../widgets/campaign-entity-card/index.js";
 import { dice } from "../../../shared/game-systems/systems/coc7/dice.ts";
 export const ui = {
 	dice,
+	catalog: {
+		rules: creatures,
+		Fields: InvestigatorCreatureFields,
+		card: { data: (monster: MonsterData) => monster.coc7, Stats: CocStats, Abilities: CocAbilities, Body: CocMonster },
+	},
 	encounter,
 	characters: investigatorSheet,
 	theme: { workspaceClass: "CthulhuWorkspace", accentAttribute: "data-coc-accent" },

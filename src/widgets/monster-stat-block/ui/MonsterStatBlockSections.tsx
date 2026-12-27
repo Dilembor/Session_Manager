@@ -1,6 +1,4 @@
-import { sectionFor, sectionLabel } from "../../../entities/bestiary/index.js";
-import { CocStats, CocAbilities } from "./CocMonster.tsx";
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import React, {
 	useRef,
 	useState,
@@ -346,15 +344,17 @@ interface HeaderDetailsProps {
 
 export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 	const { monster, model, helpers } = props;
-	if (coc && monster.coc7) return <div className="MonsterStatBlock__header__details">
+	const { card, rules, classic } = useCreatureCatalog();
+	const section = rules.section(monster);
+	if (!classic) return <div className="MonsterStatBlock__header__details">
 		<div className="MonsterStatBlock__identity">
 			<MonsterNameRow {...props} onAiAction={undefined} />
 			{!props.isGridLayout && !monster.instanceId && <div className="MonsterStatBlock__metaLine">
-				<strong>{lang.t("Source")}:</strong> {monster.source==="COC7" ? sectionLabel(sectionFor(monster.type)) : props.sourceLabel}
+				<strong>{lang.t("Source")}:</strong> {section ? rules.label(section) : props.sourceLabel}
 			</div>}
 		</div>
-		<CocStats data={monster.coc7}/>
-		{!props.isGridLayout && <CocAbilities data={monster.coc7}/>}
+		{card && <card.Stats data={card.data(monster)}/>}
+		{card && !props.isGridLayout && <card.Abilities data={card.data(monster)}/>}
 	</div>;
 	return (
 		<div className="MonsterStatBlock__header__details">
@@ -371,6 +371,7 @@ export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 }
 
 function MonsterNameRow(props: HeaderDetailsProps) {
+	const { classic } = useCreatureCatalog();
 	const { monster, helpers } = props;
 	const presentation = getMonsterNameRowPresentation({
 		name: monster.name,
@@ -418,7 +419,7 @@ function MonsterNameRow(props: HeaderDetailsProps) {
 				icon="edit"
 				className="MonsterStatBlock__editButton"
 				titleKey="Edit creature"
-				showLabel={!coc || !props.isGridLayout}
+				showLabel={classic || !props.isGridLayout}
 			/>
 			<MonsterCallbackAction
 				monster={monster}

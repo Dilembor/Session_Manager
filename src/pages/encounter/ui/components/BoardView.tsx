@@ -1,3 +1,4 @@
+import { useCreatureCatalog } from "../../../../entities/bestiary/index.js";
 import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
@@ -438,6 +439,7 @@ export default function BoardView({
 			onPhaseFocusVisibleChange={phaseLinks.setFocusedPhaseId}
 		/>
 	);
+	const { rules: creatureRules } = useCreatureCatalog();
 	const initiative = !useEncounterRules().groupInitiative ? null : <InitiativeControl b={b} patch={patch} average={average} />;
 	const tracker = (m: Monster) => <Trackers skip={skip} b={b} m={m} patch={patch} />;
 	const list = () => participants(b, patch, tracker);
@@ -461,8 +463,7 @@ export default function BoardView({
 		if (t.kind === "bestiary")
 			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid"
 				onFieldEdit={t.data ? ()=>editTile(t.id) : undefined}
-				onTokenImageChange={(_,imageUrl)=>change({...t,data:{...t.data,imageUrl,_panelToken:true,
-					...(t.data?.coc7 ? {coc7:{...t.data.coc7 as object,portrait:imageUrl}} : {})}})}/>;
+				onTokenImageChange={(_,imageUrl)=>change({...t,data:{...creatureRules.setToken(t.data ?? {}, imageUrl),_panelToken:true}})}/>;
 		if (t.kind === "spells")
 			return t.data ? (
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />

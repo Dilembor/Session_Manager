@@ -1,5 +1,5 @@
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import { useCatalogToken } from "../../../entities/bestiary/index.js";
-import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import {
 	useCallback,
@@ -265,6 +265,7 @@ function MonsterListItemContent({
 	localTokenSrc,
 	externalTokenSrc,
 }: MonsterListItemContentProps) {
+	const { rules } = useCreatureCatalog();
 	return (
 		<div className="Bestiary__item_content">
 			<img
@@ -303,10 +304,10 @@ function MonsterListItemContent({
 					)}
 				</div>
 			</div>
-			<Tooltip content={coc ? "DEX" : lang.t("Challenge Rating")}>
+			<Tooltip content={lang.t(rules.metricTitle)}>
 				<div className="Bestiary__item_cr">
-					<div className="Bestiary__cr_label">{coc ? "DEX" : "CR"}</div>
-					<div className="Bestiary__cr_value">{coc ? String(monster.dex ?? "—") : presentation.crDisplay}</div>
+					<div className="Bestiary__cr_label">{rules.metric}</div>
+					<div className="Bestiary__cr_value">{rules.value ? String(rules.value(monster)) : presentation.crDisplay}</div>
 				</div>
 			</Tooltip>
 		</div>

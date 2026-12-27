@@ -1,5 +1,4 @@
-import { sectionLabel } from "../../../entities/bestiary/index.js";
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useCreatureCatalog } from "../../../entities/bestiary/index.js";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
 import { Input } from "../../../features/editor/ui/index.js";
@@ -47,6 +46,7 @@ export function BestiaryToolbar({
 	sources,
 	toggleSort,
 }: BestiaryToolbarProps) {
+	const { rules } = useCreatureCatalog();
 	return (
 		<div className="Bestiary__search">
 			<MultiSelect
@@ -70,7 +70,7 @@ export function BestiaryToolbar({
 					{ value: "CUSTOM", label: lang.t("Custom creatures") },
 					...sourceOptions.map((source) => ({
 						value: source,
-						label: sectionLabel(source) ?? formatSourceLabel(source.replace(/^bestiary-/i, "")),
+						label: rules.label(source) ?? formatSourceLabel(source.replace(/^bestiary-/i, "")),
 					})),
 				]}
 			/>
@@ -106,9 +106,9 @@ export function BestiaryToolbar({
 				})}
 				variant="ghost"
 				onClick={toggleSort}
-				title={coc ? "DEX" : lang.t("Sort by CR (Challenge Rating)")}
+				title={lang.t(rules.sortTitle)}
 			>
-				<span className="Bestiary__sort_label">{coc ? "DEX" : "CR"}</span>
+				<span className="Bestiary__sort_label">{rules.metric}</span>
 				<Icon
 					name={`sort-${sortOrder}`}
 					className={classNames(
