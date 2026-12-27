@@ -87,7 +87,7 @@ function EncounterInitiativeInput({
 			<input
 				type="number"
 				aria-label={coc?"DEX":lang.t("Initiative")}
-				readOnly={coc && dexterity(monster)!=null}
+				readOnly={coc && monster.participantType !== "character" && dexterity(monster)!=null}
 				placeholder={coc?"—":lang.t("Init")}
 				title={coc?"DEX":lang.t("Initiative")}
 				className="EncounterMonsterRow__initInput"

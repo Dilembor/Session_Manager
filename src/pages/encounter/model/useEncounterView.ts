@@ -776,7 +776,7 @@ export default function useEncounterView(): EncounterViewModel {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId
-					? { ...m, initiative: value, ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
+					? { ...m, initiative: value, ...(coc && m.participantType === "character" ? {dex:value} : {}), ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
 					: m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });

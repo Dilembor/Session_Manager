@@ -118,6 +118,16 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			assert.deepEqual(await api(base, "campaigns"), []);
 			const {slug} = await api(base, "campaigns", {name:"Arkham"});
 			const root = "campaigns/" + slug;
+			const people = root + "/entities/characters";
+			const basics = {age:32, motivation:"Truth", description:"Tall", injuries:"Scar", mental:"Anxious", spells:"Ward", occupation:"Reporter", dex:65, hp:12, san:55, luck:0, keySkills:"Listen 60%"};
+			await api(base, people, {firstName:"Jess", ...(base === coc ? basics : {})});
+			const [person] = await api(base, people);
+			if (base === coc) {
+				for (const [key, value] of Object.entries(basics)) assert.equal(person[key], value);
+				for (const key of ["race", "class", "level"]) assert.equal(key in person, false);
+			} else {
+				assert.equal(person.level, 1);
+			}
 			assert.deepEqual(await api(base, root + "/sessions"), []);
 			await api(base, root + "/sessions", {name:base === main ? "Castle" : "Harbor", data:{scenes:[],notes:[]}});
 			const form = new FormData();

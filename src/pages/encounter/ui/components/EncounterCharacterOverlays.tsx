@@ -1,3 +1,5 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { investigatorSummary } from "../../../../shared/lib/investigator.ts";
 import type {
 	CampaignEntityRecord,
 	CharacterData,
@@ -88,7 +90,7 @@ function EncounterCharacterCreateForm({
 				type="characters"
 				viewMode="modal"
 				showDeleteButton={false}
-				showHeader={false}
+				quickCreate showHeader={false}
 			/>
 			<div className="EncounterCharacterOverlays__createActions">
 				<Button
