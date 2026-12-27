@@ -1,0 +1,478 @@
+[
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Move",
+		"title": "Рух",
+		"short": "M",
+		"en": "MOV yards",
+		"uk": "MOV ярдів",
+		"picture": "move",
+		"hint": {
+			"en": "Walk up to your MOV in yards this turn.",
+			"uk": "Пройди за хід стільки ярдів, скільки маєш MOV."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Sprint",
+		"title": "Спринт",
+		"short": "M",
+		"en": "5× MOV · combat +1P · MOV 8+ → shooters +1P",
+		"uk": "5× MOV · бій +1P · MOV 8+ → стрільцям +1P",
+		"picture": "sprint",
+		"hint": {
+			"en": "Run up to five times farther. Combat rolls suffer this round.",
+			"uk": "Подолай уп’ятеро більшу відстань. Бойові кидки цього раунду мають штраф."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Take Cover",
+		"title": "Укриття",
+		"short": "M",
+		"en": "Partial → shooter +1P · full → no shot",
+		"uk": "Часткове → стрільцю +1P · повне → постріл неможливий",
+		"picture": "take-cover",
+		"hint": {
+			"en": "Get behind cover. Leaning out to shoot exposes you.",
+			"uk": "Сховайся за перешкодою. Висунувшись для пострілу, ти відкриваєшся."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Perform Action",
+		"title": "Інша дія",
+		"short": "C",
+		"en": "First Aid, climb, unlock · roll if needed",
+		"uk": "Перша допомога, лазіння, замок · кидок за потреби",
+		"picture": "perform-action",
+		"hint": {
+			"en": "Use your combat action for a task instead of an attack.",
+			"uk": "Витрать бойову дію на іншу справу замість атаки."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Assist",
+		"title": "Допомога",
+		"short": "C",
+		"en": "Ally gets +1B on the assisted roll",
+		"uk": "Союзнику +1B на цю перевірку",
+		"picture": "assist",
+		"hint": {
+			"en": "Describe how you help an ally perform their action.",
+			"uk": "Опиши, як допомагаєш союзнику виконати дію."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Hold Action",
+		"title": "Вичікування",
+		"short": "T",
+		"en": "Next turn +1B if Keeper agrees",
+		"uk": "Наступний хід +1B за згодою Хранителя",
+		"picture": "hold-action",
+		"hint": {
+			"en": "Give up your turn to prepare for a specific event.",
+			"uk": "Пропусти хід, щоб підготуватися до конкретної події."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "movement",
+		"name": "Flee",
+		"title": "Втеча",
+		"short": "T",
+		"en": "Escape next turn unless stopped",
+		"uk": "Втеча на початку наступного ходу, якщо не зупинили",
+		"picture": "flee",
+		"hint": {
+			"en": "Disengage and run. Enemies can still intercept you this round.",
+			"uk": "Вийди з бою та біжи. До кінця раунду тебе ще можуть перехопити."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "melee",
+		"name": "Brawl",
+		"title": "Удар без зброї",
+		"short": "C",
+		"en": "Fighting (Brawl) → 1D3 + DB · Extreme → max",
+		"uk": "Бійка → 1D3 + DB · Extreme → максимум",
+		"picture": "brawl",
+		"hint": {
+			"en": "Punch, kick or strike without a weapon.",
+			"uk": "Атакуй кулаком, ногою або іншим ударом без зброї."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "melee",
+		"name": "Use Weapon",
+		"title": "Удар зброєю",
+		"short": "C",
+		"en": "Fighting → weapon damage · Extreme → max or impale",
+		"uk": "Бій → шкода зброї · Extreme → максимум або пробиття",
+		"picture": "use-weapon",
+		"hint": {
+			"en": "Roll the Fighting specialty for your melee weapon.",
+			"uk": "Використай навичку ближнього бою для своєї зброї."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "melee",
+		"name": "Fighting Maneuver",
+		"title": "Маневр",
+		"short": "C",
+		"en": "Target Build higher by 1 / 2 / 3+ → +1P / +2P / impossible",
+		"uk": "Ціль більша на 1 / 2 / 3+ Build → +1P / +2P / неможливо",
+		"picture": "fighting-maneuver",
+		"hint": {
+			"en": "Disarm, restrain or shove instead of dealing damage. Compare Build.",
+			"uk": "Вибий зброю, схопи або штовхни замість завдання шкоди. Порівняй Build."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "melee",
+		"name": "Overwhelm",
+		"title": "Чисельна перевага",
+		"short": "C",
+		"en": "After defenses ≥ attacks/round → melee +1B",
+		"uk": "Захистів ≥ атак за раунд → наступним атакам у ближньому бою +1B",
+		"picture": "overwhelm",
+		"hint": {
+			"en": "Count the target’s dodges and counterattacks this round.",
+			"uk": "Порахуй ухилення та контратаки цілі в цьому раунді."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "melee",
+		"name": "Throw",
+		"title": "Кидок",
+		"short": "C",
+		"en": "STR/5 yd · ×2 Hard · ×4 Extreme · ½ DB",
+		"uk": "STR/5 ярдів · ×2 Hard · ×4 Extreme · ½ DB",
+		"picture": "throw",
+		"hint": {
+			"en": "Throw a small object. Range depends on STR and success level.",
+			"uk": "Кинь невеликий предмет. Дальність залежить від STR і рівня успіху."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Fire Weapon",
+		"title": "Постріл",
+		"short": "C",
+		"en": "Firearms → weapon damage",
+		"uk": "Вогнепальна зброя → шкода зброї",
+		"picture": "fire-weapon",
+		"hint": {
+			"en": "Fire one shot with a drawn weapon using its Firearms specialty.",
+			"uk": "Зроби один постріл із готової зброї відповідною навичкою."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Quick Fire",
+		"title": "Швидкий постріл",
+		"short": "T",
+		"en": "Ready gun · fire first → DEX +50 this round",
+		"uk": "Зброя напоготові · спершу стріляй → DEX +50 на раунд",
+		"picture": "quick-fire",
+		"hint": {
+			"en": "Declare the shot at the start of the round. Acting first in another way cancels the bonus.",
+			"uk": "Заяви постріл на початку раунду. Інша дія до пострілу скасовує бонус."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Aim Weapon",
+		"title": "Прицілювання",
+		"short": "T",
+		"en": "First shot next turn +1B · moving or taking damage cancels",
+		"uk": "Перший постріл наступного ходу +1B · рух або шкода скасовує",
+		"picture": "aim-weapon",
+		"hint": {
+			"en": "Spend this turn aiming. Shoot first on your next turn.",
+			"uk": "Витрать хід на прицілювання. Наступний хід почни з пострілу."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Point Blank",
+		"title": "Впритул",
+		"short": "C",
+		"en": "Within DEX/5 ft → +1B",
+		"uk": "До DEX/5 футів → +1B",
+		"picture": "point-blank",
+		"hint": {
+			"en": "Use the shooter’s DEX to check whether the target is close enough.",
+			"uk": "За DEX стрільця визнач, чи достатньо близько стоїть ціль."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Multiple Shots",
+		"title": "Кілька пострілів",
+		"short": "C",
+		"en": "Up to weapon limit · +1P per shot",
+		"uk": "До ліміту зброї · +1P на кожен постріл",
+		"picture": "multiple-shots",
+		"hint": {
+			"en": "Fire several shots in one action. Roll separately for each shot.",
+			"uk": "Стріляй кілька разів за одну дію. Кидай окремо за кожен постріл."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Automatic Fire",
+		"title": "Автоматичний вогонь",
+		"short": "C",
+		"en": "Volley = skill/10 (min 3) · half hit · Extreme → all, half impale",
+		"uk": "Черга = навичка/10 (мін. 3) · влучає ½ · Extreme → усі, ½ пробиває",
+		"picture": "automatic-fire",
+		"hint": {
+			"en": "Fire a single volley. Round down, with a minimum of three bullets.",
+			"uk": "Випусти одну чергу. Округлюй униз, мінімум три кулі."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Multiple Volleys",
+		"title": "Кілька черг",
+		"short": "T",
+		"en": "Each extra volley → +1P, then harder difficulty",
+		"uk": "Кожна наступна черга → +1P, потім вища складність",
+		"picture": "automatic-fire",
+		"hint": {
+			"en": "Fire successive volleys in one turn. Each is harder than the last.",
+			"uk": "Випусти кілька черг за хід. Кожна наступна складніша."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Reload",
+		"title": "Перезарядка",
+		"short": "C",
+		"en": "2 rounds or 1 magazine · heavy weapon 2 turns · no sprint",
+		"uk": "2 набої або 1 магазин · важка зброя 2 ходи · без спринту",
+		"picture": "reload",
+		"hint": {
+			"en": "Load loose rounds or swap a magazine, depending on the weapon.",
+			"uk": "Заряди окремі набої або заміни магазин залежно від зброї."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "firearms",
+		"name": "Single Bullet Reload",
+		"title": "Один набій",
+		"short": "C",
+		"en": "Load one and fire now → +1P",
+		"uk": "Зарядити один і стріляти одразу → +1P",
+		"picture": "single-bullet-reload",
+		"hint": {
+			"en": "With a manually loaded weapon, fire the round you just loaded.",
+			"uk": "Заряди один набій вручну й одразу зроби постріл."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "evasive",
+		"name": "Dodge Melee",
+		"title": "Ухилення",
+		"short": "E",
+		"en": "Dodge vs Fighting · tie → defender wins",
+		"uk": "Ухилення проти бою · нічия → захисник",
+		"picture": "dodge-melee",
+		"hint": {
+			"en": "Avoid a melee attack or maneuver. Both fail → no damage.",
+			"uk": "Ухились від удару або маневру. Обидва провалили кидок → без шкоди."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "evasive",
+		"name": "Fight Back",
+		"title": "Контратака",
+		"short": "E",
+		"en": "Fighting vs Fighting · tie → attacker wins · no impale on counter",
+		"uk": "Бій проти бою · нічия → нападник · контратака без пробиття",
+		"picture": "fight-back",
+		"hint": {
+			"en": "Counter a melee attack. If both rolls fail, neither side hits.",
+			"uk": "Відповідай ударом на удар. За двох провалів ніхто не влучає."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "evasive",
+		"name": "Dive for Cover",
+		"title": "Стрибок в укриття",
+		"short": "E",
+		"en": "Before shot · Dodge success → shooter +1P · lose next action",
+		"uk": "До пострілу · успіх ухилення → стрільцю +1P · втрата наступної дії",
+		"picture": "dive-for-cover",
+		"hint": {
+			"en": "Declare before the attacker rolls. You lose your next action even on failure.",
+			"uk": "Заяви до кидка стрільця. Навіть за провалу втрачаєш наступну дію."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Impaling Strike",
+		"title": "Пробиття",
+		"short": "",
+		"en": "Extreme → max damage + max DB if applicable + weapon roll",
+		"uk": "Extreme → макс. шкода + макс. DB за наявності + кидок зброї",
+		"picture": "impaling-strike",
+		"hint": {
+			"en": "On an Extreme hit with an impaling weapon, roll its damage again.",
+			"uk": "За Extreme зі зброєю, що пробиває, додатково кинь її шкоду."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Surprise Attack",
+		"title": "Раптова атака",
+		"short": "",
+		"en": "Unaware target → +1B or automatic hit",
+		"uk": "Ціль не помітила → +1B або автовлучання",
+		"picture": "surprise-attack",
+		"hint": {
+			"en": "The target fails to anticipate the attack. The Keeper chooses the benefit.",
+			"uk": "Ціль не помітила загрозу. Хранитель обирає перевагу."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Fumble",
+		"title": "Критичний провал",
+		"short": "",
+		"en": "Skill < 50 → 96–100 · skill ≥ 50 → 100",
+		"uk": "Навичка < 50 → 96–100 · навичка ≥ 50 → 100",
+		"picture": "fumble",
+		"hint": {
+			"en": "Check the skill value to determine the fumble threshold.",
+			"uk": "Поріг критичного провалу залежить від значення навички."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Armor",
+		"title": "Броня",
+		"short": "",
+		"en": "Damage − armor · minimum 0",
+		"uk": "Шкода − броня · мінімум 0",
+		"picture": "armor",
+		"hint": {
+			"en": "Subtract protection from each hit before reducing HP.",
+			"uk": "Відніми захист від кожного влучання перед зменшенням HP."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Target Range",
+		"title": "Дистанція",
+		"short": "",
+		"en": "Up to ×2 → Hard · up to ×4 → Extreme",
+		"uk": "До ×2 → Hard · до ×4 → Extreme",
+		"picture": "target-range",
+		"hint": {
+			"en": "Compare the distance to the weapon’s base range.",
+			"uk": "Порівняй відстань до цілі з базовою дальністю зброї."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Target Size",
+		"title": "Розмір цілі",
+		"short": "",
+		"en": "Build ≤ −2 → +1P · Build ≥ 4 → +1B",
+		"uk": "Build ≤ −2 → +1P · Build ≥ 4 → +1B",
+		"picture": "target-size",
+		"hint": {
+			"en": "Apply the target’s Build modifier to the shooter’s roll.",
+			"uk": "Застосуй модифікатор Build цілі до кидка стрільця."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Sprinting Shooter",
+		"title": "Стрілець біжить",
+		"short": "",
+		"en": "Sprinting → shots +1P",
+		"uk": "Спринт → постріли +1P",
+		"picture": "sprinting-shooter",
+		"hint": {
+			"en": "The shooter sprints during the same round as the shot.",
+			"uk": "Стрілець біжить спринтом у раунді пострілу."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Fast Target",
+		"title": "Швидка ціль",
+		"short": "",
+		"en": "Sprinting with MOV 8+ → shooter +1P",
+		"uk": "Спринт із MOV 8+ → стрільцю +1P",
+		"picture": "fast-target",
+		"hint": {
+			"en": "Check the sprinting target’s MOV before rolling to hit.",
+			"uk": "Перевір MOV цілі, яка біжить спринтом, перед пострілом."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Fire into Melee",
+		"title": "Стрільба в сутичку",
+		"short": "",
+		"en": "+1P · fumble → hit ally",
+		"uk": "+1P · критичний провал → влучання в союзника",
+		"picture": "fire-into-melee",
+		"hint": {
+			"en": "The target is fighting an ally at close quarters.",
+			"uk": "Ціль б’ється із союзником у ближньому бою."
+		}
+	},
+	{
+		"tab": "quick",
+		"section": "modifiers",
+		"name": "Malfunction",
+		"title": "Несправність",
+		"short": "",
+		"en": "Roll ≥ weapon malfunction value → weapon fails",
+		"uk": "Кидок ≥ порога несправності зброї → відмова",
+		"picture": "malfunction",
+		"hint": {
+			"en": "Compare the attack roll with the weapon’s malfunction rating.",
+			"uk": "Порівняй кидок атаки з порогом несправності зброї."
+		}
+	}
+]

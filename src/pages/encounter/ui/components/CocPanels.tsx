@@ -1,3 +1,5 @@
+import { withQuickRules } from "../../../../widgets/rules-reference-modal/model/quickRules.ts";
+import { QuickRule, quickCost } from "../../../../widgets/rules-reference-modal/ui/QuickRule.tsx";
 import { spellRows, type GrimoireSpell } from "../../../../widgets/rules-reference-modal/model/cocSpells.ts";
 import { DamageTable } from "../../../../widgets/rules-reference-modal/ui/DamageTable.tsx";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
@@ -48,7 +50,10 @@ export function BoardTerms({children}:{children:ReactNode}) {
 }
 
 export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
-	const rows=await loadRows(signal);
+	const rows:Row[]=withQuickRules(await loadRows(signal).catch(error=>{
+		if (signal.aborted) throw error;
+		return [];
+	}));
 	const uk=lang.getLanguage()==="uk";
 	for(const [name,title] of [["Combat Flow","Бій"],["Damage & Healing","Шкода й лікування"]]) {
 		rows.push({tab:"flowcharts",name,title,uk:"",en:""});
@@ -57,7 +62,8 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 		// Reuse the board's existing reference tile storage.
 		kind:"variantrules", name:(uk && r.title) || r.name,
 		data:{cocTab:r.tab, ...(r.profiles?{profiles:r.profiles}:{}), name:r.name, source:sections[r.tab],
-			entries:r.profiles?[]:[r.tab==="quick" || r.tab==="skills" || r.tab==="spells" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
+			...(r.tab==="quick" ? {quickCost:quickCost(r.short??"")} : {}),
+			entries:r.profiles?[]:[r.tab==="skills" || r.tab==="spells" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
 	}));
 }
 
@@ -85,6 +91,8 @@ export function CocPicker({add,openBestiary}:{openBestiary:()=>void;add:(kind:st
 }
 
 export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:Record<string,unknown>}) {
+	if (data.cocTab==="quick" && typeof data.quickCost==="string" && Array.isArray(data.entries))
+		return <QuickRule name={name} cost={data.quickCost} text={data.entries.join(" ")}/>;
 	if (data.cocTab==="flowcharts") return <KeeperZoom {...zoomProps} key={name} fitChart>
 		<CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/>
 	</KeeperZoom>;

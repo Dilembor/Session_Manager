@@ -25,3 +25,13 @@ test("CoC lists keep the same item counts in both languages",()=>{
 		for(const lang of ["en","uk"]) assert.equal(row[lang].match(/^- /gm)?.length,count,name+" "+lang);
 	}
 });
+
+test("Quick Rules modifiers open the dice article without triggering a roll",()=>{
+	const modifiers=split("+1B / +2B · +1P / +2P").filter(t=>t.term);
+	assert.equal(modifiers.length,4);
+	for(const {term,dice} of modifiers){
+		assert.equal(term.tab,"rolls");
+		assert.equal(term.name,"Bonus & Penalty Dice");
+		assert.equal(dice,false);
+	}
+});

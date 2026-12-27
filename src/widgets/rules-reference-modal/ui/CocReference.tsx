@@ -1,3 +1,5 @@
+import { withQuickRules } from "../model/quickRules.ts";
+import { QuickRule, QuickSection, quickCost, sections } from "./QuickRule.tsx";
 import { compareSpells, spellRows, type GrimoireSpell } from "../model/cocSpells.ts";
 import { DamageTable } from "./DamageTable.tsx";
 import { buildTerms, type Entry } from "../model/cocTerms.ts";
@@ -19,12 +21,6 @@ import "./CocReference.css";
 
 const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Magic","Spells","Bestiary"];
 const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","magic","spells","bestiary"];
-const quickLinks:Record<string,[string,string]> = {
-	Rolls:["rolls","Difficulty & SL"], "Round order":["combat","Initiative"],
-	"Attack & Defense":["combat","Melee · Fight Back"], Firearms:["combat","Firearms · Range"],
-	Maneuvers:["combat","Fighting Maneuvers"], Damage:["combat","Extreme damage"],
-	Wounds:["wounds","Major Wound · MW"], Healing:["wounds","First Aid"], Sanity:["sanity","SAN Roll · Глузд"],
-};
 const chapters: Record<string,string> = {
 	quick:"", rolls:"rules/game-system.html", combat:"rules/combat.html",
 	wounds:"rules/hit-points-wounds-and-healing.html", sanity:"rules/sanity.html",
@@ -34,7 +30,7 @@ const aliases: Record<string,string> = {weapons:"combat", variantrules:"rolls", 
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
-type Rule = {spell?:GrimoireSpell;profiles?:Rule[];icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
+type Rule = {hint?:{en:string;uk:string};section?:string;spell?:GrimoireSpell;profiles?:Rule[];icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
 type Skill = {title?:string; name:string; base:string; group:string; entries:string[]; uk:string};
 type Prefs = {pins:string[]; notes:Record<string,string>; order:string[]};
 const key = "prm.coc7.references.v1";
@@ -80,10 +76,9 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			.replace("SAN Roll · Глузд","Sanity roll").replace(" · MW","").replace(" · Quick start","");
 	const [catalog,setRows] = useState<Rule[]>([]);
 	const [markers,setMarkers] = useState(conditions);
-	const rows:Rule[] = [...catalog,...markers.map(c=>({...c,tab:"conditions",short:""}))];
+	const rows:Rule[] = [...withQuickRules(catalog),...markers.map(c=>({...c,tab:"conditions",short:""}))];
 	const [creatures,setCreatures] = useState<Entry[]>([]);
 	const split = useMemo(()=>buildTerms([...catalog,...markers.map(c=>({...c,tab:"conditions"})),...creatures]),[catalog,markers,creatures]);
-	const [folded,fold] = useState<string[]>([]);
 	const [error,setError] = useState(false);
 	const [prefs,setPrefs] = useState(readPrefs);
 	const [localOnly,warn] = useState(false);
@@ -132,7 +127,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	const pinned = (r:Rule)=>prefs.pins.includes(identity(r));
 	const q = query.trim().toLowerCase();
-	const matches = rows.filter(r=>[label(r),r.name,r.title,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
+	const matches = rows.filter(r=>[label(r),r.name,r.title,r.section,r.hint?.en,r.hint?.uk,r.tab==="quick"?quickCost(r.short):r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
 	const ordered = rows.filter(r=>r.tab===tab).sort((a,b)=>{
 		if (a.spell && b.spell) return compareSpells(a.spell,b.spell,spellSort);
 		const rank = (r:Rule)=>{const i=prefs.order.indexOf(identity(r));return i<0?rows.length:i;};
@@ -140,33 +135,21 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	});
 	const visible = ordered.filter(r=>matches.includes(r) && (tab!=="skills" || !group || (group==="★" ? pinned(r) : r.group===group)));
 	const selected = visible.find(r=>r.name===name) || visible[0];
-	function move(r:Rule,dir:number) {
-		const a=ordered.indexOf(r), b=a+dir;
-		if(!ordered[b] || pinned(ordered[b])!==pinned(r)) return;
-		const order=ordered.map(identity);
-		[order[a],order[b]]=[order[b],order[a]];
-		update({...prefs,order});
-	}
 	function star(r:Rule) {
 		const id=identity(r);
 		return <button className="CoCRef__tool" aria-label={lang.t("Favorites")+" · "+r.name} aria-pressed={pinned(r)}
 			onClick={()=>update({...prefs,pins:pinned(r)?prefs.pins.filter(p=>p!==id):[...prefs.pins,id]})}>{pinned(r)?"★":"☆"}</button>;
 	}
 	function content(r:Rule) {
-		const id=identity(r), i=ordered.indexOf(r);
+		const id=identity(r);
 		if (r.tab==="wounds" && r.name==="Other Forms of Damage") return <DamageTable text={uk?r.uk:r.en} uk={uk}/>;
 		if (r.profiles) return <WeaponTable profiles={r.profiles}/>;
 		const table = tab==="sanity" && referenceTable(r.name,uk?r.uk:r.en,uk);
 		if (table) return <CocRollTable key={id} table={table}/>;
-		const collapsed = tab==="quick" && folded.includes(id) && !q;
-		const details = quickLinks[r.name];
 		const source = r.name.startsWith("Investigator") ? "investigators/step-one-investigator-characteristics.html"
 			: r.name.startsWith("Occupation") ? chapters.skills : r.name==="Development" ? "rules/rewards-of-success.html" : chapters[tab];
 		return <article key={id} className="CoCRef__article">
-			<div className="CoCRef__row"><h3>{tab==="quick" && !q ? <button className="CoCRef__fold" aria-expanded={!collapsed}
-				onClick={()=>fold(collapsed?folded.filter(x=>x!==id):[...folded,id])}>{collapsed?"▸":"▾"} {r.name}</button> : label(r)}</h3>{star(r)}
-				{tab==="quick" && !q && [-1,1].map(d=><button key={d} className="CoCRef__tool" aria-label={d<0?"Move up":"Move down"}
-					disabled={!ordered[i+d]||pinned(ordered[i+d])!==pinned(r)} onClick={()=>move(r,d)}>{d<0?"↑":"↓"}</button>)}
+			<div className="CoCRef__row"><h3>{label(r)}</h3>{star(r)}
 			</div>
 			{r.spell && <>
 				<div className="muted">Call of Cthulhu 7e · Keeper Rulebook · {uk?"с.":"p."} {r.spell.page}</div>
@@ -176,18 +159,14 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				</div>
 				{r.spell.parent && <button className="CoCRef__link" onClick={()=>{search("");navigate("spells",r.spell!.parent);}}>{r.spell.parent} →</button>}
 			</>}
-			{tab==="quick" && <div className="CoCRef__summary"><DiceText text={r.short} current={r}/></div>}
 			{r.group && <div>{uk?"Базове значення":"Base rating"} {r.short.slice(5).replace("½ DEX",uk?"половина спритності":"half Dexterity").replace("EDU",uk?"освіта":"Education")}</div>}
-			{!collapsed && <>
 			<RuleText text={uk?r.uk:r.en} current={r}/>
 			{r.group && <SkillCheck uk={uk} key={r.name} base={parseInt(r.short.slice(5),10)} />}
 			{r.name.startsWith("SAN Roll") && <RollDice formula="1d100">{uk?"Перевірити Глузд":"Roll Sanity"}</RollDice>}
 			{r.group && <div className="muted">{r.group}</div>}
-			{tab==="quick" && details && <button className="CoCRef__link" onClick={()=>{search("");navigate(...details);}}>{uk?"Детальніше":"Details"} →</button>}
 			{source && !/Keeper Notes|House Rules/.test(r.short) && <a href={"https://cthulhuwiki.chaosium.com/"+source} target="_blank" rel="noreferrer">Chaosium Wiki ↗</a>}
 			{r.name==="Initiative" && <a href="https://trpgline.com/rules/coc7/combat" target="_blank" rel="noreferrer">TRPGLine ↗</a>}
 			<QuickNote value={prefs.notes[id]||""} save={value=>update({...prefs,notes:{...prefs.notes,[id]:value}})}/>
-		</>}
 		</article>;
 	}
 	const empty = <p className="muted">{error?lang.t("Error"):!rows.length?lang.t("Loading..."):lang.t("No results")}</p>;
@@ -225,7 +204,12 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		<div className={prefix+"panel"} role="tabpanel" data-reference-tab={tab}>
 			{tab==="flowcharts" ? <CocFlowcharts key={name} uk={uk} healing={name==="damage"}/>
 			:tab==="bestiary" ? <div className={prefix+"bestiaryBrowser"}><BestiaryBrowser hideSearchInput initialSearch={query} initialDetailedSearch initialSelectedName={name}/></div>
-			:tab==="quick" ? <div className="CoCRef__quick">{visible.length?visible.map(content):empty}</div>
+			:tab==="quick" ? <div className="CoCRef__quick">{visible.length?sections.map(section=>{
+				const cards = visible.filter(row=>row.section===section[0]);
+				return cards.length ? <QuickSection key={section[0]} section={section}>
+					{cards.map(r=><QuickRule key={r.name} name={label(r)} cost={quickCost(r.short)} text={uk?r.uk:r.en}>{star(r)}</QuickRule>)}
+				</QuickSection> : null;
+			}):empty}</div>
 			:<div className={prefix+"main"}>
 				<div className={prefix+"sidebar"}><div className={prefix+"list"}>
 					{tab==="conditions" && <ConditionForm saved={c=>{setMarkers(conditions());search("");navigate("conditions",c.name);}}/>}

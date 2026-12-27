@@ -1,3 +1,4 @@
+import quickRules from "../../../shared/cocQuickRules.json" with { type: "json" };
 import { installBeasts } from "./installBeasts.ts";
 import { createHash, randomUUID } from "node:crypto";
 import structured from "./structuredRuleHashes.json" with { type: "json" };
@@ -62,7 +63,9 @@ export function mountCocCatalog(app: Express) {
 	if (!coc) return;
 	app.get("/api/coc7/reference", async (_req, res, next) => {
 		try {
-			const rules = await storage.readJson(path.join(directory, "reference.json"));
+			const installed = await storage.readJson(path.join(directory, "reference.json")) as Entry[];
+			// Old installs can still contain the retired quick summaries.
+			const rules = [...quickRules, ...installed.filter(row=>row.tab!=="quick")];
 			const skills = await storage.readJson(path.join(directory, "skills.json"));
 			const spells = await storage.readJson(path.join(directory, "spells-coc7.json"));
 			res.set("Cache-Control", "no-store").json({rules, skills, spells});

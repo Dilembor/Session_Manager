@@ -95,7 +95,10 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.equal(spells.length,99);
 		assert.ok(spells.some(spell=>spell.name==="Wrack" && spell.page===264));
 		assert.equal(new Set(rules.map(r => r.tab)).size,7);
-		assert.equal(rules.filter(r=>r.tab==="quick").length,9);
+		const quick = rules.filter(r=>r.tab==="quick");
+		assert.equal(new Set(quick.map(r=>r.name)).size,34);
+		assert.deepEqual([...new Set(quick.map(r=>r.section))],["movement","melee","firearms","evasive","modifiers"]);
+		assert.ok(quick.every(r=>r.en && r.uk && r.title && r.en.length<100 && r.uk.length<100));
 		for (const entry of [...rules.filter(r=>r.tab!=="quick"), ...skills.skill]) {
 			assert.ok(entry.title && entry.uk.includes("\n\n") && (entry.en ?? entry.entries[0]).includes("\n\n"),entry.name);
 		}

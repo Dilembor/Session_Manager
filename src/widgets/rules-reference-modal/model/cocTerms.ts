@@ -14,7 +14,7 @@ const aliases:Record<string,string[]> = {
 	"Magic Points":["MP","magic point","очок магії"],
 	"Difficulty & SL":["difficulty","SL","levels of success","level of success","degrees of success","regular success","hard success","extreme success","рівні успіху","рівня успіху","рівень успіху","складність"],
 	"Critical & Fumble":["critical","critical success","criticals","fumble","fumbles","критичний успіх","катастрофічний провал"],
-	"Bonus & Penalty Dice":["bonus die","bonus dice","penalty die","penalty dice","бонусний кубик","штрафний кубик","штрафні кубики"],
+	"Bonus & Penalty Dice":["+1B","+2B","+1P","+2P","бонусні кубики","bonus die","bonus dice","penalty die","penalty dice","бонусний кубик","штрафний кубик","штрафні кубики"],
 	"Luck & Group Luck":["luck","group luck","удача","удачі"],
 	"Opposed Roll":["opposed rolls","opposed test"],
 	"Skill & Characteristic Rolls":["skill roll","skill rolls","characteristic roll","characteristic rolls","перевірку навички","перевірка навички"],
