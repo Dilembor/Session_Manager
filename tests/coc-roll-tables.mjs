@@ -7,11 +7,11 @@ const catalog = JSON.parse(readFileSync(new URL("../server/modules/gameSystems/c
 for(const language of ["uk","en"]) {
 	test("CoC result tables preserve die order in "+language,()=>{
 		const tables = catalog.map(r=>referenceTable(r.name,r[language],language==="uk")).filter(Boolean);
-		assert.deepEqual(tables.map(t=>t.rows.length),[10,6,6]);
+		assert.deepEqual(tables.map(t=>t.rows.length),[10,10,10]);
 		assert.match(tables[0].rows[8],/phobia|фобії/i);
 		assert.match(tables[0].rows[9],/mania|манії/i);
-		assert.match(tables[1].rows[5],/insects|комах/i);
-		assert.match(tables[2].rows[0],/count doors|рахувати двері/i);
+		assert.match(tables[1].rows[5],/Necrophobia/i);
+		assert.match(tables[2].rows[0],/Agathomania/i);
 	});
 }
 test("A modified entry without a complete table falls back to its own text",()=>{

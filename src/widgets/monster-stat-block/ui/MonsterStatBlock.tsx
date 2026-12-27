@@ -1,3 +1,4 @@
+import { useCatalogToken } from "../../../entities/bestiary/model/useCatalogToken.ts";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import CocMonster, { CocAbilities } from "./CocMonster.tsx";
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
@@ -147,6 +148,15 @@ export default function MonsterStatBlock({
 	);
 	const effectiveName = model.effectiveName;
 	const source = getStringField(monster, "source");
+	const catalog = useCatalogToken(source, effectiveName);
+	const catalogUrl = monster._localOverride || monster._panelToken ? null : catalog.url;
+	const changeToken = onTokenImageChange ?? (catalog.save ? (_: BestiaryMonster, url: string | null) => {
+		try { catalog.save?.(url); }
+		catch (error) {
+			setCustomTokenUrl(getStringField(monster, "imageUrl"));
+			reportError({title:lang.t("Change token"),message:String(error)});
+		}
+	} : undefined);
 	const sourceLabel = source.trim().toUpperCase() === "CUSTOM"
 		? `${lang.t("Custom creatures")} (CUSTOM)`
 		: formatSourceLabel(source);
@@ -220,7 +230,7 @@ export default function MonsterStatBlock({
 			result,
 			monster,
 			effectiveName,
-			onTokenImageChange,
+			onTokenImageChange: changeToken,
 			persist: bestiaryApi.updateCustomBestiaryMonster,
 			onTokenUrl: setCustomTokenUrl,
 			onImageError: setHasImageError,
@@ -230,14 +240,14 @@ export default function MonsterStatBlock({
 		});
 	};
 
-	const tokenSources = getMonsterTokenSources(monster, customTokenUrl, tokenImageOverrideUrl, model.localTokenSrc, model.externalTokenSrc);
+	const tokenSources = getMonsterTokenSources(monster, catalogUrl || customTokenUrl, tokenImageOverrideUrl, model.localTokenSrc, model.externalTokenSrc);
 	const showTokenDropzone = isReplacingToken && shouldShowMonsterTokenDropzone({
 		allowTokenUpload,
 		hasImageError,
 		isReplacingToken,
 		localSrc: tokenSources.localSrc,
 		isCustomMonster: tokenSources.isCustomMonster,
-		hasTokenImageChange: Boolean(onTokenImageChange),
+		hasTokenImageChange: Boolean(changeToken),
 	});
 	const spellGroups = groupMonsterSpellsByLevel(spells);
 	const spellcastingEntries = getMonsterSpellcastingEntries(monster.spellcasting);
@@ -270,7 +280,7 @@ export default function MonsterStatBlock({
 					hasImageError={isReplacingToken ? hasImageError : false}
 					allowTokenUpload={allowTokenUpload}
 					tokenUploadCampaignSlug={tokenUploadCampaignSlug}
-					hasTokenImageChange={Boolean(onTokenImageChange)}
+					hasTokenImageChange={Boolean(changeToken)}
 					dragPayload={getTokenDragPayload(tokenSources.externalSrc, String(monster.name ?? ""), effectiveName)}
 					onUpload={(result) => { void handleTokenUpload(result); }}
 					onCancelReplace={() => setIsReplacingToken(false)}

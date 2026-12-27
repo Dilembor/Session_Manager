@@ -37,3 +37,7 @@
 .CoCRef__bullets {max-width:76ch;list-style:disc outside;margin:12px 0;padding-inline-start:1.5em;line-height:1.65}
 .CoCRef__bullets li+li {margin-top:6px}
 .CoCRef__bullets li::marker {color:var(--accent)}
+
+.CoCRef__spellStats {margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);line-height:1.7}
+.CoCRef__spellStats strong {color:var(--accent)}
+.CoCRef__spellMeta {display:block;font-size:12px;line-height:1.4;margin-top:4px;opacity:.8;white-space:normal}

@@ -453,7 +453,9 @@ export default function BoardView({
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
 		if (t.kind === "bestiary")
 			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid"
-				onFieldEdit={coc && t.data?.coc7 ? ()=>editTile(t.id) : undefined}/>;
+				onFieldEdit={t.data ? ()=>editTile(t.id) : undefined}
+				onTokenImageChange={(_,imageUrl)=>change({...t,data:{...t.data,imageUrl,_panelToken:true,
+					...(t.data?.coc7 ? {coc7:{...t.data.coc7 as object,portrait:imageUrl}} : {})}})}/>;
 		if (t.kind === "spells")
 			return t.data ? (
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />

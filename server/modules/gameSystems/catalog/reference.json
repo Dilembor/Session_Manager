@@ -271,6 +271,69 @@
 		"title": "Шкода від довкілля"
 	},
 	{
+		"tab": "wounds",
+		"name": "Other Forms of Damage",
+		"title": "Інші види шкоди",
+		"short": "Severity per incident or round",
+		"en": "Minor · 1D3 · Mild acid, smoke, punches\n\nModerate · 1D6 · Torch, strong acid, drowning\n\nSevere · 1D10 · Burning room, axe, mild poison\n\nDeadly · 2D10 · Strong poison, car at 30 mph\n\nTerminal · 4D10 · Lethal poison, speeding car\n\nSplat · 8D10 · Train impact, high-speed head-on crash",
+		"uk": "Легка · 1D3 · Слабка кислота, дим, удари кулаком\n\nПомірна · 1D6 · Смолоскип, сильна кислота, утоплення\n\nСерйозна · 1D10 · Палаюча кімната, сокира, слабка отрута\n\nСмертельно небезпечна · 2D10 · Сильна отрута, авто на 48 км/год\n\nКритична · 4D10 · Смертельна отрута, авто на великій швидкості\n\nКатастрофічна · 8D10 · Удар потяга, швидкісне лобове зіткнення",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Acid",
+		"title": "Кислота",
+		"short": "1D3 / 1D6",
+		"en": "Roll for one splash. If contact continues, roll again each round until exposure ends.\n\n- Mild acid deals 1D3 damage.\n- Strong acid deals 1D6 damage.\n\nCheck each separate injury for a Major Wound. Do not combine several rounds to reach the threshold.",
+		"uk": "За один сплеск кинь шкоду один раз. Якщо контакт триває, повторюй кидок кожного раунду до припинення дії кислоти.\n\n- Слабка кислота завдає 1D3 шкоди.\n- Сильна кислота завдає 1D6 шкоди.\n\nПеревіряй кожну травму окремо на тяжку рану. Не додавай шкоду за кілька раундів для досягнення порога.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Fire",
+		"title": "Вогонь",
+		"short": "1D6 / 1D10",
+		"en": "Choose the intensity for each round of exposure.\n\n- A burning torch deals 1D6 damage.\n- Crossing a burning room or being struck by a flamethrower deals 1D10 damage.\n\nRepeat while the investigator burns. Once the flames are out, stop applying fire damage. If smoke still prevents breathing, see Asphyxiation and Drowning.",
+		"uk": "Визнач інтенсивність вогню на кожен раунд контакту.\n\n- Палаючий смолоскип завдає 1D6 шкоди.\n- Пробіжка крізь палаючу кімнату або влучання з вогнемета завдає 1D10 шкоди.\n\nПовторюй, доки дослідник горить. Після гасіння шкода від полум’я припиняється. Якщо дим досі заважає дихати, див. Задуха й утоплення.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Asphyxiation and Drowning",
+		"title": "Задуха й утоплення",
+		"short": "CON · 0 HP = death",
+		"en": "Roll CON each round without breathable air. Once a roll fails, apply damage every round until breathing resumes or the investigator dies. Further CON rolls cannot pause that damage.\n\n- Smoke inhalation deals 1D3 per round.\n- Inhaling water or exposure to vacuum deals 1D6 per round.\n\nAt 0 HP the investigator dies immediately, even without a Major Wound.",
+		"uk": "Кидай CON кожного раунду без доступу до повітря. Після першого провалу нараховуй шкоду щораунду до відновлення дихання або смерті. Подальші перевірки CON не зупиняють шкоду.\n\n- Вдихання диму завдає 1D3 за раунд.\n- Вода в легенях або вакуум завдають 1D6 за раунд.\n\nЗа 0 HP дослідник одразу помирає навіть без тяжкої рани.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Falling",
+		"title": "Падіння",
+		"short": "Per 10 ft",
+		"en": "For each 10 feet fallen, add damage dice based on the landing surface.\n\n- Soft marsh — 1D3.\n- Grass — 1D6.\n- Concrete — 1D10.\n\nTreat the landing as a single injury. A 20-foot fall onto concrete deals 2D10 in one hit.",
+		"uk": "За кожні 10 футів падіння додай кубик шкоди залежно від поверхні.\n\n- М’яке болото — 1D3.\n- Трава — 1D6.\n- Бетон — 1D10.\n\nПриземлення є однією травмою. Падіння з 20 футів на бетон завдає 2D10 за один удар.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Poisons",
+		"title": "Отрути",
+		"short": "Extreme CON → ½",
+		"en": "When a poison has no specific profile, use its potency to set damage. An Extreme success on CON halves the damage.\n\n- Mild — 1D10.\n- Strong — 2D10.\n- Lethal — 4D10.",
+		"uk": "Якщо отрута не має окремого опису, визнач шкоду за її силою. Екстремальний успіх CON зменшує шкоду вдвічі.\n\n- Слабка — 1D10.\n- Сильна — 2D10.\n- Смертельна — 4D10.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Explosions",
+		"title": "Вибухи",
+		"short": "Distance in yards",
+		"en": "For a grenade or a stick of dynamite, measure each target’s distance from the blast separately.\n\n- Under 3 yards — 4D10.\n- 3 to under 6 yards — 2D10.\n- 6 to 9 yards — 1D10.\n\nApply the damage as one injury per target.",
+		"uk": "Для вибуху гранати або шашки динаміту визнач відстань до кожної цілі окремо.\n\n- Менше 3 ярдів — 4D10.\n- Від 3 до менш ніж 6 ярдів — 2D10.\n- Від 6 до 9 ярдів — 1D10.\n\nКожна ціль отримує одну травму.",
+		"supplement": "hazards"
+	},
+	{
 		"tab": "sanity",
 		"name": "SAN Roll · Глузд",
 		"short": "D100 ≤ current SAN → first loss, else second",
@@ -321,17 +384,17 @@
 	{
 		"tab": "sanity",
 		"name": "Phobias",
-		"short": "Keeper Notes · 1D6",
-		"en": "A phobia connects fear to an object or situation. When a bout calls for a new phobia, choose a trigger that makes sense after the experience. Record it in the backstory and agree on when it appears. It may persist after the bout ends.\n\nKeeper example. After escaping a flooded tunnel the investigator avoids deep water. For an optional original prompt roll 1D6. In order the results are deep water, enclosed spaces, darkness, mirrors, heights and insects.",
-		"uk": "Фобія пов’язує страх із певним об’єктом або ситуацією. Якщо результат нападу вимагає нової фобії, обери причину, яка має сенс після пережитого. Запиши її у передісторії та домовся, за яких обставин вона проявляється. Вона може залишитися після завершення нападу.\n\nПриклад Ведучого. Після втечі із затопленого тунелю дослідниця уникає глибокої води. Щоби визначити тему випадково, кинь 1D6. Один означає глибину, два — тісний простір, три — темряву, чотири — дзеркала, п’ять — висоту, шість — комах. Це авторська добірка для гри.",
+		"short": "1D10 · Keeper selection",
+		"en": "1. Acrophobia — heights\n\n2. Arachnophobia — spiders\n\n3. Bibliophobia — books\n\n4. Eisoptrophobia — mirrors\n\n5. Hemaphobia — blood\n\n6. Necrophobia — dead things\n\n7. Odontophobia — teeth\n\n8. Pyrophobia — fire\n\n9. Telephonophobia — telephones\n\n10. Xenophobia — strangers or foreigners",
+		"uk": "1. Acrophobia — висота\n\n2. Arachnophobia — павуки\n\n3. Bibliophobia — книжки\n\n4. Eisoptrophobia — дзеркала\n\n5. Hemaphobia — кров\n\n6. Necrophobia — мертві істоти\n\n7. Odontophobia — зуби\n\n8. Pyrophobia — вогонь\n\n9. Telephonophobia — телефони\n\n10. Xenophobia — незнайомці або чужинці",
 		"title": "Фобії"
 	},
 	{
 		"tab": "sanity",
 		"name": "Manias",
-		"short": "Keeper Notes · 1D6",
-		"en": "A mania creates a compulsion to act. Decide what prompts it, how it interferes with the present goal and what other characters notice. Record it in the backstory. The end of an acute bout does not automatically erase it.\n\nOriginal Keeper prompts. Roll 1D6 or choose an action. In order, count doors, check locks, collect keys, record sounds, wash hands or arrange objects. Add a circumstance that makes the urge harder to ignore.",
-		"uk": "Манія створює нав’язливий потяг до певної дії. Визнач, що спонукає до неї, як вона заважає поточній меті та що помічають інші персонажі. Запиши її у передісторії. Завершення гострого нападу не стирає цю зміну автоматично.\n\nАвторська таблиця для Ведучого. Кинь 1D6 або обери дію. Один означає рахувати двері, два — перевіряти замки, три — збирати ключі, чотири — записувати звуки, п’ять — мити руки, шість — впорядковувати речі. Додай обставину, за якої потяг посилюється.",
+		"short": "1D10 · Keeper selection",
+		"en": "1. Agathomania — compulsive kindness\n\n2. Algomania — fixation on pain\n\n3. Amenomania — unfounded elation\n\n4. Bibliokleptomania — urge to steal books\n\n5. Dikemania — obsession with justice\n\n6. Geliomania — uncontrollable laughter\n\n7. Klazomania — urge to shout\n\n8. Kleptomania — urge to steal\n\n9. Nosomania — conviction of having an imagined illness\n\n10. Pseudomania — compulsive lying",
+		"uk": "1. Agathomania — нав’язлива доброта\n\n2. Algomania — одержимість болем\n\n3. Amenomania — безпричинні веселощі\n\n4. Bibliokleptomania — потяг красти книжки\n\n5. Dikemania — одержимість справедливістю\n\n6. Geliomania — нестримний сміх\n\n7. Klazomania — потяг кричати\n\n8. Kleptomania — потяг красти\n\n9. Nosomania — переконаність в уявній хворобі\n\n10. Pseudomania — нав’язлива брехня",
 		"title": "Манії"
 	},
 	{

@@ -76,7 +76,7 @@ export default function SidebarLinks({
 			/>
 			<SidebarLink
 				icon="magic"
-				label={lang.t(coc ? "Magic" : "Spells")}
+				label={lang.t("Spells")}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.spells}
 				onClick={onOpenSpells}
 			/>

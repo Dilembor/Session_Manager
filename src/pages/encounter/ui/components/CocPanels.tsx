@@ -1,3 +1,5 @@
+import { spellRows, type GrimoireSpell } from "../../../../widgets/rules-reference-modal/model/cocSpells.ts";
+import { DamageTable } from "../../../../widgets/rules-reference-modal/ui/DamageTable.tsx";
 import { KeeperZoom } from "./KeeperImage.tsx";
 import { RuleText, TermContext } from "../../../../widgets/rules-reference-modal/ui/CocText.tsx";
 import { buildTerms, type Entry } from "../../../../widgets/rules-reference-modal/model/cocTerms.ts";
@@ -14,7 +16,7 @@ import CocFlowcharts from "../../../../widgets/rules-reference-modal/ui/CocFlowc
 
 const sections:Record<string,string> = {
 	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat", conditions:"Conditions",
-	wounds:"Wounds", sanity:"Sanity", skills:"Skills", magic:"Magic",
+	wounds:"Wounds", sanity:"Sanity", skills:"Skills", magic:"Magic", spells:"Spells",
 };
 type Row = {profiles?:Row[];tab:string;name:string;title?:string;short?:string;en:string;uk:string};
 type Skill = Row & {entries:string[];base:string};
@@ -23,9 +25,9 @@ type Item = {kind:string;name:string;data:Record<string,unknown>};
 async function loadRows(signal:AbortSignal) {
 	const response = await fetch("/api/coc7/reference",{signal});
 	if (!response.ok) throw Error("CoC reference unavailable");
-	const {rules,skills}:{rules:Row[];skills:{skill:Skill[]}} = await response.json();
+	const {rules,skills,spells}:{spells?:GrimoireSpell[];rules:Row[];skills:{skill:Skill[]}} = await response.json();
 	const uk = lang.getLanguage()==="uk";
-	const rows:Row[] = [...combatRules(rules),...conditions().map(c=>({...c,tab:"conditions"})),...skills.skill.map(s=>({...s,tab:"skills",en:s.entries[0],short:(uk?"База ":"Base ")+s.base}))];
+	const rows:Row[] = [...combatRules(rules),...spellRows(spells),...conditions().map(c=>({...c,tab:"conditions"})),...skills.skill.map(s=>({...s,tab:"skills",en:s.entries[0],short:(uk?"База ":"Base ")+s.base}))];
 	return rows;
 }
 
@@ -55,7 +57,7 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 		// Reuse the board's existing reference tile storage.
 		kind:"variantrules", name:(uk && r.title) || r.name,
 		data:{cocTab:r.tab, ...(r.profiles?{profiles:r.profiles}:{}), name:r.name, source:sections[r.tab],
-			entries:r.profiles?[]:[r.tab==="quick" || r.tab==="skills" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
+			entries:r.profiles?[]:[r.tab==="quick" || r.tab==="skills" || r.tab==="spells" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
 	}));
 }
 
@@ -87,6 +89,10 @@ export function CocTile({name,data}:{name:string;data:Record<string,unknown>}) {
 		<CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/>
 	</KeeperZoom>;
 	if (data.cocTab==="combat" && Array.isArray(data.profiles)) return <WeaponTable profiles={data.profiles}/>;
+	if (data.cocTab==="wounds" && data.name==="Other Forms of Damage" && Array.isArray(data.entries)) {
+		const text = data.entries.join("\n");
+		return <DamageTable text={text} uk={/[а-яіїє]/i.test(text)}/>;
+	}
 	if (data.cocTab==="sanity" && Array.isArray(data.entries)) {
 		const text = data.entries.join("\n\n");
 		const table = referenceTable(String(data.name),text,/[а-яіїє]/i.test(text));

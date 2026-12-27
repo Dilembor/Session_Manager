@@ -35,7 +35,7 @@ export interface BestiaryBrowserProps {
 	MonsterEditorModal: ComponentType<
 		Pick<
 			MonsterFieldEditModalProps,
-			"editingMonster" | "title" | "onCancel" | "onSave"
+			"creating" | "editingMonster" | "title" | "onCancel" | "onSave"
 		>
 	>;
 	onAddMonster?: ((monster: BestiaryMonster) => void) | null;

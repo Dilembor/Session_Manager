@@ -549,9 +549,7 @@ export default function PlayerQuestionsModalContent({
 						onCancel={handleCancelEditor}
 					/>
 				) : preset ? (
-					<div key={preset.id} style={{overflow:"auto"}}>
-						<CocRollTable table={preset} keepOpen/>
-					</div>
+					<CocRollTable key={preset.id} table={preset} keepOpen/>
 				) : mode === "edit" && activeTable ? (
 					<RandomTableEditor
 						key={activeTable.id}

@@ -2,7 +2,6 @@ import type { MonsterData } from "../../../entities/bestiary/index.js";
 import { creatureStats, type Stats } from "../../../entities/bestiary/cocStats.ts";
 import { lang } from "../../../shared/lib/index.js";
 import { Button } from "../../../shared/ui/index.js";
-import { ImageDropzone } from "../../images/index.js";
 
 export function initCocDraft(draft:MonsterData):MonsterData {
 	if (creatureStats(draft.coc7)) return draft;
@@ -30,24 +29,14 @@ export default function CocFields({draft,update}:{draft:MonsterData;update:(next
 				onFocus={e=>e.target.select()} onChange={e=>change(e.target.value)}/>
 		</label>;
 	}
-	const image=String(draft.imageUrl || "");
-	const changeImage=(url:string)=>update({...draft,imageUrl:url,coc7:{...m,portrait:url}});
 	const skills=Object.entries(m.skills??{});
 	const fields={hp:"HP",armor:uk?"Броня":"Armor",mov:"MOV",swim:uk?"Плавання":"Swim",
 		atk:uk?"Атак за раунд":"Attacks / round",db:"DB",build:"Build",mp:"MP",san:uk?"Втрата SAN":"SAN loss"};
 	return <div className="CocFields">
-		<section className="CocFields__identity">
+		<section className="CocFields__grid">
 			<div>
 				{input(lang.t("Name"),String(draft.name??""),name=>update({...draft,name}))}
 				{input(uk?"Тип":"Type",typeof draft.type==="string"?draft.type:"",type=>update({...draft,type}))}
-			</div>
-			{image && <div className="CocFields__portrait">
-				<img src={image} alt={String(draft.name??"")}/>
-				<Button variant="ghost" onClick={()=>changeImage("")}>{uk?"Прибрати":"Remove"}</Button>
-			</div>}
-			<div><strong>{uk?"Зображення / токен":"Image / token"}</strong>
-				<ImageDropzone defaultImageName={String(draft.name??"")} initialCategory="tokens"
-					onUploadSuccess={img=>changeImage(img.url)}/>
 			</div>
 		</section>
 		<section>

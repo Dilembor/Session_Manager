@@ -5,5 +5,7 @@
 	"combat/Firearms · Range": "d173f1d50050d8f78f5e7ce14d2d9da8e6ce298f58ad61a6b005558ad4e44339",
 	"combat/Extreme damage": "e48ddf44be61c1550977203048e0df30b84b292290d378bf57b825a478ab8ffe",
 	"wounds/Recovery": "19a733e283c8912f47b5a2ff2c36049b8ca5ec0a54af0fe3f408bff8d77146fc",
-	"magic/Casting time": "d368057422b64eba4df934a30759b8c3ec96c74584b903ac620965b9b14f346b"
+	"magic/Casting time": "d368057422b64eba4df934a30759b8c3ec96c74584b903ac620965b9b14f346b",
+	"sanity/Phobias": "1bd7b578b0c3591843ffc09a3dab969ecf1f25eed5fab94e4e77847545bac4da",
+	"sanity/Manias": "e8abf9338b787df7ab6bfaedc7197201501cb45440e616c26209b4e114381e33"
 }

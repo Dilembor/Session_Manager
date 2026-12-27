@@ -5,3 +5,22 @@
 .CocRollTable .ParserTable tr[aria-current=true] td {background:var(--accent-soft);font-weight:600}
 .CocRollTable .ParserTable tr[aria-current=true] td:first-child {color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
 .CocRollTable__spoken {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+
+.CocRollTable__manual {
+	display:flex;
+	align-items:center;
+	gap:10px;
+	padding:8px 0;
+	font-weight:600;
+}
+.CocRollTable__manual input {
+	width:76px;
+	padding:6px 8px;
+	color:var(--text);
+	background:var(--bg);
+	border:1px solid var(--border);
+	border-radius:8px;
+	text-align:center;
+	font:inherit;
+}
+.CocRollTable__manual input:focus {outline:2px solid var(--accent)}

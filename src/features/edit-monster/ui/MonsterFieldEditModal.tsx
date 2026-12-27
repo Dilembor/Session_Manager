@@ -1,3 +1,4 @@
+import { ImageDropzone } from "../../images/index.js";
 import CocFields, { initCocDraft } from "./CocFields.tsx";
 import { creatureStats } from "../../../entities/bestiary/cocStats.ts";
 import { coc } from "../../../shared/lib/gameSystem.ts";
@@ -71,6 +72,7 @@ import MonsterTextParsingHelp from "./MonsterTextParsingHelp.tsx";
 import "../../../assets/components/MonsterFieldEditModal.css";
 
 export interface MonsterFieldEditModalProps {
+	creating?: boolean;
 	editingMonster?: MonsterData | null;
 	title?: ReactNode;
 	saveNotice?: ReactNode;
@@ -121,6 +123,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export default function MonsterFieldEditModal({
+	creating = false,
 	editingMonster,
 	title = lang.t("Edit creature"),
 	saveNotice,
@@ -167,6 +170,8 @@ export default function MonsterFieldEditModal({
 	}, [ruleInsertTarget]);
 
 	if (!editingMonster || !draft) return null;
+	const setToken = (imageUrl:string) => updateDraft({...draft, imageUrl,
+		...(draft.coc7 ? {coc7:{...draft.coc7,portrait:imageUrl}} : {})});
 
 	const updateDraft = (
 		updater: MonsterData | ((current: MonsterData) => MonsterData),
@@ -626,6 +631,15 @@ export default function MonsterFieldEditModal({
 									JSON
 								</Button>
 							</div>
+							{creating && editMode === "fields" && <section className="MonsterFieldEditModal__newToken">
+								<strong>{lang.getLanguage()==="uk" ? "Зображення / токен" : "Image / token"}</strong>
+								{typeof draft.imageUrl==="string" && draft.imageUrl && <>
+									<img width={64} height={64} style={{objectFit:"cover",borderRadius:"50%"}} src={draft.imageUrl} alt=""/>
+									<Button variant="ghost" onClick={()=>setToken("")}>{lang.t("Remove")}</Button>
+								</>}
+								<ImageDropzone defaultImageName={String(draft.name??"")} initialCategory="tokens"
+									onUploadSuccess={image=>setToken(image.url)}/>
+							</section>}
 							{editMode === "fields" && coc && draft.coc7 ? <CocFields draft={draft} update={updateDraft}/> : editMode === "fields" ? (
 								<MonsterFieldSections
 									nameField={renderInputField("name", "Name")}

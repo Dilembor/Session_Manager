@@ -1,3 +1,5 @@
+import { compareSpells, spellRows, type GrimoireSpell } from "../model/cocSpells.ts";
+import { DamageTable } from "./DamageTable.tsx";
 import { buildTerms, type Entry } from "../model/cocTerms.ts";
 import { DiceText, RuleText, TermContext } from "./CocText.tsx";
 import { bestiaryApi } from "../../../entities/bestiary/index.js";
@@ -15,8 +17,8 @@ import type { RulesReferenceModalContentInternalProps } from "./RulesReferenceMo
 import { useRulesReferenceModalRuntime } from "./RulesReferenceModalRuntime.tsx";
 import "./CocReference.css";
 
-const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Magic","Bestiary"];
-const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","magic","bestiary"];
+const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Magic","Spells","Bestiary"];
+const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","magic","spells","bestiary"];
 const quickLinks:Record<string,[string,string]> = {
 	Rolls:["rolls","Difficulty & SL"], "Round order":["combat","Initiative"],
 	"Attack & Defense":["combat","Melee · Fight Back"], Firearms:["combat","Firearms · Range"],
@@ -28,11 +30,11 @@ const chapters: Record<string,string> = {
 	wounds:"rules/hit-points-wounds-and-healing.html", sanity:"rules/sanity.html",
 	skills:"investigators/step-three-occupation-and-skills.html", magic:"rules/magic.html",
 };
-const aliases: Record<string,string> = {weapons:"combat", spells:"magic", variantrules:"rolls", diseases:"wounds", senses:"skills"};
+const aliases: Record<string,string> = {weapons:"combat", variantrules:"rolls", diseases:"wounds", senses:"skills"};
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
-type Rule = {profiles?:Rule[];icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
+type Rule = {spell?:GrimoireSpell;profiles?:Rule[];icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
 type Skill = {title?:string; name:string; base:string; group:string; entries:string[]; uk:string};
 type Prefs = {pins:string[]; notes:Record<string,string>; order:string[]};
 const key = "prm.coc7.references.v1";
@@ -86,6 +88,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	const [prefs,setPrefs] = useState(readPrefs);
 	const [localOnly,warn] = useState(false);
 	const [query,search] = useState("");
+	const [spellSort,setSpellSort] = useState("name");
 	const [group,filter] = useState("");
 	const [history,setHistory] = useState([{tab:resolve(initialTab==="conditions" && !initialName ? "quick" : initialTab),name:initialName}]);
 	const [pos,seek] = useState(0);
@@ -115,8 +118,8 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			.catch(()=>{ /* Rule links still work if the bestiary is unavailable. */ });
 		fetch("/api/coc7/reference",{signal:ctrl.signal,cache:"no-store"})
 			.then(res=>{if(!res.ok) throw Error(); return res.json();})
-			.then(({rules,skills}:{rules:Rule[];skills:{skill:Skill[]}})=>{
-				setRows([...combatRules(rules),...skills.skill.map(s=>({
+			.then(({rules,skills,spells}:{spells?:GrimoireSpell[];rules:Rule[];skills:{skill:Skill[]}})=>{
+				setRows([...combatRules(rules),...spellRows(spells),...skills.skill.map(s=>({
 					tab:"skills",name:s.name,title:s.title,short:"Base " + s.base + (/^\d+$/.test(s.base)?"%":""),
 					group:s.group,en:s.entries[0],uk:s.uk,
 				}))]);
@@ -131,10 +134,11 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	const q = query.trim().toLowerCase();
 	const matches = rows.filter(r=>[label(r),r.name,r.title,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
 	const ordered = rows.filter(r=>r.tab===tab).sort((a,b)=>{
+		if (a.spell && b.spell) return compareSpells(a.spell,b.spell,spellSort);
 		const rank = (r:Rule)=>{const i=prefs.order.indexOf(identity(r));return i<0?rows.length:i;};
 		return Number(pinned(b))-Number(pinned(a)) || rank(a)-rank(b);
 	});
-	const visible = ordered.filter(r=>matches.includes(r) && (!group || (group==="★" ? pinned(r) : r.group===group)));
+	const visible = ordered.filter(r=>matches.includes(r) && (tab!=="skills" || !group || (group==="★" ? pinned(r) : r.group===group)));
 	const selected = visible.find(r=>r.name===name) || visible[0];
 	function move(r:Rule,dir:number) {
 		const a=ordered.indexOf(r), b=a+dir;
@@ -150,6 +154,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	function content(r:Rule) {
 		const id=identity(r), i=ordered.indexOf(r);
+		if (r.tab==="wounds" && r.name==="Other Forms of Damage") return <DamageTable text={uk?r.uk:r.en} uk={uk}/>;
 		if (r.profiles) return <WeaponTable profiles={r.profiles}/>;
 		const table = tab==="sanity" && referenceTable(r.name,uk?r.uk:r.en,uk);
 		if (table) return <CocRollTable key={id} table={table}/>;
@@ -163,6 +168,14 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				{tab==="quick" && !q && [-1,1].map(d=><button key={d} className="CoCRef__tool" aria-label={d<0?"Move up":"Move down"}
 					disabled={!ordered[i+d]||pinned(ordered[i+d])!==pinned(r)} onClick={()=>move(r,d)}>{d<0?"↑":"↓"}</button>)}
 			</div>
+			{r.spell && <>
+				<div className="muted">Call of Cthulhu 7e · Keeper Rulebook · {uk?"с.":"p."} {r.spell.page}</div>
+				<div className="CoCRef__spellStats">
+					<div><strong>{uk?"Вартість":"Cost"}: </strong><DiceText text={r.spell.cost} current={r}/></div>
+					<div><strong>{lang.t("Casting time")}: </strong><DiceText text={r.spell.time} current={r}/></div>
+				</div>
+				{r.spell.parent && <button className="CoCRef__link" onClick={()=>{search("");navigate("spells",r.spell!.parent);}}>{r.spell.parent} →</button>}
+			</>}
 			{tab==="quick" && <div className="CoCRef__summary"><DiceText text={r.short} current={r}/></div>}
 			{r.group && <div>{uk?"Базове значення":"Base rating"} {r.short.slice(5).replace("½ DEX",uk?"половина спритності":"half Dexterity").replace("EDU",uk?"освіта":"Education")}</div>}
 			{!collapsed && <>
@@ -197,6 +210,14 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				<button className="CoCRef__item" style={{width:"auto",margin:0}} aria-pressed={name!=="damage"} onClick={()=>navigate(tab,"combat")}>{uk?"Бій":"Combat Flow"}</button>
 				<button className="CoCRef__item" style={{width:"auto",margin:0}} aria-pressed={name==="damage"} onClick={()=>navigate(tab,"damage")}>{uk?"Шкода й лікування":"Damage & Healing"}</button>
 			</> : <input type="search" className="Input" aria-label={lang.t("Search")} placeholder={lang.t("Search")} value={query} onChange={e=>search(e.target.value)}/>}
+			{tab==="spells" && <select className="Input" value={spellSort}
+				aria-label={uk?"Сортування заклинань":"Sort spells"} onChange={e=>setSpellSort(e.target.value)}>
+				<option value="name">{uk?"Назва":"Name"} A–Z</option>
+				<option value="mp">{uk?"Вартість":"Cost"} (MP) ↑</option>
+				<option value="mpDesc">{uk?"Вартість":"Cost"} (MP) ↓</option>
+				<option value="duration">{lang.t("Casting time")} ↑</option>
+				<option value="durationDesc">{lang.t("Casting time")} ↓</option>
+			</select>}
 			{tab==="skills" && <select className="Input" aria-label={lang.t("Category")} value={group} onChange={e=>filter(e.target.value)}>
 				<option value="">{lang.t("All")}</option>{[...groups,"★"].map(g=><option key={g}>{g}</option>)}</select>}
 		</div>
@@ -209,7 +230,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				<div className={prefix+"sidebar"}><div className={prefix+"list"}>
 					{tab==="conditions" && <ConditionForm saved={c=>{setMarkers(conditions());search("");navigate("conditions",c.name);}}/>}
 					{visible.length?visible.map(r=><button key={r.name} className="CoCRef__item" style={r.color?{borderLeft:"4px solid "+r.color}:undefined} aria-pressed={r===selected} onClick={()=>navigate(tab,r.name)}>
-						{pinned(r)?"★ ":""}{label(r)}</button>):empty}
+						{pinned(r)?"★ ":""}{label(r)}{r.spell && <small className="CoCRef__spellMeta">{r.short}</small>}</button>):empty}
 				</div></div>
 				<div className={prefix+"content"} key={selected?.name}>{selected && content(selected)}</div>
 			</div>}

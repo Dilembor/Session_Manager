@@ -10,7 +10,7 @@ import { coc } from "./runtime.ts";
 
 const directory = path.join(storage.DATA_DIR, "database");
 
-type Entry = {name:string; tab?:string};
+type Entry = {name:string; tab?:string; supplement?:string};
 const key = (row:Entry) => (row.tab ?? "skills") + "/" + row.name;
 
 // Upgrade only untouched entries from the original short catalog.
@@ -29,6 +29,15 @@ async function expandLegacyEntries(file:string) {
 			digest === structured[id as keyof typeof structured])) {
 			rows[index] = replacement;
 			changed = true;
+		}
+	}
+	if (file === "reference.json") {
+		const installed = new Set(rows.map(key));
+		for (const entry of replacements.values()) {
+			if (entry.supplement === "hazards" && !installed.has(key(entry))) {
+				rows.push(entry);
+				changed = true;
+			}
 		}
 	}
 	if (!changed) return;
@@ -55,7 +64,8 @@ export function mountCocCatalog(app: Express) {
 		try {
 			const rules = await storage.readJson(path.join(directory, "reference.json"));
 			const skills = await storage.readJson(path.join(directory, "skills.json"));
-			res.set("Cache-Control", "no-store").json({rules, skills});
+			const spells = await storage.readJson(path.join(directory, "spells-coc7.json"));
+			res.set("Cache-Control", "no-store").json({rules, skills, spells});
 		} catch (error) { next(error); }
 	});
 	app.get("/api/coc7/deep-one.png", (_req, res) => res.sendFile(path.join(directory, "deep-one.png")));

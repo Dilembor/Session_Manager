@@ -23,7 +23,7 @@ export interface BestiaryBrowserModalsProps
 	MonsterEditorModal: ComponentType<
 		Pick<
 			MonsterFieldEditModalProps,
-			"editingMonster" | "title" | "onCancel" | "onSave"
+			"creating" | "editingMonster" | "title" | "onCancel" | "onSave"
 		>
 	>;
 	aiActionMonster: MonsterAiActionModalProps["aiActionMonster"];
@@ -58,6 +58,7 @@ export function BestiaryBrowserModals({
 	return (
 		<>
 			<MonsterEditorModal
+				creating={isCreatingBlankMonster}
 				editingMonster={fieldEditingMonster}
 				title={lang.t(isCreatingBlankMonster ? "Create custom creature" : fieldEditingMode === "create-based" ? "Create custom creature based on this" : "Edit custom creature")}
 				onCancel={onCancelEditCustomMonster}

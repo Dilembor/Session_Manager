@@ -11,6 +11,15 @@ export function referenceTable(name:string,text:string,uk:boolean):RollTable|nul
 		return {name:uk?"Напад божевілля":name,column:uk?"Ефект":"Effect",rows:entries.map(m=>m[2].trim())};
 	}
 	if (name!=="Phobias" && name!=="Manias") return null;
+	const numbered = text.split(/(?:\r?\n)+/);
+	if (numbered.length===10 && numbered.every((line,i)=>line.startsWith((i+1)+". "))) {
+		const fear = name==="Phobias";
+		return {
+			name:uk ? (fear?"Фобії":"Манії") : name,
+			column:uk ? (fear?"Фобія та її тригер":"Манія та її прояв") : (fear?"Phobia and trigger":"Mania and behavior"),
+			rows:numbered.map(line=>line.slice(line.indexOf(" ")+1)),
+		};
+	}
 	const [,prompts] = paragraphs;
 	if (!prompts) return null;
 	const heading = name==="Phobias" ? "Фобії" : "Манії";

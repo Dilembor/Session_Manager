@@ -91,7 +91,9 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.equal(saved.imageUrl,imageUrl);
 		assert.equal(saved.coc7.portrait,imageUrl);
 		assert.equal(saved.coc7.skills.Listen,65);
-		const {rules, skills} = await api(coc, "coc7/reference");
+		const {rules, skills, spells} = await api(coc, "coc7/reference");
+		assert.equal(spells.length,99);
+		assert.ok(spells.some(spell=>spell.name==="Wrack" && spell.page===264));
 		assert.equal(new Set(rules.map(r => r.tab)).size,7);
 		assert.equal(rules.filter(r=>r.tab==="quick").length,9);
 		for (const entry of [...rules.filter(r=>r.tab!=="quick"), ...skills.skill]) {
