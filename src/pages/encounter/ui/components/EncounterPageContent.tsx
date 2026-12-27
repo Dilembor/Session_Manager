@@ -1,5 +1,4 @@
-import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { armor } from "../../model/cocEncounter.ts";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import {
 	emptyPlayerPhase,
 	normalizeBoardState,
@@ -57,6 +56,7 @@ function getDiffResourceState(resource: AiHistoryResource) {
 }
 
 export default function EncounterPageContent({ controller }: Props) {
+	const rules = useEncounterRules();
 	const [conditionTarget, setConditionTarget] = useState<string | null>(null);
 	const [turnFocus, setTurnFocus] = useState<{ instanceId: string } | null>(null);
 	const [showCatalogLoad, setShowCatalogLoad] = useState(false);
@@ -252,8 +252,8 @@ export default function EncounterPageContent({ controller }: Props) {
 						onOpenCharacterPicker={() => view.setShowCharacterPicker(true)}
 
 
-						onRollAllInitiatives={coc || board.custom ? undefined : view.rollAllInitiatives}
-						onSortByInitiative={coc || board.custom ? undefined : view.sortByInitiative}
+						onRollAllInitiatives={!rules.roll || board.custom ? undefined : view.rollAllInitiatives}
+						onSortByInitiative={rules.automatic || board.custom ? undefined : view.sortByInitiative}
 						onReorder={view.handleReorderMonsters}
 						onDrop={view.handleMonstersDrop}
 						renderRow={(monster, isDragging) => (
@@ -274,7 +274,7 @@ export default function EncounterPageContent({ controller }: Props) {
 								view={view}
 								onSelect={monsterInteractions.select}
 								onHpChange={hpEditing.onChange}
-								onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}
+								onHpBlur={p => hpEditing.onBlur(p, rules.protection?.(p, board.ac[getParticipantInstanceId(p)]))}
 								onOpenConditionPicker={setConditionTarget}
 								getParticipantInstanceId={getParticipantInstanceId}
 								isCurrentTurn={

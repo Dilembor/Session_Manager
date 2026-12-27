@@ -1,3 +1,4 @@
+import { basicEncounter, type EncounterRules } from "../../../shared/game-systems/contracts/EncounterRules.ts";
 import type { DiceRules } from "../../../shared/game-systems/contracts/DiceRules.ts";
 import { createContext, useContext } from "react";
 import type { GameSystemManifest } from "../../../shared/game-systems/contracts/GameSystem.ts";
@@ -17,3 +18,7 @@ export function useDiceRules() {
 	if (!rules) throw new Error("Missing dice rules");
 	return rules;
 }
+
+const EncounterContext = createContext<EncounterRules>(basicEncounter);
+export const EncounterRulesProvider = EncounterContext.Provider;
+export const useEncounterRules = () => useContext(EncounterContext);

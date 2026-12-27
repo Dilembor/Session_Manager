@@ -1,6 +1,5 @@
 import { useCatalogToken } from "../../../../entities/bestiary/index.js";
-import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { armor, dexterity, turnDex } from "../../model/cocEncounter.ts";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { useHpWheel } from "../../model/useHpWheel.ts";
 import { classNames, lang, makeDomId } from "../../../../shared/lib/index.js";
 import "../../../../assets/components/EncounterMonsterRow.css";
@@ -66,10 +65,11 @@ function EncounterInitiativeInput({
 	isCharacter: boolean;
 	view: Pick<EncounterViewModel, "updateMonsterInitiative" | "rollMonsterInitiative">;
 }) {
+	const rules = useEncounterRules();
 	return (
 		<div className="EncounterMonsterRow__initiative">
-			{coc && <span>DEX</span>}
-			{!coc && !isCharacter && (
+			{rules.initiativeLabel && <span>{rules.initiativeLabel}</span>}
+			{rules.roll && !isCharacter && (
 				<Tooltip content={lang.t("Roll initiative (d20 + DEX)")}>
 					<button
 						type="button"
@@ -86,10 +86,10 @@ function EncounterInitiativeInput({
 			)}
 			<input
 				type="number"
-				aria-label={coc?"DEX":lang.t("Initiative")}
-				readOnly={coc && monster.participantType !== "character" && dexterity(monster)!=null}
-				placeholder={coc?"—":lang.t("Init")}
-				title={coc?"DEX":lang.t("Initiative")}
+				aria-label={rules.initiativeLabel ?? lang.t("Initiative")}
+				readOnly={rules.readOnly(monster)}
+				placeholder={rules.initiativeLabel ? "—" : lang.t("Init")}
+				title={rules.initiativeLabel ?? lang.t("Initiative")}
 				className="EncounterMonsterRow__initInput"
 				value={monster.initiative ?? ""}
 				onChange={(event) => {
@@ -119,6 +119,7 @@ function EncounterMonsterCombatStats({
 	onHpChange,
 	onHpBlur,
 }: EncounterMonsterCombatStatsProps) {
+	const rules = useEncounterRules();
 	const rowStats = getEncounterMonsterRowStats(monster);
 	return (
 		<>
@@ -139,20 +140,20 @@ function EncounterMonsterCombatStats({
 					)}
 				/>
 			</div>
-			<div className="EncounterMonsterRow__ac" title={coc?"Armor":lang.t("Armor class")}>
+			<div className="EncounterMonsterRow__ac" title={lang.t(rules.defenseLabel)}>
 				<Icon name="shield" size={12} className="EncounterMonsterRow__statIcon" />
 				{changeAc ? (
 					<input
-						aria-label={coc?"Armor":lang.t("Armor class")}
+						aria-label={lang.t(rules.defenseLabel)}
 						type="number"
 						min={0}
-						placeholder={String(coc?armor(monster):rowStats.ac)}
+						placeholder={String(rules.protection?.(monster) ?? rowStats.ac)}
 						value={ac ?? ""}
 						onClick={(e) => e.stopPropagation()}
 						onChange={(e) => changeAc?.(e.target.value === "" ? -1 : Math.max(0, +e.target.value))}
 					/>
 				) : (
-					coc?armor(monster,ac):rowStats.ac
+					rules.protection?.(monster, ac) ?? rowStats.ac
 				)}
 			</div>
 		</>
@@ -345,6 +346,7 @@ export default function EncounterMonsterRow({
 	onOpenConditionPicker,
 	getParticipantInstanceId,
 }: EncounterMonsterRowProps) {
+	const { firearm } = useEncounterRules();
 	const instanceId = getParticipantInstanceId(monster);
 	const isCharacter = isEncounterCharacterParticipant(monster);
 	const isDefeated = !isCharacter && toEncounterStatNumber(monster.currentHp) <= 0;
@@ -424,7 +426,7 @@ export default function EncounterMonsterRow({
 						view={view}
 					/>
 				</div>
-				<div className="EncounterMonsterRow__stats" data-coc-stats={coc ? (isCharacter ? "player" : "monster") : undefined}>
+				<div className="EncounterMonsterRow__stats" data-coc-stats={firearm ? (isCharacter ? "player" : "monster") : undefined}>
 					{isCharacter ? (
 						<div className="EncounterMonsterRow__playerBadge">{lang.t("Player")}</div>
 					) : (
@@ -445,7 +447,7 @@ export default function EncounterMonsterRow({
 						isCharacter={isCharacter}
 						view={view}
 					/>
-					{coc && isCharacter && <button type="button" role="switch"
+					{firearm && isCharacter && <button type="button" role="switch"
 						className="CocFirearm"
 						aria-checked={!!monster.cocFirearmReady}
 						aria-label={lang.getLanguage()==="uk"?"Готова вогнепальна зброя":"Readied firearm"}
@@ -455,7 +457,7 @@ export default function EncounterMonsterRow({
 							e.stopPropagation();
 							view.updateMonsterInitiative(instanceId,monster.initiative ?? null,!monster.cocFirearmReady);
 						}}>
-						{lang.getLanguage()==="uk"?"Зброя":"Firearm"} {monster.cocFirearmReady && turnDex(monster)!=null ? "→ "+turnDex(monster) : "+50"}
+						{lang.getLanguage()==="uk"?"Зброя":"Firearm"} {monster.cocFirearmReady && firearm.priority(monster)!=null ? "→ "+firearm.priority(monster) : "+" + firearm.bonus}
 					</button>}
 				</div>
 				<EncounterConditions

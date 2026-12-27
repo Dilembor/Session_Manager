@@ -1,3 +1,4 @@
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { lang } from "../../../../shared/lib/index.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Input } from "../../../../features/editor/ui/index.js";
@@ -17,7 +18,6 @@ import {
 	available,
 	step,
 	type Phase,
-	resources,
 	type Board,
 	type Resource,
 } from "../../model/board.ts";
@@ -577,7 +577,7 @@ export function Trackers({
 	m: EncounterViewParticipant;
 }) {
 	const id = String(m.instanceId ?? m.id);
-	const list = resources(m, b.resources[id], b.hiddenResources?.[id]);
+	const list = useEncounterRules().resources(m, b.resources[id], b.hiddenResources?.[id]);
 	const [edit, setEdit] = useState<number | null>(null);
 	const [reset, setReset] = useState<Resource["reset"]>("Manual");
 	const [phase, setPhase] = useState("dm");

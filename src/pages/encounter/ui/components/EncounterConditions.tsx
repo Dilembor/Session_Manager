@@ -1,5 +1,5 @@
 import { readCondition } from "../../../../widgets/rules-reference-modal/index.js";
-import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { Tooltip } from "../../../../shared/ui/index.js";
 import type { CSSProperties } from "react";
 import { lang } from "../../../../shared/lib/index.js";
@@ -34,13 +34,14 @@ export default function EncounterConditions({ monster, instanceId, view, onAdd }
 	view: Pick<EncounterViewModel, "updateMonsterConditions">;
 	onAdd: (instanceId: string) => void;
 }) {
+	const { markers } = useEncounterRules();
 	const conditions = Array.isArray(monster.encounterConditions)
 		? monster.encounterConditions.filter((condition): condition is string => typeof condition === "string" && Boolean(condition.trim()))
 		: [];
 	return (
 		<div className="EncounterMonsterRow__conditions" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
 			{conditions.map((condition, index) => {
-				if (coc) {
+				if (markers) {
 					const c = readCondition(condition);
 					const uk = lang.getLanguage()==="uk";
 					const label = uk && c.title ? c.title : c.name;

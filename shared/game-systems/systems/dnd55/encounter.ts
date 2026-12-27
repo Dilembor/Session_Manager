@@ -1,7 +1,5 @@
-import type {
-	EncounterViewParticipant,
-	InitiativeStats,
-} from "./contracts.ts";
+import { basicEncounter, type EncounterRules, type Participant as EncounterViewParticipant, type InitiativeStats } from "../../contracts/EncounterRules.ts";
+import { resources } from "./resources.ts";
 
 export function parseChallengeRating(
 	monster: EncounterViewParticipant,
@@ -33,11 +31,11 @@ export function getDexterityModifier(
 	return Math.floor((Number(dexterity) - 10) / 2);
 }
 
-export function rollParticipantInitiative(
-	monster: EncounterViewParticipant,
+function rollParticipantInitiative(
+	monster: EncounterViewParticipant, random = Math.random,
 ): number {
 	const mod = getDexterityModifier(monster);
-	const roll = Math.floor(Math.random() * 20) + 1;
+	const roll = Math.floor(random() * 20) + 1;
 	return roll + mod;
 }
 
@@ -80,3 +78,17 @@ export function calculateInitiativeStats(
 		weightedAverage: formatInitiativeValue(weightedTotal / totalWeight),
 	};
 }
+
+export const encounter: EncounterRules = {
+	...basicEncounter,
+	groupInitiative: true,
+	defenseLabel: "Armor class",
+	roll: rollParticipantInitiative,
+	metrics: calculateInitiativeStats,
+	resources,
+	recharge: true,
+	order(rows) {
+		const score = (p: EncounterViewParticipant) => Number(p.initiative ?? getExpectedInitiative(p));
+		return [...rows].sort((a, b) => score(b) - score(a));
+	},
+};

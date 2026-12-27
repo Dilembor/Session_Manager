@@ -1,4 +1,4 @@
-import { afterArmor } from "./cocEncounter.ts";
+import { useEncounterRules } from "../../../shared/ui/index.js";
 import { useState } from "react";
 import { resolveEncounterHpInputValue } from "./encounterPagePresentation.ts";
 import type { EncounterViewParticipant } from "./contracts.ts";
@@ -9,6 +9,7 @@ interface Options {
 }
 
 export function useEncounterHpEditing({ getInstanceId, onUpdate }: Options) {
+	const rules = useEncounterRules();
 	const [drafts, setDrafts] = useState<Record<string, string>>({});
 	const onChange = (instanceId: string, value: string) => {
 		setDrafts((current) => ({ ...current, [instanceId]: value }));
@@ -17,7 +18,7 @@ export function useEncounterHpEditing({ getInstanceId, onUpdate }: Options) {
 		const instanceId = getInstanceId(monster);
 		const draftValue = drafts[instanceId];
 		if (draftValue === undefined) return;
-		onUpdate(instanceId, resolveEncounterHpInputValue(protection ? afterArmor(draftValue, protection) : draftValue, monster.currentHp));
+		onUpdate(instanceId, resolveEncounterHpInputValue(rules.damage(draftValue, protection), monster.currentHp));
 		setDrafts((current) => {
 			const next = { ...current };
 			delete next[instanceId];

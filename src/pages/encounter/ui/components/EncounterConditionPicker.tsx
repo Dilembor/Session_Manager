@@ -1,5 +1,5 @@
 import { ConditionPicker, conditionEntry, type  ReferenceSelection, ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
-import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { lang } from "../../../../shared/lib/index.js";
 import { Modal } from "../../../../shared/ui/index.js";
 import { EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
@@ -10,7 +10,7 @@ export default function EncounterConditionPicker({ onClose, onSelect }: {
 	onClose: () => void;
 	onSelect: (selection: ReferenceSelection) => void;
 }) {
-	if (coc) return <ConditionPicker close={onClose} select={entry=>onSelect({
+	if (useEncounterRules().markers) return <ConditionPicker close={onClose} select={entry=>onSelect({
 		tabId:"conditions",item:{name:entry.name},name:conditionEntry(entry),tag:"condition",
 	})}/>;
 	return (

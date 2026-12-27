@@ -1,4 +1,5 @@
 import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { BoardTerms, CocCategories, CocPicker, CocTile } from "./CocPanels.tsx";
@@ -437,7 +438,7 @@ export default function BoardView({
 			onPhaseFocusVisibleChange={phaseLinks.setFocusedPhaseId}
 		/>
 	);
-	const initiative = coc ? null : <InitiativeControl b={b} patch={patch} average={average} />;
+	const initiative = !useEncounterRules().groupInitiative ? null : <InitiativeControl b={b} patch={patch} average={average} />;
 	const tracker = (m: Monster) => <Trackers skip={skip} b={b} m={m} patch={patch} />;
 	const list = () => participants(b, patch, tracker);
 	function remove(t: Tile) {

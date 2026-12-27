@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {afterArmor,armor,dexOrder,turnDex} from "../src/pages/encounter/model/cocEncounter.ts";
+import {afterArmor,armor,dexOrder,turnDex} from "../shared/game-systems/systems/coc7/encounter.ts";
 
 test("CoC armor reduces individual damage, never healing or absolute HP",()=>{
 	const p = {coc7:{armor:1},armor_class:15};

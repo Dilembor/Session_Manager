@@ -490,7 +490,7 @@ import {
 import {
 	calculateInitiativeStats,
 	parseChallengeRating,
-} from "../src/pages/encounter/model/encounterViewMetrics.ts";
+} from "../shared/game-systems/systems/dnd55/encounter.ts";
 import {
 	applyEncounterDiceHpResult,
 	applyEncounterGeneratedMonsterResult,
@@ -6601,7 +6601,7 @@ await run(
 				"view={view}",
 				"onSelect={monsterInteractions.select}",
 				"onHpChange={hpEditing.onChange}",
-				"onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}",
+				"onHpBlur={p => hpEditing.onBlur(p, rules.protection?.(p, board.ac[getParticipantInstanceId(p)]))}",
 				"getParticipantInstanceId={getParticipantInstanceId}",
 				"<EncounterDetail",
 			],
@@ -6632,7 +6632,7 @@ await run(
 				"<EncounterCurrentHpInput",
 				"maxHp={rowStats.maxHp}",
 				"<EncounterMaxHpInput",
-				'aria-label={coc?"Armor":lang.t("Armor class")}', 'placeholder={String(coc?armor(monster):rowStats.ac)}',
+				'aria-label={lang.t(rules.defenseLabel)}', 'placeholder={String(rules.protection?.(monster) ?? rowStats.ac)}',
 				"function EncounterCurrentHpInput({",
 				"useHpWheel(instanceId, monster.currentHp, onHpChange)",
 				'type="text"',
@@ -6754,7 +6754,7 @@ await run(
 				"actionsRef: RefObject<HTMLDivElement | null>;",
 				"export default function EncounterHeader({",
 				"const { averageTooltip, maxTooltip, weightedTooltip, metricsTooltip } =",
-				"getEncounterHeaderTooltips(view);",
+				"getEncounterHeaderTooltips(view, Boolean(useEncounterRules().metrics));",
 				'"Panel__header"',
 				"<EncounterHeaderIdentity",
 				'className="EncounterBoard__line EncounterBoard__tools">{turnControls}',
@@ -6810,7 +6810,7 @@ await run("Phase 216 moves Encounter header tooltip presentation to its private 
 	assertSourceTokensInOrder(header, [
 		"export default function EncounterHeader({",
 		"const { averageTooltip, maxTooltip, weightedTooltip, metricsTooltip } =",
-		"getEncounterHeaderTooltips(view);",
+		"getEncounterHeaderTooltips(view, Boolean(useEncounterRules().metrics));",
 		"<EncounterHeaderIdentity",
 		"metricsTooltip,",
 		"function getEncounterHeaderTooltips(",
@@ -7488,12 +7488,12 @@ await run("Phase 206 isolates Encounter HP editing in page model", async () => {
 		"onUpdate: options.view.updateMonsterHp,",
 		"hpDrafts={hpEditing.drafts}",
 		"onHpChange={hpEditing.onChange}",
-		"onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}",
+		"onHpBlur={p => hpEditing.onBlur(p, rules.protection?.(p, board.ac[getParticipantInstanceId(p)]))}",
 	], "Encounter raw HP-editing composition");
 	assertSourceTokensInOrder(hook, [
 		"export function useEncounterHpEditing(",
 		"if (draftValue === undefined) return;",
-		"resolveEncounterHpInputValue(protection ? afterArmor(draftValue, protection) : draftValue, monster.currentHp)",
+		"resolveEncounterHpInputValue(rules.damage(draftValue, protection), monster.currentHp)",
 		"delete next[instanceId];",
 	], "Encounter page-model HP editing");
 });
@@ -7513,7 +7513,8 @@ await run("Phase 207 isolates Encounter character modal in page model", async ()
 });
 
 await run("DM screen resolves spent recharge dice per creature and per group", async () => {
-	const { initial, resources, rechargeTargets, applyRecharge } = await import("../src/pages/encounter/model/board.ts");
+	const { resources } = await import("../shared/game-systems/systems/dnd55/resources.ts");
+	const { initial, rechargeTargets, applyRecharge } = await import("../src/pages/encounter/model/board.ts");
 	const a = { instanceId: "a", action: [{ name: "Void Warp {@recharge 5}" }] };
 	const b = { instanceId: "b", bonus: [{ name: "Flame {@recharge}" }] };
 	const c = { instanceId: "c", action: [{ name: "Web (Spider Form Only; {@recharge 5|m})" }] };
@@ -7564,7 +7565,8 @@ await run("Board uses the hovered tile and skips empty player groups in both dir
 });
 
 await run("DM screen keeps copies independent and advances optional phases", async () => {
-	const { initial, place, step, resources, fits } = await import("../src/pages/encounter/model/board.ts");
+	const { resources } = await import("../shared/game-systems/systems/dnd55/resources.ts");
+	const { initial, place, step, fits } = await import("../src/pages/encounter/model/board.ts");
 	const goblin = { name: "Goblin", legendary: [{}], trait: [{ name: "Legendary Resistance (3/Day)" }] };
 	const b = place(initial, [goblin, { ...goblin, name: "Goblin #2" }]);
 	assert.equal(b.tiles.length, 2);

@@ -1,9 +1,10 @@
+import { encounterRules } from "../modules/gameSystems/activeRules.ts";
 import express from "express";
 import storage from "../storage.ts";
 import { createEncounterTemplateCommands } from "../modules/encounter-templates/application/encounterTemplateCommands.ts";
 
 const router = express.Router();
-const commands = createEncounterTemplateCommands(storage);
+const commands = createEncounterTemplateCommands(storage, encounterRules);
 
 router.get("/", async (_req, res, next) => {
 	try {

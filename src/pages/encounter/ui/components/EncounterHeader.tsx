@@ -1,4 +1,4 @@
-import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { useEncounterRules } from "../../../../shared/ui/index.js";
 import type { ReactNode, RefObject } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import { Button, Tooltip } from "../../../../shared/ui/index.js";
@@ -60,7 +60,7 @@ export default function EncounterHeader({
 	onGridColumns,
 }: EncounterHeaderProps) {
 	const { averageTooltip, maxTooltip, weightedTooltip, metricsTooltip } =
-		getEncounterHeaderTooltips(view);
+		getEncounterHeaderTooltips(view, Boolean(useEncounterRules().metrics));
 	return (
 		<div className="Panel__header">
 			<EncounterHeaderIdentity view={view} averageTooltip={averageTooltip} maxTooltip={maxTooltip} weightedTooltip={weightedTooltip} />
@@ -72,6 +72,7 @@ export default function EncounterHeader({
 
 function getEncounterHeaderTooltips(
 	view: Pick<EncounterViewModel, "encounter" | "initiativeStats">,
+	showMetrics: boolean,
 ) {
 	const participantCount = view.encounter?.monsters.length || 0;
 	return {
@@ -115,7 +116,7 @@ function getEncounterHeaderTooltips(
 						<span>{lang.t("Initiative Tracker")}</span>
 						<strong>{participantCount}</strong>
 					</div>
-					{!coc && participantCount > 0 && (
+					{showMetrics && participantCount > 0 && (
 						<>
 							<div className="EncounterView__metricsTooltipRow">
 								<span>{lang.t("Avg initiative")}</span>
@@ -161,6 +162,7 @@ function EncounterMetrics({
 	weightedTooltip,
 }: Pick<EncounterHeaderProps, "view"> & EncounterHeaderTooltips) {
 	const participantCount = view.encounter?.monsters.length || 0;
+	const showMetrics = Boolean(useEncounterRules().metrics);
 	const metrics: Array<[ReactNode, ReactNode, ReactNode, string]> = [
 		[lang.t("Avg initiative"), view.initiativeStats.average, averageTooltip, ""],
 		[lang.t("Max initiative"), view.initiativeStats.max, maxTooltip, ""],
@@ -177,7 +179,7 @@ function EncounterMetrics({
 				<span className="EncounterHeader__metricLabel">{lang.t("Initiative Tracker")}</span>
 				<span className="EncounterHeader__metricValue">{participantCount}</span>
 			</div>
-			{!coc && participantCount > 0 &&
+			{showMetrics && participantCount > 0 &&
 				metrics.map(([label, value, content, modifier]) => (
 					<div className={`EncounterHeader__metric${modifier}`} key={String(label)}>
 						<Tooltip content={content} className="EncounterHeader__metricTooltip">

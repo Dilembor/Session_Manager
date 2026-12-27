@@ -1,3 +1,4 @@
+import type { EncounterRules } from "../../../../shared/game-systems/contracts/EncounterRules.ts";
 import type { SqliteStorage } from "../../../storage.ts";
 import { importBoard, type Board } from "../../../../shared/encounterBoard.ts";
 
@@ -27,15 +28,16 @@ function validateMonsters(value: unknown): AnyRecord[] | undefined {
 	return value;
 }
 
-function validateBoard(value: unknown): AnyRecord | null | undefined {
+function validateBoard(value: unknown, rules?: EncounterRules): AnyRecord | null | undefined {
 	if (value === undefined || value === null) return value;
 	if (!isPlainRecord(value)) {
 		throw createHttpError("Encounter template dmBoard must be an object.", 400);
 	}
+	if (value.custom && rules && !rules.groupInitiative) return { ...value, custom: false };
 	return value;
 }
 
-export function createEncounterTemplateCommands(storage: SqliteStorage) {
+export function createEncounterTemplateCommands(storage: SqliteStorage, rules?: EncounterRules) {
 	return {
 		async list() {
 			return storage.listEncounterTemplates();
@@ -67,7 +69,7 @@ export function createEncounterTemplateCommands(storage: SqliteStorage) {
 							})();
 			const tags = validateTags(payload.tags) ?? [];
 			const monsters = validateMonsters(payload.monsters) ?? [];
-			const dmBoard = validateBoard(payload.dmBoard);
+			const dmBoard = validateBoard(payload.dmBoard, rules);
 			const next: AnyRecord = {
 				name,
 				description,
@@ -105,7 +107,7 @@ export function createEncounterTemplateCommands(storage: SqliteStorage) {
 				nextPatch.monsters = validateMonsters(patch.monsters);
 			}
 			if (Object.hasOwn(patch, "dmBoard")) {
-				nextPatch.dmBoard = validateBoard(patch.dmBoard);
+				nextPatch.dmBoard = validateBoard(patch.dmBoard, rules);
 			}
 			return storage.updateEncounterTemplate(id, nextPatch);
 		},

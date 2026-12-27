@@ -1,3 +1,7 @@
+import { groupPhases, SYSTEM_PHASE_IDS } from "./game-systems/mechanics/groupInitiative.ts";
+import { basicEncounter } from "./game-systems/contracts/EncounterRules.ts";
+export { SYSTEM_PHASE_IDS, participantPhase, orderGroupInitiativeParticipants, emptyPlayerPhase } from "./game-systems/mechanics/groupInitiative.ts";
+
 export type ResourceReset = "Manual" | "DM" | "Phase" | "Round" | "Recharge";
 
 export type Resource = {
@@ -43,7 +47,6 @@ export type TileKind = (typeof TILE_KINDS)[number];
 
 export const RESOURCE_RESETS = ["Manual", "Phase", "Round", "Recharge", "DM"] as const;
 
-export const SYSTEM_PHASE_IDS = new Set(["p1", "dm", "p2"]);
 
 export const MAX_BOARD_COLS = 12;
 export const MAX_BOARD_ROWS = 6;
@@ -114,11 +117,7 @@ export const initial: Board = {
 	dc: 11,
 	round: 1,
 	active: "p1",
-	phases: [
-		{ id: "p1", name: "Players I" },
-		{ id: "dm", name: "DM Phase" },
-		{ id: "p2", name: "Players II" },
-	],
+	phases: groupPhases.map(phase => ({ ...phase })),
 	tiles: [{ id: "tracker", kind: "tracker", name: "Initiative Tracker", x: 0, y: 0, w: 1, h: 2 }],
 	hidden: [],
 	ac: {},
@@ -780,6 +779,7 @@ export function mutateTracker(
 	participant: BoardMonsterLike,
 	participantId: string,
 	input: TrackerMutationInput,
+	resources = basicEncounter.resources,
 ): Board {
 	const name = String(input.trackerName ?? "").trim();
 	if (!name) throw new BoardValidationError("trackerName is required.");
@@ -935,98 +935,6 @@ export function mutateTracker(
 	throw new BoardValidationError(`Unsupported tracker action: ${String(input.action)}.`);
 }
 
-export function resources(
-	m: BoardMonsterLike,
-	saved?: Resource[],
-	hidden: string[] = [],
-): Resource[] {
-	const rows = [...(saved ?? [])];
-	function add(row: Resource) {
-		if (
-			hidden.includes(row.name) ||
-			rows.some((x) => x.source === row.name || x.name === row.name)
-		)
-			return;
-		rows.push({ ...row, source: row.name });
-	}
-	if (!saved && Array.isArray(m.legendary) && m.legendary.length) {
-		const max = Number(m.legendaryActions || m.legendary_actions_count || 3);
-		add({ name: "Legendary Actions", max, left: max, reset: "DM" });
-	}
-	for (const group of [
-		m.trait,
-		m.traits,
-		m.special_abilities,
-		m.action,
-		m.actions,
-		m.bonus,
-		m.reaction,
-		m.legendary,
-		m.mythic,
-		m.spellcasting,
-	]) {
-		if (!Array.isArray(group)) continue;
-		for (const entry of group) {
-			const label = String((entry as { name?: unknown } | null)?.name ?? "");
-			const match = label.match(
-				/\{@recharge(?:\s+([1-6]))?(?:\|m)?\s*\}|\(\s*recharge(?:\s+([1-6])[^)]*)?\)/i,
-			);
-			if (match) {
-				let name = label.slice(0, match.index).trim();
-				const openCount = (name.match(/\(/g) ?? []).length;
-				const closeCount = (name.match(/\)/g) ?? []).length;
-				if (openCount > closeCount) {
-					name = `${name.replace(/[;,]\s*$/, "").trim()})`;
-				}
-				if (name) {
-					add({
-						name,
-						max: 1,
-						left: 1,
-						reset: "Recharge",
-						threshold: Number(match[1] ?? match[2] ?? 6),
-					});
-				}
-			} else if (!saved && /^legendary resistance\b/i.test(label)) {
-				const max = Number(label.match(/(\d+)\s*\/\s*day/i)?.[1] ?? 3);
-				add({ name: "Legendary Resistance", max, left: max, reset: "Manual" });
-			}
-		}
-	}
-	return rows;
-}
-
-export function participantPhase(m: BoardMonsterLike, dc: number) {
-	if (m.participantType !== "character") return "dm";
-	if (
-		m.initiative == null ||
-		String(m.initiative).trim() === "" ||
-		!Number.isFinite(Number(m.initiative))
-	) {
-		return null;
-	}
-	return Number(m.initiative) >= dc ? "p1" : "p2";
-}
-
-const GROUP_INITIATIVE_ORDER: Record<string, number> = {
-	p1: 0,
-	dm: 1,
-	p2: 2,
-};
-
-export function orderGroupInitiativeParticipants<T extends BoardMonsterLike>(
-	monsters: readonly T[],
-	dc: number,
-): T[] {
-	return [...monsters].sort((a, b) => {
-		const phaseA = participantPhase(a, dc);
-		const phaseB = participantPhase(b, dc);
-		const rankA = phaseA ? (GROUP_INITIATIVE_ORDER[phaseA] ?? 3) : 3;
-		const rankB = phaseB ? (GROUP_INITIATIVE_ORDER[phaseB] ?? 3) : 3;
-		return rankA - rankB;
-	});
-}
-
 export function tileAtPointer(
 	board: Board,
 	tile: Tile,
@@ -1074,7 +982,7 @@ export type RechargeTarget = {
 	label: string;
 };
 
-export function rechargeTargets(b: Board, monsters: BoardMonsterLike[], turn: string | null) {
+export function rechargeTargets(b: Board, monsters: BoardMonsterLike[], turn: string | null, resources = basicEncounter.resources) {
 	return monsters.flatMap((m) => {
 		const id = String(m.instanceId ?? m.id);
 		if (m.participantType === "character" || (turn !== null && id !== turn)) return [];
@@ -1144,12 +1052,6 @@ export function activate(b: Board, active: string, round = b.round, forward = tr
 		]),
 	);
 	return { ...b, round, active, resources: updated };
-}
-
-export function emptyPlayerPhase(monsters: BoardMonsterLike[], dc: number) {
-	const groups = new Set(monsters.map((m) => participantPhase(m, dc)));
-	if (!groups.has("p2")) return "p2";
-	return groups.has("p1") ? null : "p1";
 }
 
 export function step(b: Board, d: number, skip: string | null = null) {

@@ -20,7 +20,6 @@ export {
 	rechargeTargets,
 	resetTurnResources,
 	resizeBoard,
-	resources,
 	species,
 	step,
 	tileAtPointer,

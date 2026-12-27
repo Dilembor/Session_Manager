@@ -1,5 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
-import { dexOrder } from "./cocEncounter.ts";
+import { useEncounterRules } from "../../../shared/ui/index.js";
 import { applyRecharge, rechargeTargets, resetTurnResources, type Board, type RechargeTarget } from "./board.ts";
 import {
 	type ChangeEvent,
@@ -59,11 +58,6 @@ import type {
 } from "./contracts.ts";
 import { useEncounterPageRuntime } from "./EncounterPageRuntime.tsx";
 import {
-	calculateInitiativeStats,
-	getExpectedInitiative,
-	rollParticipantInitiative,
-} from "./encounterViewMetrics.ts";
-import {
 	executeEncounterDiceProcessing,
 	executeEncounterHistoryAction,
 	executeEncounterLoadPlan,
@@ -115,6 +109,7 @@ function getEncounterKeyboardInput(event: KeyboardEvent, showBestiary: boolean) 
 }
 
 export default function useEncounterView(): EncounterViewModel {
+	const rules = useEncounterRules();
 	const {
 		activeCampaign: campaign,
 		activeEncounterId,
@@ -166,12 +161,13 @@ export default function useEncounterView(): EncounterViewModel {
 		? syncEvent?.version : undefined;
 	const hydrated = useEncounterBestiary(storedEncounter, `${bestiaryRefresh ?? ""}:${bestiaryRevision}`);
 	const encounter = useMemo(() => {
-		if (!coc || !hydrated) return hydrated;
-		const ordered = dexOrder(hydrated);
+		if (!hydrated) return hydrated;
+		if (!rules.automatic && rules.groupInitiative) return hydrated;
+		const ordered: EncounterViewState = { ...hydrated, monsters: rules.order(hydrated.monsters) };
 		const board = ordered.dmBoard as Board | undefined;
-		if (board?.custom) ordered.dmBoard = {...board,custom:false};
+		if (!rules.groupInitiative && board?.custom) ordered.dmBoard = {...board,custom:false};
 		return ordered;
-	}, [hydrated]);
+	}, [hydrated, rules]);
 	const [selection, setSelectedInstance] =
 		useState<EncounterViewParticipant | null>(null);
 	const selectedInstance = selection?.instanceId
@@ -639,7 +635,7 @@ export default function useEncounterView(): EncounterViewModel {
 		) => {
 			executeEncounterUpdatePlan(
 				getEncounterUpdatePlan(
-					coc && nextEncounter ? dexOrder(nextEncounter) : nextEncounter,
+					rules.automatic && nextEncounter?.monsters ? { ...nextEncounter, monsters: rules.order(nextEncounter.monsters) } : nextEncounter,
 					encounterRef.current,
 					options,
 				),
@@ -650,7 +646,7 @@ export default function useEncounterView(): EncounterViewModel {
 				},
 			);
 		},
-		[saveEncounterState, syncSelectedInstance],
+		[saveEncounterState, syncSelectedInstance, rules],
 	);
 
 	const retryEncounterSave = useCallback(() => {
@@ -669,7 +665,7 @@ export default function useEncounterView(): EncounterViewModel {
 			const board = next.dmBoard as Board | undefined;
 			const nextBoard =
 				board && turn !== null && !board.custom ? resetTurnResources(board, turn) : board;
-			const targets = nextBoard ? rechargeTargets(nextBoard, next.monsters, turn) : [];
+			const targets = rules.recharge && nextBoard ? rechargeTargets(nextBoard, next.monsters, turn, rules.resources) : [];
 			applyEncounterUpdate(
 				nextBoard && nextBoard !== board ? { ...next, dmBoard: nextBoard } : next,
 				{ preferredId },
@@ -692,7 +688,7 @@ export default function useEncounterView(): EncounterViewModel {
 				},
 			});
 		},
-		[applyEncounterUpdate, campaign.slug, sessionId, encounterId, requestDiceRoll],
+		[applyEncounterUpdate, campaign.slug, sessionId, encounterId, requestDiceRoll, rules],
 	);
 	useEffect(() => {
 		const pending = pendingRecharge.current;
@@ -776,12 +772,12 @@ export default function useEncounterView(): EncounterViewModel {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId
-					? { ...m, initiative: value, ...(coc && m.participantType === "character" ? {dex:value} : {}), ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
+					? { ...m, ...rules.edit(m, value, firearmReady) }
 					: m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
 		},
-		[encounter, applyEncounterUpdate],
+		[encounter, applyEncounterUpdate, rules],
 	);
 
 	const isLinkedMonsterLoading = (m: EncounterViewParticipant): boolean =>
@@ -792,44 +788,38 @@ export default function useEncounterView(): EncounterViewModel {
 			if (!encounter) return;
 			const target = encounter.monsters.find((m) => m.instanceId === instanceId);
 			if (!target || isEncounterCharacterParticipant(target) || isLinkedMonsterLoading(target)) return;
-			const roll = rollParticipantInitiative(target);
+			if (!rules.roll) return;
+			const roll = rules.roll(target);
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId ? { ...m, initiative: roll } : m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
 		},
-		[encounter, applyEncounterUpdate],
+		[encounter, applyEncounterUpdate, rules],
 	);
 
 	const rollAllInitiatives = useCallback(() => {
 		if (!encounter || !encounter.monsters.length) return;
+		const roll = rules.roll;
+		if (!roll) return;
 		const canRoll = (m: EncounterViewParticipant) =>
 			!isEncounterCharacterParticipant(m) && !isLinkedMonsterLoading(m);
 		if (!encounter.monsters.some(canRoll)) return;
 		const updatedMonsters = encounter.monsters.map((m) => (
 			canRoll(m)
-				? { ...m, initiative: rollParticipantInitiative(m) }
+				? { ...m, initiative: roll(m) }
 				: m
 		));
-		updatedMonsters.sort((a, b) => {
-			const initA = a.initiative != null ? Number(a.initiative) : getExpectedInitiative(a);
-			const initB = b.initiative != null ? Number(b.initiative) : getExpectedInitiative(b);
-			return Number(initB) - Number(initA);
-		});
-		applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
+		applyEncounterUpdate({ ...encounter, monsters: rules.order(updatedMonsters) });
 		setNotification(lang.t("Initiative rolled for all participants."));
-	}, [encounter, applyEncounterUpdate]);
+	}, [encounter, applyEncounterUpdate, rules]);
 
 	const sortByInitiative = useCallback(() => {
 		if (!encounter || !encounter.monsters.length) return;
-		const updatedMonsters = [...encounter.monsters].sort((a, b) => {
-			const initA = a.initiative != null ? Number(a.initiative) : getExpectedInitiative(a);
-			const initB = b.initiative != null ? Number(b.initiative) : getExpectedInitiative(b);
-			return Number(initB) - Number(initA);
-		});
+		const updatedMonsters = rules.order(encounter.monsters);
 		applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
 		setNotification(lang.t("Initiative Tracker sorted by turn order."));
-	}, [encounter, applyEncounterUpdate]);
+	}, [encounter, applyEncounterUpdate, rules]);
 
 	const reportParticipantSyncError = useCallback((error: unknown, operation: string) => {
 		console.error(`Failed encounter participant operation: ${operation}`, error);
@@ -1258,8 +1248,8 @@ export default function useEncounterView(): EncounterViewModel {
 	);
 
 	const initiativeStats = useMemo<InitiativeStats>(
-		() => calculateInitiativeStats(encounter?.monsters || []),
-		[encounter],
+		() => rules.metrics?.(encounter?.monsters || []) ?? { average: 0, max: 0, weightedAverage: 0 },
+		[encounter, rules],
 	);
 
 	const handleReorderMonsters = useCallback(

@@ -1,3 +1,4 @@
+import { encounterRules } from "./modules/gameSystems/activeRules.ts";
 import { encounterPlayers } from "./modules/session/application/encounterPlayers.ts";
 import { MissingBestiaryCreature } from "./modules/ai/domain/missingBestiaryCreature.ts";
 import { createRequire } from "node:module";
@@ -5474,7 +5475,7 @@ async function applyBoardInitPatch(
 				...(rawTracker.reset !== undefined ? { reset: asText(rawTracker.reset) as ResourceReset } : {}),
 				...(rawTracker.phaseId !== undefined ? { phaseId: asText(rawTracker.phaseId) } : {}),
 				...(rawTracker.threshold !== undefined ? { threshold: Number(rawTracker.threshold) } : {}),
-			});
+			}, encounterRules.resources);
 		}
 	}
 	return board;
@@ -5581,6 +5582,7 @@ async function applyEncounterTrackerOperation(
 		found.participant.bestiaryRef ? boardParticipant(found.participant, await storage.getBestiaryIndex()) : found.participant,
 		found.id,
 		patch as unknown as TrackerMutationInput,
+		encounterRules.resources,
 	);
 	return { type: "encounter", saved: encounter };
 }
