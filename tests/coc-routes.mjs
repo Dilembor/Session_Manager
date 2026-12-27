@@ -142,6 +142,15 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.equal((await api(main,"campaigns/arkham/sessions"))[0].name,"Castle");
 		assert.equal((await api(coc,"campaigns/arkham/sessions"))[0].name,"Harbor");
 		for (const [from,to] of [[main,coc],[coc,main]]) {
+			const before = await api(to, "export-all");
+			const incoming = await api(from, "export-all");
+			for (const payload of [incoming, [...before, ...incoming], await api(from, "campaigns/arkham/export")]) {
+				const result = await fetch(to + "/api/import-all?strategy=wipe_and_replace", {
+					method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+				});
+				assert.equal(result.status, 400);
+				assert.deepEqual(await api(to, "export-all"), before);
+			}
 			const archive = await (await fetch(from+"/api/export-all/archive")).blob();
 			const form = new FormData();
 			form.append("archive",archive,"backup.prma.gz");

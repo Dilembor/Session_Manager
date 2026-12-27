@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from "express";
+import { tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import storage from "../storage.ts";
 import { historyService } from "../modules/history/runtime.ts";
 import {
@@ -202,7 +203,7 @@ router.get("/:slug/export", async (req, res, next) => {
 	try {
 		res.json(
 			await storage.withArchiveLock(() =>
-				campaignCommands.export({ slug: req.params.slug }),
+				campaignCommands.export({ slug: req.params.slug }).then(tagJsonBundle),
 			),
 		);
 	} catch (error) {

@@ -1,4 +1,4 @@
-import { sectionFor, sectionLabel } from "../../bestiary-browser/model/cocSources.ts";
+import { sectionFor, sectionLabel } from "../../../entities/bestiary/index.js";
 import { CocStats, CocAbilities } from "./CocMonster.tsx";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import React, {

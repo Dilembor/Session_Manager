@@ -1,22 +1,12 @@
+import { withQuickRules, QuickRule, QuickSection, quickSections, quickCost, spellRows, type GrimoireSpell, DamageTable, RuleText, TermContext, buildTerms, type Entry, WeaponTable,  combatRules, CocRollTable, referenceTable, conditions, CocFlowcharts } from "../../../../widgets/rules-reference-modal/index.js";
 import { Icon } from "../../../../shared/ui/index.js";
-import { withQuickRules } from "../../../../widgets/rules-reference-modal/model/quickRules.ts";
 import cards from "../../../../../shared/cocQuickRules.json";
-import { QuickRule, QuickSection, sections as quickSections, quickCost } from "../../../../widgets/rules-reference-modal/ui/QuickRule.tsx";
-import { spellRows, type GrimoireSpell } from "../../../../widgets/rules-reference-modal/model/cocSpells.ts";
-import { DamageTable } from "../../../../widgets/rules-reference-modal/ui/DamageTable.tsx";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
-import { RuleText, TermContext } from "../../../../widgets/rules-reference-modal/ui/CocText.tsx";
-import { buildTerms, type Entry } from "../../../../widgets/rules-reference-modal/model/cocTerms.ts";
-import { useRulesReferenceRuntime } from "../../../../features/rules-reference/ui/RulesReferenceRuntime.tsx";
+import { useRulesReferenceRuntime } from "../../../../features/rules-reference/index.js";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import type { ReactNode } from "react";
-import WeaponTable, { combatRules } from "../../../../widgets/rules-reference-modal/ui/WeaponTable.tsx";
-import CocRollTable from "../../../../widgets/rules-reference-modal/ui/CocRollTable.tsx";
-import { referenceTable } from "../../../../widgets/rules-reference-modal/model/referenceTable.ts";
-import { conditions } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
 import { useEffect, useMemo, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
-import CocFlowcharts from "../../../../widgets/rules-reference-modal/ui/CocFlowcharts.tsx";
 
 const sections:Record<string,string> = {
 	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat", conditions:"Conditions",

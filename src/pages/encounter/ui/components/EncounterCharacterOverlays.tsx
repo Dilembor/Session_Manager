@@ -1,5 +1,3 @@
-import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { investigatorSummary } from "../../../../shared/lib/investigator.ts";
 import type {
 	CampaignEntityRecord,
 	CharacterData,

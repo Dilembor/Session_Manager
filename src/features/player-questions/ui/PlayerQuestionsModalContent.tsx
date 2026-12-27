@@ -1,5 +1,5 @@
 import { madnessTables } from "../madnessTables.ts";
-import CocRollTable from "../../../widgets/rules-reference-modal/ui/CocRollTable.tsx";
+import { useContentSlots } from "../../../shared/ui/index.js";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	useCallback,
@@ -142,6 +142,7 @@ interface TablesHistoryState {
 export default function PlayerQuestionsModalContent({
 	runtime,
 }: PlayerQuestionsModalContentProps) {
+	const { RollTable: CocRollTable } = useContentSlots();
 	const { rolledResult, useSearchDebounce } = runtime;
 	const currentLanguage = lang.getLanguage();
 	const idPrefix = useId();

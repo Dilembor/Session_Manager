@@ -1,3 +1,8 @@
+import { ContentSlotsProvider } from "./shared/ui/index.js";
+import { ImageDropzone } from "./features/images/index.js";
+import { DiceText, CocRollTable } from "./widgets/rules-reference-modal/index.js";
+
+const contentSlots = { ImageDropzone, DiceText, RollTable: CocRollTable };
 import { useGameSystemAccent } from "./features/settings/index.js";
 import { coc } from "./shared/lib/gameSystem.ts";
 import { useEffect } from "react";
@@ -182,6 +187,7 @@ export default function App() {
 	});
 
 	return (
+		<ContentSlotsProvider value={contentSlots}>
 		<ImageGalleryRuntimeHost>
 			<SidebarRuntimeHost>
 			<CampaignEntityCreationRuntimeHost>
@@ -322,5 +328,6 @@ export default function App() {
 			</CampaignEntityCreationRuntimeHost>
 			</SidebarRuntimeHost>
 		</ImageGalleryRuntimeHost>
+		</ContentSlotsProvider>
 	);
 }

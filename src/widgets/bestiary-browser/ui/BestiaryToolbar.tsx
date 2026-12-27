@@ -1,4 +1,4 @@
-import { sectionLabel } from "../model/cocSources.ts";
+import { sectionLabel } from "../../../entities/bestiary/index.js";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { formatSourceLabel } from "../../../entities/reference/index.js";

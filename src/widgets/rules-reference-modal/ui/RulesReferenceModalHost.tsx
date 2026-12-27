@@ -3,7 +3,7 @@ import CocReference from "./CocReference.tsx";
 import { useEffect, useRef } from "react";
 
 import { lang } from "../../../shared/lib/index.js";
-import RulesReferenceModalContent from "./RulesReferenceModalContent.tsx";
+import DefaultRulesReferenceModalContent from "./RulesReferenceModalContent.tsx";
 import type { RulesReferenceModalHostProps } from "./rulesReferenceModalComposition.ts";
 import {
 	useRulesReferenceModalRuntime,
@@ -28,13 +28,13 @@ function openRulesReferenceModalContent({
 	SpellsBrowser,
 	openModal,
 }: OpenRulesReferenceModalOptions) {
-	const Content = coc ? CocReference : RulesReferenceModalContent;
+	const RulesReferenceModalContent = coc ? CocReference : DefaultRulesReferenceModalContent;
 	openModal({
 		title: lang.t("Rules Reference"),
 		type: "custom",
 		showFooter: false,
 		children: (
-			<Content
+			<RulesReferenceModalContent
 				initialTab={initialTab}
 				initialName={initialName}
 				forceTab={forceTab}

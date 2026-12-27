@@ -19,3 +19,4 @@ export type {
 	RulesReferenceType,
 	TooltipTextPart,
 } from "./model.d.ts";
+export { useRulesReferenceRuntime } from "./ui/RulesReferenceRuntime.tsx";

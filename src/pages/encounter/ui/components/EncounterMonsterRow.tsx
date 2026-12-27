@@ -1,4 +1,4 @@
-import { useCatalogToken } from "../../../../entities/bestiary/model/useCatalogToken.ts";
+import { useCatalogToken } from "../../../../entities/bestiary/index.js";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { armor, dexterity, turnDex } from "../../model/cocEncounter.ts";
 import { useHpWheel } from "../../model/useHpWheel.ts";

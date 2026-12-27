@@ -1,13 +1,12 @@
 import { lang } from "../../../shared/lib/index.js";
 import { DiceText } from "./CocText.tsx";
 import { useEffect, useId, useRef, useState } from "react";
-import { RollDice, useDiceRequestRuntime } from "../../../features/dice/index.js";
+import { RollDice, usePublishedRoll } from "../../../features/dice/index.js";
 import type { RollTable } from "../model/referenceTable.ts";
 import "./CocRollTable.css";
 
 export default function CocRollTable({table, keepOpen=false}:{table:RollTable; keepOpen?:boolean}) {
 	const id = useId();
-	const {usePublishedRoll} = useDiceRequestRuntime();
 	const roll = usePublishedRoll();
 	const [selected,select] = useState<number>();
 	const [manual,setManual] = useState("");

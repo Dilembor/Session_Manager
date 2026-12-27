@@ -1,3 +1,4 @@
+import { checkArchiveSystem } from "../application/backupCommands.ts";
 import { validationIssue, type ValidationIssue } from "../../../http/requestValidation.ts";
 import { isPlainObject, requireObject } from "../../../http/requestSchemaUtils.ts";
 
@@ -187,12 +188,18 @@ export function validateCampaignBundleCollection(
 			),
 		];
 	}
-	return bundles.flatMap((bundle, index) =>
-		validateCampaignBundle(
+	return bundles.flatMap((bundle, index) => {
+		const issues = validateCampaignBundle(
 			bundle,
 			Array.isArray(value) ? `${path}[${index}]` : path,
-		),
-	);
+		);
+		if (!issues.length) {
+			try { checkArchiveSystem(bundle); } catch {
+				issues.push(validationIssue(path, "Incompatible game system.", "invalid_value"));
+			}
+		}
+		return issues;
+	});
 }
 
 export function validateCampaignArchiveEnvelope(

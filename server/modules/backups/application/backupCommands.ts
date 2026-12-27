@@ -21,6 +21,10 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 
 const coc = workerData?.system === "coc7";
 
+export function tagJsonBundle<T>(bundle: T) {
+	return coc ? { ...bundle, gameSystem: "coc7" } : bundle;
+}
+
 export function checkArchiveSystem(payload: Record<string,unknown>, trustedLocal = false) {
 	// Before system tags, only D&D used Drive. Keep old local copies in their own library usable.
 	if (trustedLocal && !payload?.gameSystem) return payload;

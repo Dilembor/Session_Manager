@@ -1,9 +1,7 @@
+import { ConditionPicker, conditionEntry, type  ReferenceSelection, ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { ConditionPicker } from "../../../../widgets/rules-reference-modal/ui/CocConditions.tsx";
-import { conditionEntry } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
 import { lang } from "../../../../shared/lib/index.js";
 import { Modal } from "../../../../shared/ui/index.js";
-import type { ReferenceSelection, ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
 
 const ENCOUNTER_CONDITION_PICKER_TABS: ReferenceTabId[] = ["conditions", "diseases"];

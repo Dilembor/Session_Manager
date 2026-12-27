@@ -1,5 +1,5 @@
 import type { MonsterData } from "../../../entities/bestiary/index.js";
-import { creatureStats, type Stats } from "../../../entities/bestiary/cocStats.ts";
+import { creatureStats, type Stats } from "../../../entities/bestiary/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { Button } from "../../../shared/ui/index.js";
 

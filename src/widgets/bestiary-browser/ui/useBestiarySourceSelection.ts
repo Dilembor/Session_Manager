@@ -1,4 +1,4 @@
-import { cocSections, sectionLabel } from "../model/cocSources.ts";
+import { cocSections, sectionLabel } from "../../../entities/bestiary/index.js";
 import {
 	useCallback,
 	useMemo,

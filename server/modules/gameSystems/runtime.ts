@@ -1,3 +1,4 @@
+import { internalHost } from "./internalHost.ts";
 import { Worker, workerData, parentPort } from "node:worker_threads";
 import type { Express } from "express";
 import path from "node:path";
@@ -38,7 +39,7 @@ export function mountSystems(app: Express, port: number) {
 	app.all("/api/settings", async (req, res, next) => {
 		if (req.method !== "GET" && req.method !== "PATCH") return next();
 		try {
-			const host = process.env.PRM_HOST === "::1" ? "[::1]" : "127.0.0.1";
+			const host = internalHost();
 			const patch = { ...req.body };
 			delete patch.campaignAiBasePrompts;
 			delete patch.campaignImagePromptBasePrompts;

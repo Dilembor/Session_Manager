@@ -1,4 +1,4 @@
-import { sectionFor } from "./cocSources.ts";
+import { sectionFor } from "../../../entities/bestiary/index.js";
 import type {
 	BestiaryFavorite,
 	BestiaryMonster,

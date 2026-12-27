@@ -1,6 +1,6 @@
+import { readCondition } from "../../../../widgets/rules-reference-modal/index.js";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { Tooltip } from "../../../../shared/ui/index.js";
-import { readCondition } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
 import type { CSSProperties } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import { RollDice } from "../../../../features/dice/index.js";

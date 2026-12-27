@@ -1,3 +1,4 @@
+import { createRulesReferenceModalContentComponent } from "../../../../widgets/rules-reference-modal/index.js";
 import {
 	BestiaryBrowser as Bestiary,
 	type BestiaryBrowserProps,
@@ -6,7 +7,6 @@ import { createAiResponseModalComponent } from "../../../../widgets/ai-response-
 import { createMonsterEditorModalComponent } from "../../../../widgets/monster-editor-modal/index.js";
 import { MonsterStatBlock } from "../../../../widgets/monster-stat-block/index.js";
 import { SpellsBrowser } from "../../../../widgets/spells-browser/index.js";
-import { createRulesReferenceModalContentComponent } from "../../../../widgets/rules-reference-modal/index.js";
 import {
 	CharacterCard,
 	LocationCard,

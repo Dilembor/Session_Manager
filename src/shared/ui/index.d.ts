@@ -61,3 +61,5 @@ export {
 	useDropdownPortalLifecycle,
 	type DropdownPortalLifecycleOptions,
 } from "./useDropdownPortalLifecycle.ts";
+
+export { ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";

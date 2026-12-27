@@ -1,8 +1,8 @@
-import { DiceText } from "../../rules-reference-modal/ui/CocText.tsx";
+import { useContentSlots } from "../../../shared/ui/index.js";
 import { Icon } from "../../../shared/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { RollDice } from "../../../features/dice/index.js";
-import { creatureStats } from "../../../entities/bestiary/cocStats.ts";
+import { creatureStats } from "../../../entities/bestiary/index.js";
 import "./CocMonster.css";
 
 function MonsterCheck({skill,percent=false}:{skill:number;percent?:boolean}) {
@@ -12,6 +12,7 @@ function MonsterCheck({skill,percent=false}:{skill:number;percent?:boolean}) {
 }
 
 export function CocStats({data}:{data:unknown}) {
+	const { DiceText } = useContentSlots();
 	const m = creatureStats(data);
 	if (!m || !Object.keys(m.stats).length) return null;
 	const uk = lang.getLanguage()==="uk";
@@ -56,6 +57,7 @@ export function CocAbilities({data}:{data:unknown}) {
 }
 
 export default function CocMonster({data}:{data:unknown}) {
+	const { DiceText } = useContentSlots();
 	const m = creatureStats(data);
 	if (!m) return null;
 	const text = lang.getLanguage()==="uk" ? m.uk || m.power : m.power || m.uk;

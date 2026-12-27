@@ -1,4 +1,4 @@
-import { checkArchiveSystem } from "../modules/backups/application/backupCommands.ts";
+import { checkArchiveSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import { libraryGate } from "../modules/backups/libraryGate.ts";
 import { backupCommands, backupLibrary, reviewBackup } from "../modules/backups/runtime.ts";
 import express, { type Request, type Response, type Router } from "express";
@@ -194,7 +194,7 @@ function createBackupsRouter({
 	});
 	router.get("/export-all", async (_req, res, next) => {
 		try {
-			res.json(await backupCommands.exportAll());
+			res.json((await backupCommands.exportAll()).map(tagJsonBundle));
 		} catch (error) {
 			next(error);
 		}

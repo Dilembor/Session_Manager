@@ -1,3 +1,4 @@
+import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { BoardTerms, CocCategories, CocPicker, CocTile } from "./CocPanels.tsx";
@@ -34,7 +35,6 @@ import {
 	SpellCard,
 	renderSpellCardContent,
 } from "../../../../widgets/spells-browser/index.js";
-import type { ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { MonsterStatBlock } from "../../../../widgets/monster-stat-block/index.js";
 import type { BestiaryMonster } from "../../../../entities/bestiary/index.js";
 import { EncounterMonsterEditorModal, EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";

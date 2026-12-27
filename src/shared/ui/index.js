@@ -24,3 +24,5 @@ export { UndoRedoButtons } from "./UndoRedoButtons.tsx";
 export { usePointerDownOutsideDismissal } from "./usePointerDownOutsideDismissal.ts";
 export { useDropdownPortalLifecycle } from "./useDropdownPortalLifecycle.ts";
 export { useRevealSelectedTab } from "./useRevealSelectedTab.ts";
+
+export { ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";

@@ -38,3 +38,7 @@ export function useDiceRequestRuntime(): DiceRequestRuntime {
 	}
 	return runtime;
 }
+
+export function usePublishedRoll() {
+	return useDiceRequestRuntime().usePublishedRoll();
+}

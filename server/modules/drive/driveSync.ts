@@ -1,3 +1,4 @@
+import { internalHost } from "../gameSystems/internalHost.ts";
 import { checkArchiveSystem } from "../backups/application/backupCommands.ts";
 import { workerData } from "node:worker_threads";
 import {
@@ -80,9 +81,9 @@ const folderQuery = "mimeType='application/vnd.google-apps.folder' and appProper
 const archiveKey = coc ? "prmCoc7Archive" : "prmArchive";
 const port = Number(process.env.PORT || 5000);
 const origin = "http://localhost:" + (coc ? workerData.mainPort : port);
-const hosts = ["localhost", "127.0.0.1", "[::1]"];
+const hosts = ["localhost", "127.0.0.1", "[::1]", internalHost()];
 const origins = new Set(
-	hosts.flatMap((host) => [port, 3000].map((p) => "http://" + host + ":" + p)),
+	hosts.flatMap((host) => [port, coc ? 3100 : 3000].map((p) => "http://" + host + ":" + p)),
 );
 const redirect_uri = origin + "/api/drive/callback";
 function library() {
@@ -98,14 +99,22 @@ let versions: unknown[] | null = null;
 let catalogue: { index: string; account: string; report: Report; nonce: string } | null = null;
 
 const accountProtection = createAccountProtection();
-async function load(name: string): Promise<any> {
+async function readProfile(name: string): Promise<Pick<Credentials, "startup" | "exit"> & {folder?: string}> {
+	try {
+		return JSON.parse(await fs.readFile(path.join(home, name), "utf8"));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		return {};
+	}
+}
+async function load(name: string) {
 	try {
 		const raw = await fs.readFile(path.join(name === "account.json" ? accountHome : home, name), "utf8");
 		if (coc && name === "account.json") {
 			// Share only the login. Never inherit a D&D folder, baseline or schedule.
 			const {id,email,client_id,client_secret,refresh_token} = JSON.parse(await accountProtection.decode(raw));
 			if (!id) return {};
-			const {folder, startup, exit} = await load(key({id,client_id,client_secret,refresh_token}) + ".profile.json");
+			const {folder, startup, exit} = await readProfile(key({id,client_id,client_secret,refresh_token}) + ".profile.json");
 			return {id,email,client_id,client_secret,refresh_token,folder,startup,exit,library:library()};
 		}
 		return JSON.parse(name === "account.json" ? await accountProtection.decode(raw) : raw);
@@ -246,7 +255,7 @@ function route(
 if (coc) router.post(["/login", "/disconnect"], async (req,res,next) => {
 	try {
 		if (running || scanning) throw Error("Sync in progress.");
-		const host = process.env.PRM_HOST === "::1" ? "[::1]" : "127.0.0.1";
+		const host = internalHost();
 		const base = "http://" + host + ":" + workerData.mainPort;
 		const result = await fetch(base + "/api/drive" + req.path, {
 			method:"POST", redirect:"error",

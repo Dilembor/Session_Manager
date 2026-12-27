@@ -26,7 +26,7 @@ export async function initializeSystem() {
 	const info = await response.json();
 	coc = info.id === "coc7";
 	if (coc) {
-		mainPort = String(info.mainPort);
+		mainPort = import.meta.env.DEV && location.port === "3100" ? "3000" : String(info.mainPort);
 		// Older CoC builds cached D&D responses for a week on this origin.
 		const migrated = "prm.coc7.references.catalog1";
 		try {
@@ -44,7 +44,7 @@ export async function initializeSystem() {
 	}
 	if (!open) return true;
 	const target = new URL("/?system=coc7", location.href);
-	target.port = String(info.port);
+	target.port = import.meta.env.DEV && location.port === "3000" ? "3100" : String(info.port);
 	location.replace(target.href);
 	return false;
 }

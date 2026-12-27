@@ -2690,7 +2690,7 @@ await run(
 		);
 		assert.match(
 			bestiarySource,
-			/export interface BestiaryBrowserProps\s*\{[\s\S]*?\bResponseModal: AiResponseModalComponent;\s*MonsterEditorModal: ComponentType<\s*Pick<\s*MonsterFieldEditModalProps,\s*"editingMonster"\s*\|\s*"title"\s*\|\s*"onCancel"\s*\|\s*"onSave"\s*>\s*>;/,
+			/export interface BestiaryBrowserProps\s*\{[\s\S]*?\bResponseModal: AiResponseModalComponent;\s*MonsterEditorModal: ComponentType<\s*Pick<\s*MonsterFieldEditModalProps,\s*"creating"\s*\|\s*"editingMonster"\s*\|\s*"title"\s*\|\s*"onCancel"\s*\|\s*"onSave"\s*>\s*>;/,
 		);
 
 		assert.match(
@@ -6583,7 +6583,7 @@ await run(
 				"const hpEditing = useEncounterHpEditing({",
 				"onUpdate: options.view.updateMonsterHp,",
 				"<EncounterParticipantList",
-				"monsters={encounter.monsters}",
+				"monsters={", "board.custom", "? orderGroupInitiativeParticipants(encounter.monsters, board.dc)", ": encounter.monsters",
 				"onOpenBestiary={() => view.setShowBestiary(true)}",
 				"onOpenCharacterPicker={() => view.setShowCharacterPicker(true)}",
 				"onReorder={view.handleReorderMonsters}",
@@ -6597,7 +6597,7 @@ await run(
 				"view={view}",
 				"onSelect={monsterInteractions.select}",
 				"onHpChange={hpEditing.onChange}",
-				"onHpBlur={hpEditing.onBlur}",
+				"onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}",
 				"getParticipantInstanceId={getParticipantInstanceId}",
 				"<EncounterDetail",
 			],
@@ -6628,7 +6628,7 @@ await run(
 				"<EncounterCurrentHpInput",
 				"maxHp={rowStats.maxHp}",
 				"<EncounterMaxHpInput",
-				'aria-label={lang.t("Armor class")}', 'placeholder={String(rowStats.ac)}',
+				'aria-label={coc?"Armor":lang.t("Armor class")}', 'placeholder={String(coc?armor(monster):rowStats.ac)}',
 				"function EncounterCurrentHpInput({",
 				"useHpWheel(instanceId, monster.currentHp, onHpChange)",
 				'type="text"',
@@ -7484,12 +7484,12 @@ await run("Phase 206 isolates Encounter HP editing in page model", async () => {
 		"onUpdate: options.view.updateMonsterHp,",
 		"hpDrafts={hpEditing.drafts}",
 		"onHpChange={hpEditing.onChange}",
-		"onHpBlur={hpEditing.onBlur}",
+		"onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}",
 	], "Encounter raw HP-editing composition");
 	assertSourceTokensInOrder(hook, [
 		"export function useEncounterHpEditing(",
 		"if (draftValue === undefined) return;",
-		"resolveEncounterHpInputValue(draftValue, monster.currentHp)",
+		"resolveEncounterHpInputValue(protection ? afterArmor(draftValue, protection) : draftValue, monster.currentHp)",
 		"delete next[instanceId];",
 	], "Encounter page-model HP editing");
 });
@@ -15762,7 +15762,7 @@ await run(
 
 		assert.match(
 			runtimeSource,
-			/export interface DiceRequestRuntime \{\s*requestRoll\(payload: DiceRollPayload\): void;\s*\}/,
+			/export interface DiceRequestRuntime \{\s*usePublishedRoll\(\): \{result:unknown;context:unknown\} \| null;\s*requestRoll\(payload: DiceRollPayload\): void;\s*\}/,
 		);
 		assertExportedInterfaceFragments(
 			runtimeSource,
@@ -15825,8 +15825,9 @@ await run(
 				"[publishResult]",
 				"readPendingDiceRoll(diceRollRequest)",
 				"[diceRollRequest, parseAndRoll]",
-				"requestRoll(trimmedInput);",
-				"requestRoll(manualInput);",
+				'requestRoll(checking ? {formula:trimmedInput,context:{kind:"cocCheck",skill:target,modifier}} : trimmedInput);',
+				'if (event.key === "Enter" && manualInput.trim())',
+				"executeRoll();",
 				"requestRoll(createHistoryRollPayload(roll))",
 			],
 			"Dice Calculator runtime command and request ordering",

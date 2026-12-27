@@ -1,4 +1,4 @@
-import { useCatalogToken } from "../../../entities/bestiary/model/useCatalogToken.ts";
+import { useCatalogToken } from "../../../entities/bestiary/index.js";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import CocMonster, { CocAbilities } from "./CocMonster.tsx";
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";

@@ -1,6 +1,6 @@
-import { ImageDropzone } from "../../images/index.js";
+import { useContentSlots } from "../../../shared/ui/index.js";
 import CocFields, { initCocDraft } from "./CocFields.tsx";
-import { creatureStats } from "../../../entities/bestiary/cocStats.ts";
+import { creatureStats } from "../../../entities/bestiary/index.js";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	type ChangeEvent,
@@ -131,6 +131,7 @@ export default function MonsterFieldEditModal({
 	onSave,
 	RulesReferenceContent = null,
 }: MonsterFieldEditModalProps) {
+	const { ImageDropzone } = useContentSlots();
 	const [draft, setDraft] = useState<MonsterData | null>(null);
 	const [jsonText, setJsonText] = useState("");
 	const [editMode, setEditMode] = useState<MonsterEditMode>("fields");
