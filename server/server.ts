@@ -150,12 +150,12 @@ storage
 	.then(() => {
 		if (!coc) modelLibrary();
 		const server = http.createServer(app);
-		setupRealtime(server, !coc && PORT === 5000 ? drive : undefined);
+		setupRealtime(server, (coc || PORT === 5000) ? drive : undefined);
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
 			notifyReady(PORT);
 			backupLibrary.start();
-			if (!coc && PORT === 5000) void drive.start("startup");
+			if (coc || PORT === 5000) void drive.start("startup");
 			console.log(`Server running on http://${host}:${PORT}`);
 		});
 	})

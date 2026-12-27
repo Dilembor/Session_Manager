@@ -1,68 +1,5 @@
 [
 	{
-		"tab": "quick",
-		"name": "Rolls",
-		"short": "D100 ≤ Skill → Regular · ½ → Hard · ⅕ → Extreme",
-		"en": "01 → Critical. Round thresholds down. +1B → lower result, +1P → higher.",
-		"uk": "01 → Critical. Пороги округлюй вниз. +1B → менший результат, +1P → більший."
-	},
-	{
-		"tab": "quick",
-		"name": "Round order",
-		"short": "DEX ↓ · Ready firearm → +50 DEX",
-		"en": "Apply +50 only to the shot. All attacks of one monster share its turn.",
-		"uk": "+50 лише для пострілу. Всі атаки істоти припадають на її хід."
-	},
-	{
-		"tab": "quick",
-		"name": "Attack & Defense",
-		"short": "Dodge → ties defend · Fight Back → ties attack",
-		"en": "Compare successful SL. Both fail → no hit. No Push in combat.",
-		"uk": "Порівняй успішні SL. Обидва провалили → влучання немає. У бою без Push."
-	},
-	{
-		"tab": "quick",
-		"name": "Firearms",
-		"short": "Point blank → +1B · Multiple shots → +1P each",
-		"en": "Dive for Cover → lose next action. Successful Dodge → shooter gets +1P.",
-		"uk": "Dive for Cover → втрата наступної дії. Успішний Dodge → +1P стрільцю."
-	},
-	{
-		"tab": "quick",
-		"name": "Maneuvers",
-		"short": "Build −1 → +1P · −2 → +2P · −3 or less → impossible",
-		"en": "State the goal before rolling Brawl. Compare your Build with the target.",
-		"uk": "До Brawl визнач мету. Порівняй власний Build з Build цілі."
-	},
-	{
-		"tab": "quick",
-		"name": "Damage",
-		"short": "Extreme → max DMG · Impale → extra weapon roll",
-		"en": "Blunt → maximize weapon and DB. Impale → max weapon + weapon roll + applicable DB.",
-		"uk": "Тупа зброя → максимум зброї та DB. Impale → максимум зброї + кидок зброї + відповідний DB."
-	},
-	{
-		"tab": "quick",
-		"name": "Wounds",
-		"short": "Single DMG ≥ ½ Max HP → MW → CON Roll",
-		"en": "0 HP → Unconscious. 0 HP + MW → Dying. One hit ≥ Max HP → Dead.",
-		"uk": "0 HP → непритомність. 0 HP + MW → при смерті. Один удар ≥ Max HP → смерть."
-	},
-	{
-		"tab": "quick",
-		"name": "Healing",
-		"short": "First Aid → +1 HP · Medicine → +1D3 HP",
-		"en": "Dying → stabilize first. No MW → +1 HP daily. MW → weekly CON.",
-		"uk": "При смерті → спершу стабілізація. Без MW → +1 HP щодоби. MW → CON щотижня."
-	},
-	{
-		"tab": "quick",
-		"name": "Sanity",
-		"short": "SAN Loss ≥5 at once → INT Success → Madness",
-		"en": "Roll against current SAN. Read loss as Success / Fail. Bout → 1D10.",
-		"uk": "Кидай проти поточного SAN. Втрата глузду записана як Success / Fail. Напад → 1D10."
-	},
-	{
 		"tab": "rolls",
 		"name": "Skill & Characteristic Rolls",
 		"short": "D100 ≤ target · 00 + 0 → 100",
@@ -74,8 +11,8 @@
 		"tab": "rolls",
 		"name": "Difficulty & SL",
 		"short": "65 → Regular 65 · Hard 32 · Extreme 13",
-		"en": "Difficulty sets the minimum degree needed. Use the full score for regular difficulty, half for hard and a fifth for extreme. Discard fractions and evaluate the roll from the best degree down.\n\nFor skill 65 the thresholds are 65, 32 and 13. A roll of 24 is a hard success, sufficient for regular and hard tasks but not an extreme one. A roll of 13 meets the extreme threshold. Check criticals and fumbles separately.",
-		"uk": "Складність визначає мінімально потрібний рівень. Для звичайної дії візьми повне значення навички, для складної поділи його на два, для надзвичайно складної на п’ять. Відкинь дробову частину. Рівень фактичного кидка визначай від найкращого до найгіршого.\n\nЗа навички 65 пороги становлять 65, 32 і 13. Результат 24 є складним успіхом. Він виконує звичайне і складне завдання, але не надзвичайно складне. Результат 13 уже відповідає найскладнішому порогу. Окремо перевір критичний успіх і катастрофічний провал.",
+		"en": "Difficulty sets the minimum level of success.\n\n- Regular — use the full skill rating.\n- Hard — use half the rating.\n- Extreme — use one fifth of the rating.\n\nDiscard fractions and evaluate the roll from the best degree down.\n\nFor skill 65 the thresholds are 65, 32 and 13. A roll of 24 is a hard success, sufficient for regular and hard tasks but not an extreme one. A roll of 13 meets the extreme threshold. Check criticals and fumbles separately.",
+		"uk": "Складність визначає потрібний рівень успіху.\n\n- Звичайний — повне значення навички.\n- Складний — половина значення.\n- Надзвичайний — п’ята частина значення.\n\nВідкинь дробову частину. Рівень фактичного кидка визначай від найкращого до найгіршого.\n\nЗа навички 65 пороги становлять 65, 32 і 13. Результат 24 є складним успіхом. Він виконує звичайне і складне завдання, але не надзвичайно складне. Результат 13 уже відповідає найскладнішому порогу. Окремо перевір критичний успіх і катастрофічний провал.",
 		"title": "Складність і рівні успіху"
 	},
 	{
@@ -146,8 +83,8 @@
 		"tab": "combat",
 		"name": "Melee · Fight Back",
 		"short": "Fighting vs Fighting · tie → attacker",
-		"en": "Before dice are rolled the defender chooses to dodge or fight back. For a counterattack both sides use their appropriate Fighting specialties. Compare degrees of success rather than raw die values. A successful tie favors the attacker. Two failures produce no normal hit.\n\nA winning defender avoids the attack and inflicts ordinary damage instead. Even an extreme success on a counterattack does not grant extra damage. Fighting back is unavailable against a bullet and combat rolls cannot be pushed.\n\nExample. Two hard successes give the attacker the hit. An extreme defense against that hard success would instead deal ordinary damage to the attacker.",
-		"uk": "До кидків захисник вирішує, чи ухилятися, чи бити у відповідь. Для зустрічного удару обидві сторони кидають проти відповідної навички ближнього бою. Порівнюй рівні успіху, а не більші числа на кубиках. Нападнику достатньо успіху такого самого рівня, як у захисника. Якщо успіху немає в обох, звичайного влучання немає.\n\nЯкщо захисник перемагає, він уникає удару й завдає своєї звичайної шкоди замість нападника. Надзвичайний успіх під час зустрічного удару не збільшує шкоду. Проти кулі так відповідати не можна. Бойовий кидок не можна повторити за правилом ризикованої другої спроби.\n\nПриклад. Обидва отримали складний успіх. Влучає нападник. Якби захисник отримав надзвичайний успіх, лише він завдав би звичайної шкоди.",
+		"en": "The defender chooses a response before either side rolls. Both sides roll D100 and compare levels of success.\n\n- Fight back. Each side uses the appropriate Fighting skill. The attacker wins a tie between successful rolls.\n- Dodge. The defender rolls Dodge against the attacker’s Fighting skill. The attacker must succeed at a higher level to hit.\n\nIf both rolls fail, neither side inflicts damage.\n\nA defender who wins by fighting back avoids the attack and inflicts ordinary damage instead. Even an extreme success on a counterattack does not grant extra damage. Fighting back is unavailable against a bullet and combat rolls cannot be pushed.\n\nExample. Two hard successes give the attacker the hit. An extreme defense against that hard success would instead deal ordinary damage to the attacker.",
+		"uk": "Перед кидками захисник обирає реакцію. Обидві сторони кидають D100 і порівнюють рівні успіху.\n\n- Зустрічний удар. Обидві сторони використовують відповідну навичку ближнього бою. За рівного успіху перемагає нападник.\n- Ухилення. Захисник перевіряє ухилення. Для влучання нападник має досягти вищого рівня успіху.\n\nЯкщо обидва зазнають провалу, ніхто не завдає шкоди.\n\nЯкщо захисник перемагає зустрічним ударом, він уникає удару й завдає своєї звичайної шкоди замість нападника. Надзвичайний успіх під час зустрічного удару не збільшує шкоду. Проти кулі так відповідати не можна. Бойовий кидок не можна повторити за правилом ризикованої другої спроби.\n\nПриклад. Обидва отримали складний успіх. Влучає нападник. Якби захисник отримав надзвичайний успіх, лише він завдав би звичайної шкоди.",
 		"title": "Зустрічний удар у ближньому бою"
 	},
 	{
@@ -170,16 +107,16 @@
 		"tab": "combat",
 		"name": "Fighting Maneuvers",
 		"short": "Build gap 1 / 2 / 3+ → +1P / +2P / blocked",
-		"en": "Declare an objective in place of normal damage, such as disarming, tripping or restraining someone. Compare Build. An attacker one or two points smaller takes one or two penalty dice respectively. A deficit of three or more prevents the maneuver. Being larger gives no automatic bonus.\n\nTest the appropriate Fighting skill, normally Brawl. Beat a dodge or match a successful counterattack. On a win apply the declared effect. A winning counterattacker can deal damage.\n\nA held character takes a penalty die on actions and may attempt an escape maneuver on their turn.",
-		"uk": "Оголоси конкретну мету замість звичайної шкоди, наприклад вибити пістолет, повалити або утримати ворога. Порівняй статуру (Build). Якщо нападник поступається на один чи два пункти, він отримує відповідно один або два штрафні кубики. Різниця в три або більше на користь цілі робить маневр неможливим. Більша статура сама по собі не додає бонусу.\n\nВиконай перевірку відповідної навички бою, зазвичай бійки. Проти ухилення необхідно перевершити захист, проти зустрічного удару достатньо рівного успіху. У разі перемоги застосуй оголошений ефект. Переможець зустрічного удару може завдати шкоди.\n\nУтримувана ціль отримує штрафний кубик на дії. У свій хід вона може спробувати звільнитися маневром.",
+		"en": "Choose a maneuver instead of dealing ordinary damage.\n\n- Disarm the target.\n- Knock the target prone.\n- Grab and restrain the target.\n\nCompare Build. An attacker one or two points smaller takes one or two penalty dice respectively. A deficit of three or more prevents the maneuver. Being larger gives no automatic bonus.\n\nTest the appropriate Fighting skill, normally Brawl. Beat a dodge or match a successful counterattack. On a win apply the declared effect. A winning counterattacker can deal damage.\n\nA held character takes a penalty die on actions and may attempt an escape maneuver on their turn.",
+		"uk": "Обери мету маневру замість звичайної шкоди.\n\n- Роззброїти противника.\n- Збити його з ніг.\n- Схопити й утримувати.\n\nПорівняй статуру (Build). Якщо нападник поступається на один чи два пункти, він отримує відповідно один або два штрафні кубики. Різниця в три або більше на користь цілі робить маневр неможливим. Більша статура сама по собі не додає бонусу.\n\nВиконай перевірку відповідної навички бою, зазвичай бійки. Проти ухилення необхідно перевершити захист, проти зустрічного удару достатньо рівного успіху. У разі перемоги застосуй оголошений ефект. Переможець зустрічного удару може завдати шкоди.\n\nУтримувана ціль отримує штрафний кубик на дії. У свій хід вона може спробувати звільнитися маневром.",
 		"title": "Бойові маневри"
 	},
 	{
 		"tab": "combat",
 		"name": "Firearms · Range",
 		"short": "Base → Regular · ×2 → Hard · ×4 → Extreme",
-		"en": "Look up the weapon’s base range. A shot within it requires regular success, up to twice that range requires hard success, and up to four times it requires extreme success. Beyond that the normal aimed shot table ends. Apply circumstances such as movement separately with bonus or penalty dice.\n\nWithin one fifth of the shooter’s Dexterity in feet, award a bonus die for point blank range. When extreme success is already required to hit at very long range, only a critical hit impales.\n\nExample. For a base range of 15 yards, a shot at 15 is regular, at 30 hard and at 45 extreme. Point blank distance uses feet, not yards.",
-		"uk": "Знайди базову дальність конкретної зброї. До цієї межі досить звичайного успіху, до подвійної включно потрібен складний, до чотирикратної включно потрібен надзвичайний. Далі звичайна прицільна атака виходить за межі таблиці. Вітер, рух та інші обставини враховуй кубиками, окремо від дальності.\n\nЯкщо відстань у футах не перевищує п’ятої частини спритності стрільця, він отримує бонусний кубик за постріл упритул. Коли для влучання вже потрібен надзвичайний успіх, додаткову проникну шкоду дає лише критичне влучання.\n\nПриклад. Базова дальність 15 ярдів. На 15 ярдах вистачить звичайного успіху, на 30 потрібен складний, на 45 вже надзвичайний. Не плутай ярди дальності з футами для пострілу впритул.",
+		"en": "Use the Firearms skill for the weapon being fired. Check these three modifiers.\n\n- Readied firearm. Use DEX + 50 for initiative when firing a weapon already in hand and ready to shoot.\n- Multiple shots. If a handgun allows two or three shots in a round, apply one penalty die to each shot when firing more than once.\n- Point-blank range. The shooter gains one bonus die within DEX ÷ 5 feet.\n\nLook up the weapon’s base range. A shot within it requires regular success, up to twice that range requires hard success, and up to four times it requires extreme success. Beyond that the normal aimed shot table ends. Apply circumstances such as movement separately with bonus or penalty dice.\n\nWhen extreme success is already required to hit at very long range, only a critical hit impales.\n\nExample. For a base range of 15 yards, a shot at 15 is regular, at 30 hard and at 45 extreme. Point blank distance uses feet, not yards.",
+		"uk": "Для стрільби перевіряй відповідну навичку вогнепальної зброї. Врахуй три правила.\n\n- Готова зброя. Для визначення черговості пострілу додай 50 до DEX. Значення навички не змінюється.\n- Кілька пострілів. Якщо пістолет дозволяє два або три постріли за раунд, додай один штрафний кубик до кожного з цих кидків.\n- Постріл упритул. Якщо відстань у футах не перевищує DEX стрільця, поділену на 5, додай один бонусний кубик.\n\nЗнайди базову дальність конкретної зброї. До цієї межі досить звичайного успіху, до подвійної включно потрібен складний, до чотирикратної включно потрібен надзвичайний. Далі звичайна прицільна атака виходить за межі таблиці. Вітер, рух та інші обставини враховуй кубиками, окремо від дальності.\n\nКоли для влучання вже потрібен надзвичайний успіх, додаткову проникну шкоду дає лише критичне влучання.\n\nПриклад. Базова дальність 15 ярдів. На 15 ярдах вистачить звичайного успіху, на 30 потрібен складний, на 45 вже надзвичайний. Не плутай ярди дальності з футами для пострілу впритул.",
 		"title": "Дистанція стрільби"
 	},
 	{
@@ -202,8 +139,8 @@
 		"tab": "combat",
 		"name": "Extreme damage",
 		"short": "Blunt vs Impale",
-		"en": "After an extreme attack wins, check the weapon type. A blunt attack deals maximum weapon damage and the maximum applicable damage bonus. An impaling attack adds one more roll of the weapon dice alone to that maximum. Do not roll the bonus twice.\n\nGuns normally receive no physical damage bonus. At very long range where extreme success is already required, only 01 impales. Fighting back deals ordinary damage.\n\nExample. A knife dealing 1D4 with a 1D4 bonus impales for 8 plus 1D4. A club dealing 1D6 with the same bonus inflicts exactly 10.",
-		"uk": "Якщо нападник здобув надзвичайний успіх і влучив, визнач тип зброї. Для тупої зброї візьми найбільшу можливу шкоду разом із максимальним бонусом шкоди. Для проникної зброї додай до цього максимуму ще один кидок лише кубиків зброї. Не додавай бонус шкоди вдруге.\n\nДля вогнепальної зброї бонус від фізичної сили зазвичай не застосовується. Коли на дуже великій відстані для влучання вже потрібен надзвичайний успіх, проникнення дає лише 01. Зустрічний удар завдає звичайної шкоди.\n\nПриклад. За шкоди ножа 1D4 та бонусу 1D4 проникне влучання дає 8 плюс 1D4. Дубина зі шкодою 1D6 і таким самим бонусом завдасть рівно 10.",
+		"en": "After an extreme attack wins, check the weapon type.\n\n- A blunt attack deals maximum weapon damage and the maximum applicable damage bonus.\n- An impaling attack adds one more roll of the weapon dice alone to that maximum.\n\nDo not roll the bonus twice.\n\nGuns normally receive no physical damage bonus. At very long range where extreme success is already required, only 01 impales. Fighting back deals ordinary damage.\n\nExample. A knife dealing 1D4 with a 1D4 bonus impales for 8 plus 1D4. A club dealing 1D6 with the same bonus inflicts exactly 10.",
+		"uk": "Якщо нападник здобув надзвичайний успіх і влучив, визнач тип зброї.\n\n- Для тупої зброї візьми найбільшу можливу шкоду разом із максимальним бонусом шкоди.\n- Для проникної зброї додай до цього максимуму ще один кидок лише кубиків зброї.\n\nНе додавай бонус шкоди вдруге.\n\nДля вогнепальної зброї бонус від фізичної сили зазвичай не застосовується. Коли на дуже великій відстані для влучання вже потрібен надзвичайний успіх, проникнення дає лише 01. Зустрічний удар завдає звичайної шкоди.\n\nПриклад. За шкоди ножа 1D4 та бонусу 1D4 проникне влучання дає 8 плюс 1D4. Дубина зі шкодою 1D6 і таким самим бонусом завдасть рівно 10.",
 		"title": "Надзвичайний успіх і проникна шкода"
 	},
 	{
@@ -258,8 +195,8 @@
 		"tab": "wounds",
 		"name": "Recovery",
 		"short": "No MW → +1 HP/day · MW → weekly CON",
-		"en": "Without a major wound recover one hit point per day up to the maximum. With a major wound replace this daily gain with a Constitution test at the end of each week. Do not apply both methods to the same period.\n\nA regular or hard success restores 1D3 points. An extreme success restores 2D3. Remove the wound on an extreme success or once health recovers to at least half maximum. Daily recovery then resumes.\n\nExample. An investigator with 4 of 12 hit points regains 2 on a successful weekly check. Reaching 6 of 12 clears the major wound.",
-		"uk": "Без тяжкої рани персонаж відновлює одне очко здоров’я за добу, поки не досягне максимуму. За тяжкої рани заміни цей щоденний приріст перевіркою статури наприкінці кожного тижня. Не додавай обидва способи за той самий період.\n\nЗвичайний або складний успіх повертає 1D3 очки здоров’я. Надзвичайний успіх повертає 2D3. Зніми тяжку рану після надзвичайного успіху або коли здоров’я відновилося щонайменше до половини максимуму. Після цього застосовуй щоденне відновлення.\n\nПриклад. Дослідниця має 4 з 12. Після успішної тижневої перевірки вона відновлює 2. Тепер має 6 з 12, тож знімає позначку тяжкої рани.",
+		"en": "- Without a major wound recover one hit point per day up to the maximum.\n- With a major wound replace this daily gain with a Constitution test at the end of each week.\n\nDo not apply both methods to the same period.\n\nA regular or hard success restores 1D3 points. An extreme success restores 2D3. Remove the wound on an extreme success or once health recovers to at least half maximum. Daily recovery then resumes.\n\nExample. An investigator with 4 of 12 hit points regains 2 on a successful weekly check. Reaching 6 of 12 clears the major wound.",
+		"uk": "- Без тяжкої рани персонаж відновлює одне очко здоров’я за добу, поки не досягне максимуму.\n- За тяжкої рани заміни цей щоденний приріст перевіркою статури наприкінці кожного тижня.\n\nНе додавай обидва способи за той самий період.\n\nЗвичайний або складний успіх повертає 1D3 очки здоров’я. Надзвичайний успіх повертає 2D3. Зніми тяжку рану після надзвичайного успіху або коли здоров’я відновилося щонайменше до половини максимуму. Після цього застосовуй щоденне відновлення.\n\nПриклад. Дослідниця має 4 з 12. Після успішної тижневої перевірки вона відновлює 2. Тепер має 6 з 12, тож знімає позначку тяжкої рани.",
 		"title": "Природне відновлення"
 	},
 	{
@@ -269,6 +206,69 @@
 		"en": "If the scenario provides no formula, compare the danger with injuries of similar severity. A minor injury might deal 1D3, a moderate one 1D6 and a severe one 1D10. These are examples rather than a damage cap.\n\nEstablish whether this is a single incident or ongoing exposure. Explain when another loss will occur and what action can stop it. Check wound consequences for each incident separately. A specific scenario hazard can have its own formula.",
 		"uk": "Якщо сценарій не задає формулу, порівняй небезпеку з подіями подібної тяжкості. Для незначної травми орієнтиром є 1D3, для помірної 1D6, для серйозної 1D10. Це приклади, а не верхня межа шкоди.\n\nВизнач, чи це одинична подія, чи вплив триває. Оголоси, коли відбудеться наступна втрата і яка дія може її зупинити. Після кожного випадку окремо перевір наслідки для здоров’я. Унікальна небезпека зі сценарію має власну формулу.",
 		"title": "Шкода від довкілля"
+	},
+	{
+		"tab": "wounds",
+		"name": "Other Forms of Damage",
+		"title": "Інші види шкоди",
+		"short": "Severity per incident or round",
+		"en": "Minor · 1D3 · Mild acid, smoke, punches\n\nModerate · 1D6 · Torch, strong acid, drowning\n\nSevere · 1D10 · Burning room, axe, mild poison\n\nDeadly · 2D10 · Strong poison, car at 30 mph\n\nTerminal · 4D10 · Lethal poison, speeding car\n\nSplat · 8D10 · Train impact, high-speed head-on crash",
+		"uk": "Легка · 1D3 · Слабка кислота, дим, удари кулаком\n\nПомірна · 1D6 · Смолоскип, сильна кислота, утоплення\n\nСерйозна · 1D10 · Палаюча кімната, сокира, слабка отрута\n\nСмертельно небезпечна · 2D10 · Сильна отрута, авто на 48 км/год\n\nКритична · 4D10 · Смертельна отрута, авто на великій швидкості\n\nКатастрофічна · 8D10 · Удар потяга, швидкісне лобове зіткнення",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Acid",
+		"title": "Кислота",
+		"short": "1D3 / 1D6",
+		"en": "Roll for one splash. If contact continues, roll again each round until exposure ends.\n\n- Mild acid deals 1D3 damage.\n- Strong acid deals 1D6 damage.\n\nCheck each separate injury for a Major Wound. Do not combine several rounds to reach the threshold.",
+		"uk": "За один сплеск кинь шкоду один раз. Якщо контакт триває, повторюй кидок кожного раунду до припинення дії кислоти.\n\n- Слабка кислота завдає 1D3 шкоди.\n- Сильна кислота завдає 1D6 шкоди.\n\nПеревіряй кожну травму окремо на тяжку рану. Не додавай шкоду за кілька раундів для досягнення порога.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Fire",
+		"title": "Вогонь",
+		"short": "1D6 / 1D10",
+		"en": "Choose the intensity for each round of exposure.\n\n- A burning torch deals 1D6 damage.\n- Crossing a burning room or being struck by a flamethrower deals 1D10 damage.\n\nRepeat while the investigator burns. Once the flames are out, stop applying fire damage. If smoke still prevents breathing, see Asphyxiation and Drowning.",
+		"uk": "Визнач інтенсивність вогню на кожен раунд контакту.\n\n- Палаючий смолоскип завдає 1D6 шкоди.\n- Пробіжка крізь палаючу кімнату або влучання з вогнемета завдає 1D10 шкоди.\n\nПовторюй, доки дослідник горить. Після гасіння шкода від полум’я припиняється. Якщо дим досі заважає дихати, див. Задуха й утоплення.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Asphyxiation and Drowning",
+		"title": "Задуха й утоплення",
+		"short": "CON · 0 HP = death",
+		"en": "Roll CON each round without breathable air. Once a roll fails, apply damage every round until breathing resumes or the investigator dies. Further CON rolls cannot pause that damage.\n\n- Smoke inhalation deals 1D3 per round.\n- Inhaling water or exposure to vacuum deals 1D6 per round.\n\nAt 0 HP the investigator dies immediately, even without a Major Wound.",
+		"uk": "Кидай CON кожного раунду без доступу до повітря. Після першого провалу нараховуй шкоду щораунду до відновлення дихання або смерті. Подальші перевірки CON не зупиняють шкоду.\n\n- Вдихання диму завдає 1D3 за раунд.\n- Вода в легенях або вакуум завдають 1D6 за раунд.\n\nЗа 0 HP дослідник одразу помирає навіть без тяжкої рани.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Falling",
+		"title": "Падіння",
+		"short": "Per 10 ft",
+		"en": "For each 10 feet fallen, add damage dice based on the landing surface.\n\n- Soft marsh — 1D3.\n- Grass — 1D6.\n- Concrete — 1D10.\n\nTreat the landing as a single injury. A 20-foot fall onto concrete deals 2D10 in one hit.",
+		"uk": "За кожні 10 футів падіння додай кубик шкоди залежно від поверхні.\n\n- М’яке болото — 1D3.\n- Трава — 1D6.\n- Бетон — 1D10.\n\nПриземлення є однією травмою. Падіння з 20 футів на бетон завдає 2D10 за один удар.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Poisons",
+		"title": "Отрути",
+		"short": "Extreme CON → ½",
+		"en": "When a poison has no specific profile, use its potency to set damage. An Extreme success on CON halves the damage.\n\n- Mild — 1D10.\n- Strong — 2D10.\n- Lethal — 4D10.",
+		"uk": "Якщо отрута не має окремого опису, визнач шкоду за її силою. Екстремальний успіх CON зменшує шкоду вдвічі.\n\n- Слабка — 1D10.\n- Сильна — 2D10.\n- Смертельна — 4D10.",
+		"supplement": "hazards"
+	},
+	{
+		"tab": "wounds",
+		"name": "Explosions",
+		"title": "Вибухи",
+		"short": "Distance in yards",
+		"en": "For a grenade or a stick of dynamite, measure each target’s distance from the blast separately.\n\n- Under 3 yards — 4D10.\n- 3 to under 6 yards — 2D10.\n- 6 to 9 yards — 1D10.\n\nApply the damage as one injury per target.",
+		"uk": "Для вибуху гранати або шашки динаміту визнач відстань до кожної цілі окремо.\n\n- Менше 3 ярдів — 4D10.\n- Від 3 до менш ніж 6 ярдів — 2D10.\n- Від 6 до 9 ярдів — 1D10.\n\nКожна ціль отримує одну травму.",
+		"supplement": "hazards"
 	},
 	{
 		"tab": "sanity",
@@ -321,17 +321,17 @@
 	{
 		"tab": "sanity",
 		"name": "Phobias",
-		"short": "Keeper Notes · 1D6",
-		"en": "A phobia connects fear to an object or situation. When a bout calls for a new phobia, choose a trigger that makes sense after the experience. Record it in the backstory and agree on when it appears. It may persist after the bout ends.\n\nKeeper example. After escaping a flooded tunnel the investigator avoids deep water. For an optional original prompt roll 1D6. In order the results are deep water, enclosed spaces, darkness, mirrors, heights and insects.",
-		"uk": "Фобія пов’язує страх із певним об’єктом або ситуацією. Якщо результат нападу вимагає нової фобії, обери причину, яка має сенс після пережитого. Запиши її у передісторії та домовся, за яких обставин вона проявляється. Вона може залишитися після завершення нападу.\n\nПриклад Ведучого. Після втечі із затопленого тунелю дослідниця уникає глибокої води. Щоби визначити тему випадково, кинь 1D6. Один означає глибину, два — тісний простір, три — темряву, чотири — дзеркала, п’ять — висоту, шість — комах. Це авторська добірка для гри.",
+		"short": "1D10 · Keeper selection",
+		"en": "1. Acrophobia — heights\n\n2. Arachnophobia — spiders\n\n3. Bibliophobia — books\n\n4. Eisoptrophobia — mirrors\n\n5. Hemaphobia — blood\n\n6. Necrophobia — dead things\n\n7. Odontophobia — teeth\n\n8. Pyrophobia — fire\n\n9. Telephonophobia — telephones\n\n10. Xenophobia — strangers or foreigners",
+		"uk": "1. Acrophobia — висота\n\n2. Arachnophobia — павуки\n\n3. Bibliophobia — книжки\n\n4. Eisoptrophobia — дзеркала\n\n5. Hemaphobia — кров\n\n6. Necrophobia — мертві істоти\n\n7. Odontophobia — зуби\n\n8. Pyrophobia — вогонь\n\n9. Telephonophobia — телефони\n\n10. Xenophobia — незнайомці або чужинці",
 		"title": "Фобії"
 	},
 	{
 		"tab": "sanity",
 		"name": "Manias",
-		"short": "Keeper Notes · 1D6",
-		"en": "A mania creates a compulsion to act. Decide what prompts it, how it interferes with the present goal and what other characters notice. Record it in the backstory. The end of an acute bout does not automatically erase it.\n\nOriginal Keeper prompts. Roll 1D6 or choose an action. In order, count doors, check locks, collect keys, record sounds, wash hands or arrange objects. Add a circumstance that makes the urge harder to ignore.",
-		"uk": "Манія створює нав’язливий потяг до певної дії. Визнач, що спонукає до неї, як вона заважає поточній меті та що помічають інші персонажі. Запиши її у передісторії. Завершення гострого нападу не стирає цю зміну автоматично.\n\nАвторська таблиця для Ведучого. Кинь 1D6 або обери дію. Один означає рахувати двері, два — перевіряти замки, три — збирати ключі, чотири — записувати звуки, п’ять — мити руки, шість — впорядковувати речі. Додай обставину, за якої потяг посилюється.",
+		"short": "1D10 · Keeper selection",
+		"en": "1. Agathomania — compulsive kindness\n\n2. Algomania — fixation on pain\n\n3. Amenomania — unfounded elation\n\n4. Bibliokleptomania — urge to steal books\n\n5. Dikemania — obsession with justice\n\n6. Geliomania — uncontrollable laughter\n\n7. Klazomania — urge to shout\n\n8. Kleptomania — urge to steal\n\n9. Nosomania — conviction of having an imagined illness\n\n10. Pseudomania — compulsive lying",
+		"uk": "1. Agathomania — нав’язлива доброта\n\n2. Algomania — одержимість болем\n\n3. Amenomania — безпричинні веселощі\n\n4. Bibliokleptomania — потяг красти книжки\n\n5. Dikemania — одержимість справедливістю\n\n6. Geliomania — нестримний сміх\n\n7. Klazomania — потяг кричати\n\n8. Kleptomania — потяг красти\n\n9. Nosomania — переконаність в уявній хворобі\n\n10. Pseudomania — нав’язлива брехня",
 		"title": "Манії"
 	},
 	{
@@ -506,8 +506,8 @@
 		"tab": "magic",
 		"name": "Casting time",
 		"short": "Instant → DEX +50 · 1 round → DEX",
-		"en": "Read the casting time before beginning. An instantaneous spell resolves at the caster’s Dexterity plus 50. A one-round spell resolves on the caster’s ordinary turn in the current round. A two-round spell resolves at that turn in the next round. Count longer durations the same way.\n\nExample. A caster with Dexterity 45 begins in round three. An instant effect resolves at 95, a one-round spell at 45 in round three and a two-round spell at 45 in round four. These are alternative timings for one spell, not extra actions.",
-		"uk": "Перед початком знайди тривалість в описі закляття. Миттєва магія набуває чинності на позиції спритності чаклуна плюс 50. Закляття тривалістю один раунд спрацьовує у його звичайний хід поточного раунду. Два раунди означають звичайний хід наступного раунду. Для довших відрахуй решту раундів так само.\n\nПриклад. Чаклун зі спритністю 45 починає у третьому раунді. Миттєва дія відбудеться на 95, однораундова на 45 третього раунду, двораундова на 45 четвертого. Це альтернативні моменти завершення одного закляття, а не додаткові дії.",
+		"en": "Read the casting time before beginning.\n\n- An instantaneous spell resolves at the caster’s Dexterity plus 50.\n- A one-round spell resolves on the caster’s ordinary turn in the current round.\n- A two-round spell resolves at that turn in the next round.\n\nCount longer durations the same way.\n\nExample. A caster with Dexterity 45 begins in round three. An instant effect resolves at 95, a one-round spell at 45 in round three and a two-round spell at 45 in round four. These are alternative timings for one spell, not extra actions.",
+		"uk": "Перед початком знайди тривалість в описі закляття.\n\n- Миттєва магія набуває чинності на позиції спритності чаклуна плюс 50.\n- Закляття тривалістю один раунд спрацьовує у його звичайний хід поточного раунду.\n- Два раунди означають звичайний хід наступного раунду.\n\nДля довших відрахуй решту раундів так само.\n\nПриклад. Чаклун зі спритністю 45 починає у третьому раунді. Миттєва дія відбудеться на 95, однораундова на 45 третього раунду, двораундова на 45 четвертого. Це альтернативні моменти завершення одного закляття, а не додаткові дії.",
 		"title": "Час накладання закляття"
 	}
 ]

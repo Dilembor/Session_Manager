@@ -1,3 +1,4 @@
+import { leaveForAnotherSystem } from "../realtime/index.js";
 import { systemHref } from "../../shared/lib/gameSystem.ts";
 import { lang } from "../../shared/lib/index.js";
 import { Icon, Tooltip } from "../../shared/ui/index.js";
@@ -30,7 +31,14 @@ export function SystemHero({ active, create }: { active: SystemId; create?: () =
 			<h1>{lang.t("Choose a game system")}</h1>
 			<nav className="SystemPicker" aria-label={lang.t("Game system")}>
 				{systems.map(({ id, name }) => (
-					<a key={id} href={systemHref(id)} aria-current={active === id ? "page" : undefined}>
+					<a key={id} href={systemHref(id)}
+						onClick={event => {
+							if (id !== active && !event.defaultPrevented && event.button === 0 &&
+								!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+								leaveForAnotherSystem();
+							}
+						}}
+						aria-current={active === id ? "page" : undefined}>
 						<Icon name={id === "dnd55" ? "dice" : "book"} size={20} />
 						{name}
 						{active === id && <Icon name="check" size={16} />}

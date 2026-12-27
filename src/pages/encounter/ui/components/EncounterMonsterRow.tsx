@@ -1,3 +1,4 @@
+import { useCatalogToken } from "../../../../entities/bestiary/model/useCatalogToken.ts";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { armor, dexterity, turnDex } from "../../model/cocEncounter.ts";
 import { useHpWheel } from "../../model/useHpWheel.ts";
@@ -86,7 +87,7 @@ function EncounterInitiativeInput({
 			<input
 				type="number"
 				aria-label={coc?"DEX":lang.t("Initiative")}
-				readOnly={coc && dexterity(monster)!=null}
+				readOnly={coc && monster.participantType !== "character" && dexterity(monster)!=null}
 				placeholder={coc?"—":lang.t("Init")}
 				title={coc?"DEX":lang.t("Initiative")}
 				className="EncounterMonsterRow__initInput"
@@ -354,8 +355,9 @@ export default function EncounterMonsterRow({
 		source: monster.source || undefined,
 	});
 	const imageUrl = typeof monster.imageUrl === "string" ? monster.imageUrl : "";
+	const catalog = useCatalogToken(monster.source, isCharacter ? "" : tokenModel.effectiveName);
 	const tokenSrc =
-		imageUrl || view.getMonsterImageOverride(monster) || (isCharacter ? "" : tokenModel.localTokenSrc);
+		(monster._localOverride === true && imageUrl) || catalog.url || imageUrl || view.getMonsterImageOverride(monster) || (isCharacter ? "" : tokenModel.localTokenSrc);
 
 	return (
 		<div

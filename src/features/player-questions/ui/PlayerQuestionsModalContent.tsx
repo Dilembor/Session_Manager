@@ -1,3 +1,5 @@
+import { madnessTables } from "../madnessTables.ts";
+import CocRollTable from "../../../widgets/rules-reference-modal/ui/CocRollTable.tsx";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	useCallback,
@@ -185,6 +187,8 @@ export default function PlayerQuestionsModalContent({
 	reportErrorRef.current = runtime.reportError;
 	const didInitialLoadRef = useRef(false);
 
+	const presets = coc ? madnessTables : [];
+	const preset = presets.find(t => t.id === activeTabId) ?? (tables.length ? undefined : presets[0]);
 	const activeTable = useMemo(() => {
 		return tables.find((table) => table.id === activeTabId) ?? tables[0] ?? null;
 	}, [tables, activeTabId]);
@@ -214,6 +218,7 @@ export default function PlayerQuestionsModalContent({
 			}
 			setTables(loaded);
 			setActiveTabId((prev) => {
+				if (coc && madnessTables.some(t => t.id === prev)) return prev;
 				if (loaded.length === 0) return "";
 				if (addedTableId) return addedTableId;
 				return loaded.some((table) => table.id === prev) ? prev : loaded[0].id;
@@ -511,8 +516,8 @@ export default function PlayerQuestionsModalContent({
 	return (
 		<div className="PlayerQuestionsModalContent">
 			<RandomTableTabsBar
-				tables={tables}
-				activeTabId={activeTable?.id ?? ""}
+				tables={[...tables, ...presets.map(t => ({...t, items:t.rows}))]}
+				activeTabId={preset?.id ?? activeTable?.id ?? ""}
 				idPrefix={idPrefix}
 				disabled={isSaving}
 				onSelectTab={handleSelectTab}
@@ -523,13 +528,13 @@ export default function PlayerQuestionsModalContent({
 				className="PlayerQuestionsModalContent__panel"
 				role="tabpanel"
 				id={
-					activeTable && mode !== "create"
-						? `${idPrefix}-panel-${activeTable.id}`
+					(preset || activeTable) && mode !== "create"
+						? `${idPrefix}-panel-${preset?.id ?? activeTable?.id}`
 						: undefined
 				}
 				aria-labelledby={
-					activeTable && mode !== "create"
-						? `${idPrefix}-tab-${activeTable.id}`
+					(preset || activeTable) && mode !== "create"
+						? `${idPrefix}-tab-${preset?.id ?? activeTable?.id}`
 						: undefined
 				}
 			>
@@ -543,6 +548,8 @@ export default function PlayerQuestionsModalContent({
 						onSave={(payload) => void handleSaveCreate(payload)}
 						onCancel={handleCancelEditor}
 					/>
+				) : preset ? (
+					<CocRollTable key={preset.id} table={preset} keepOpen/>
 				) : mode === "edit" && activeTable ? (
 					<RandomTableEditor
 						key={activeTable.id}

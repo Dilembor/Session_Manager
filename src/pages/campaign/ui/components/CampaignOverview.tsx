@@ -1,3 +1,5 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { investigatorSummary } from "../../../../shared/lib/investigator.ts";
 import React, { useMemo, type ReactElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Button } from "../../../../shared/ui/index.js";
@@ -140,7 +142,7 @@ export default function CampaignOverview({ sessions, characters, notes, descript
 					{characters.slice(0, 4).map((character, index) => {
 						const name = [character.firstName, character.lastName].filter(Boolean).join(" ") || character.name || lang.t("Character");
 						const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("");
-						const details = [character.race, character.class, character.level ? `${character.level} ${lang.t("Level").toLowerCase()}` : ""].filter(Boolean).map(String).join(" · ");
+						const details = coc ? investigatorSummary(character) : [character.race, character.class, character.level ? `${character.level} ${lang.t("Level").toLowerCase()}` : ""].filter(Boolean).map(String).join(" · ");
 						const tokenUrl = (typeof character.imageUrl === "string" && character.imageUrl.trim()) ||
 							(typeof (character as Record<string, unknown>).tokenUrl === "string" && String((character as Record<string, unknown>).tokenUrl).trim()) ||
 							(typeof (character as Record<string, unknown>).token === "string" && String((character as Record<string, unknown>).token).trim()) ||

@@ -119,6 +119,11 @@ function connect() {
 	});
 }
 
+export function leaveForAnotherSystem() {
+	// A distinct WebSocket close code lets the server identify this exact tab.
+	if (socket?.readyState === WebSocket.OPEN) socket.close(4001);
+}
+
 export function initRealtimeSync() {
 	if (
 		initialized ||

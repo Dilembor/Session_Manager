@@ -1,14 +1,11 @@
 .CoCRef .RulesReferenceModalContent__tabs {overflow-y:hidden; flex-shrink:0}
 .CoCRef .RulesReferenceModalContent__search input {flex:1;min-width:90px}
 .CoCRef .RulesReferenceModalContent__search select {max-width:185px}
-.CoCRef__quick {flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-content:start;gap:10px;overflow:auto;min-width:0}
-.CoCRef__quick article {padding:12px;border:1px solid var(--border);background:var(--panel);border-radius:12px}
 .CoCRef__row {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .CoCRef__row h3 {margin:0 auto 0 0;font-size:16px}
 .CoCRef__article {min-width:0;overflow-wrap:anywhere;line-height:1.5}
 .CoCRef__article p {margin:12px 0;max-width:76ch;line-height:1.65}
 .CoCRef__article textarea {width:100%;min-height:84px;margin:8px 0;resize:vertical}
-.CoCRef__summary {color:var(--accent);font-weight:600;margin:8px 0}
 .CoCRef__tool,.CoCRef__link,.CoCRef__item {font:inherit;color:inherit;background:none;cursor:pointer;border:0}
 .CoCRef__tool {padding:3px;min-width:25px;font-size:17px}
 .CoCRef__tool:disabled {opacity:.23;cursor:default}
@@ -20,7 +17,6 @@
 .CoCRef__note {white-space:pre-wrap;padding:8px;border-left:2px solid var(--accent);background:var(--accent-soft)}
 @media(max-width:600px){.CoCRef .RulesReferenceModalContent__search{flex-wrap:wrap}.CoCRef__tool{min-width:32px;min-height:32px}}
 
-.CoCRef__fold {background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
 .CoCRef__row input.Input {width:76px;display:inline-block}
 .CoCRef__article .CoCRef__row {column-gap:8px}
 .CoCRef__article .CoCRef__row+.muted {margin:10px 0}
@@ -29,3 +25,15 @@
 .CocWeapons .ParserTable td:first-child {width:35%}
 .CocWeapons .RollDice {white-space:nowrap}
 .CocWeapons small {color:var(--muted)}
+
+.CoCRef__term.RulesLink {display:inline;padding:0;margin:0;border-width:0 0 2px;background-color:transparent;font-family:inherit;font-size:inherit;line-height:inherit;text-align:inherit}
+.CoCRef__term.RulesLink:hover {background-color:color-mix(in srgb,var(--rules-link-color),transparent 86%)}
+.CoCRef__preview {max-width:min(42ch,72vw);line-height:1.5;white-space:normal}
+.CoCRef__preview strong {display:block;color:var(--accent);margin-bottom:4px}
+.CoCRef__bullets {max-width:76ch;list-style:disc outside;margin:12px 0;padding-inline-start:1.5em;line-height:1.65}
+.CoCRef__bullets li+li {margin-top:6px}
+.CoCRef__bullets li::marker {color:var(--accent)}
+
+.CoCRef__spellStats {margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);line-height:1.7}
+.CoCRef__spellStats strong {color:var(--accent)}
+.CoCRef__spellMeta {display:block;font-size:12px;line-height:1.4;margin-top:4px;opacity:.8;white-space:normal}

@@ -67,12 +67,16 @@ function handleClientFrame(
 
 let markDirty = () => {};
 
-export function setupRealtime(server: http.Server, drive?: { start(mode: "exit"): Promise<void>; markDirty(): void }): void {
+export function setupRealtime(server: http.Server, drive?: { start(mode: "startup" | "exit"): Promise<void>; markDirty(): void }): void {
 	markDirty = drive?.markDirty ?? (() => {});
 	const tabs = new Set();
 	const managed = !!drive;
+	// The server already performs the first startup sync. Only re-arm it after a real exit.
+	let inactive = false;
 	async function stopWhenIdle() {
+		idleTimer = undefined;
 		if (tabs.size > 0) return;
+		inactive = true;
 		try {
 			await drive?.start("exit");
 		} catch (error) {
@@ -111,19 +115,38 @@ export function setupRealtime(server: http.Server, drive?: { start(mode: "exit")
 			].join("\r\n"),
 		);
 
+		let switching = false;
 		if (managed) {
 			if (idleTimer) clearTimeout(idleTimer);
+			idleTimer = undefined;
+			if (inactive) {
+				inactive = false;
+				void drive.start("startup").catch(error => console.error("Startup synchronization failed", error));
+			}
 			tabs.add(socket);
 			socket.once("end", () => socket.destroy());
 			socket.once("close", () => {
 				tabs.delete(socket);
-				if (tabs.size === 0) idleTimer = setTimeout(stopWhenIdle, 8000);
+				if (tabs.size !== 0) return;
+				if (switching) void stopWhenIdle();
+				else idleTimer = setTimeout(stopWhenIdle, 3000);
 			});
 		}
 		clients.set(clientId, socket);
-		socket.on("data", (chunk: Buffer) =>
-			handleClientFrame(socket, clientId, chunk),
-		);
+		// Client close frames carry the status code masked by the first two mask bytes.
+		let partial: Buffer | undefined;
+		socket.on("data", (chunk: Buffer) => {
+			if (partial) chunk = Buffer.concat([partial, chunk]);
+			if (managed && chunk[0] === 0x88 && (chunk.length < 2 || chunk[1] === 0x82)) {
+				if (chunk.length < 8) {
+					partial = chunk;
+					return;
+				}
+				switching = (chunk.readUInt16BE(6) ^ chunk.readUInt16BE(2)) === 4001;
+			}
+			partial = undefined;
+			handleClientFrame(socket, clientId, chunk);
+		});
 		socket.on("close", () => closeSocket(socket, clientId));
 		socket.on("error", () => closeSocket(socket, clientId));
 

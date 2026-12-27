@@ -922,11 +922,17 @@
 	border:1px solid var(--border); border-radius:var(--radius-sm);
 	background:var(--panel); min-width:0;
 }
-.CocFields section > strong,.CocFields__identity strong {color:var(--accent)}
+.CocFields section > strong,.MonsterFieldEditModal__newToken strong {color:var(--accent)}
 .CocFields section > button {justify-self:start}
-.CocFields__identity {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
-.CocFields__identity > div {display:grid;gap:8px;min-width:0}
-.CocFields__identity > div:last-child {grid-column:3}
+.MonsterFieldEditModal__newToken {
+	display:flex;
+	align-items:center;
+	flex-wrap:wrap;
+	gap:12px;
+	margin-bottom:12px;
+}
+.MonsterFieldEditModal__newToken .ImageDropzone {flex:1;min-width:150px}
+
 .CocFields__portrait img {width:96px;height:96px;object-fit:contain;justify-self:center}
 .CocFields__action,.CocFields__skill {display:grid;grid-template-columns:2fr 1fr 1.5fr auto auto;align-items:end;gap:8px}
 .CocFields__action > label:nth-child(4) {
@@ -942,8 +948,8 @@
 .CocFields .Input {width:100%;min-width:0}
 .CocFields textarea.Input {height:auto}
 @media(max-width:680px){
-	.CocFields__identity,.CocFields__traits {grid-template-columns:1fr}
-	.CocFields__identity > div:last-child {grid-column:auto}
+	.CocFields__traits {grid-template-columns:1fr}
+
 	.CocFields__action {grid-template-columns:1fr 1fr auto}
 	.CocFields__action > label:first-child {grid-column:span 2}
 }

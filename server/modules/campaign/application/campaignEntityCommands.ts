@@ -1,3 +1,4 @@
+import { coc } from "../../gameSystems/runtime.ts";
 import type {
 	CampaignEntityId,
 	CampaignEntityRecord,
@@ -146,7 +147,7 @@ function createPersonEntityData(
 	name: string,
 	createId: () => CampaignEntityId,
 ): CampaignEntityRecord {
-	return {
+	const person: CampaignEntityRecord = {
 		firstName: String(getTruthyPayloadProperty(payload, "firstName", name)),
 		lastName: String(getTruthyPayloadProperty(payload, "lastName", "")),
 		race: getTruthyPayloadProperty(payload, "race", ""),
@@ -159,6 +160,12 @@ function createPersonEntityData(
 		...payload,
 		id: createId(),
 	};
+	if (coc) {
+		delete person.race;
+		delete person.class;
+		delete person.level;
+	}
+	return person;
 }
 
 function createEntityData(

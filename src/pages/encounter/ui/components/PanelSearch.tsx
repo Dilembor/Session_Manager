@@ -96,7 +96,7 @@ export function PanelSearch({
 	}, [q, slug]);
 	const [limit, more] = useState(40);
 	const tools: Item[] = [
-		{ kind: "tracker", name: lang.t(coc?"Participants":"Participants / Initiative Tracker") },
+		{ kind: "tracker", name: lang.t("Initiative Tracker") },
 		{ kind: "notes", name: lang.t("Notes") },
 	];
 	const results = tools.filter((t) => t.name.toLowerCase().includes(q)).concat(rows);

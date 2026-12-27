@@ -776,7 +776,7 @@ export default function useEncounterView(): EncounterViewModel {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId
-					? { ...m, initiative: value, ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
+					? { ...m, initiative: value, ...(coc && m.participantType === "character" ? {dex:value} : {}), ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
 					: m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
@@ -828,7 +828,7 @@ export default function useEncounterView(): EncounterViewModel {
 			return Number(initB) - Number(initA);
 		});
 		applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
-		setNotification(lang.t("Participants sorted by initiative."));
+		setNotification(lang.t("Initiative Tracker sorted by turn order."));
 	}, [encounter, applyEncounterUpdate]);
 
 	const reportParticipantSyncError = useCallback((error: unknown, operation: string) => {

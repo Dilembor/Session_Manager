@@ -1,3 +1,4 @@
+import { useCatalogToken } from "../../../entities/bestiary/model/useCatalogToken.ts";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import {
@@ -329,9 +330,10 @@ export interface MonsterListItemProps {
 export function BestiaryMonsterListItem(props: MonsterListItemProps) {
 	const { favorites, monster, search, selectedMonster } = props;
 	const tokenModel = new MonsterStatBlockModel(monster);
+	const {url} = useCatalogToken(monster.source,tokenModel.effectiveName);
 	const fallbackTokenSrc = tokenModel.localTokenSrc;
 	const presentation = getBestiaryMonsterRowPresentation(
-		monster,
+		url ? {...monster,imageUrl:url} : monster,
 		selectedMonster,
 		favorites,
 		Boolean(props.onSelectMonster),

@@ -3,6 +3,15 @@ import type { ReactNode } from "react";
 import { classNames } from "../lib/index.js";
 
 const icons = {
+	compass: <><circle cx="12" cy="12" r="10" /><path d="M17 7l-3 7-7 3 3-7Z" /></>,
+	music: <><path d="M9 18V5l12-3v13M9 9l12-3" /><ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="18" cy="15" rx="3" ry="2.5" /></>,
+	headphones: <path d="M3 16v-4a9 9 0 0 1 18 0v4M3 14h5v7H5a2 2 0 0 1-2-2Zm18 0h-5v7h3a2 2 0 0 0 2-2Z" />,
+	video: <><rect x="2" y="5" width="14" height="14" rx="2" /><path d="m16 10 6-4v12l-6-4" /></>,
+	globe: <><circle cx="12" cy="12" r="10" /><ellipse cx="12" cy="12" rx="4" ry="10" /><path d="M2 12h20" /></>,
+	link: <path d="m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3" />,
+	cloud: <path d="M7 19a5 5 0 1 1 0-10 6.5 6.5 0 0 1 12.7 1.5A4.5 4.5 0 0 1 18 19Z" />,
+	eye: <><path d="M2 12Q12-3 22 12 12 27 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+	key: <><circle cx="7" cy="16" r="5" /><path d="M11 12 21 2m-4 4 4 4m-7-1 3 3" /></>,
 	heart: <path d="M12 21 3.8 12.6C-1.4 7.1 6.1-.7 12 5.5c5.9-6.2 13.4 1.6 8.2 7.1Z" />,
 	shield: <path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5Z" />,
 	boot: <path d="M3 3h9v7l4 4 3 .5a3.5 3.5 0 0 1 3 3.5v2H3v-6l1-4Z M4 7h8 M9 10h3 M11 13l2-2 M3 17h18" />,

@@ -1,55 +1,113 @@
+import { useId } from "react";
 import "./CocFlowcharts.css";
 
-type Branch = [title:string, detail:string, tone?:string];
-type Stage = [question:string, ...options:Branch[]];
+type Box = [x:number,y:number,w:number,h:number,title:string,text?:string,style?:string];
+type Label = [x:number,y:number,text:string];
+type Chart = {title:string;height:number; boxes:Box[]; arrows:string[]; labels:Label[];divider?:number};
 
-function combat(uk:boolean):Stage[] {
-	return uk ? [
-		["Визнач черговість за DEX", ["Від вищого значення до нижчого", "Готова вогнепальна зброя → постріл на DEX + 50. Якщо зброю ще треба дістати, стріляй на звичайній DEX."]],
-		["Засідка • ціль помітила напад?", ["Так · звичайна черга", "За обставинами перевір Spot Hidden, Listen або Psychology.", "safe"], ["Ні · раптовий напад", "Хранитель дає автоматичне влучання або бонусний кубик. Після нападу повернись до черги DEX.", "warn"]],
-		["Хід учасника", ["Атака зблизька", "Перейди до реакції захисника ↓"], ["Маневр", "Порівняй Build. За кожен пункт відставання ініціатора дай штрафний кубик. Різниця 3+ → маневр неможливий.", "warn"], ["Втеча", "Якщо шлях вільний, вийди з бою. Якщо переслідують, розіграй погоню."]],
-		["Реакція в ближньому бою • порівняй рівні успіху", ["Dodge · ухилення", "Для влучання нападник має перевершити захисника. За однакового успіху захисник ухиляється.", "safe"], ["Fight Back · удар у відповідь", "Вищий успіх завдає шкоди. За однакового успіху влучає нападник.", "warn"], ["Maneuver · маневр", "Порівняй результати як для Fight Back. Перемога маневром дає заявлений ефект замість шкоди."]],
-		["Хто завдає шкоди?", ["Обидва провалили", "Шкоди немає. Бойові кидки не можна повторити через Push."], ["Звичайне влучання", "Кинь шкоду зброї та додай належний бонус шкоди (DB). Для успішного Fight Back це діє навіть за Extreme."], ["Extreme нападника", "Тупа зброя → максимум шкоди та DB. Для пронизувальної зброї додатково кинь шкоду зброї.", "danger"]],
-		["Перед наступною атакою", ["Outnumbered · чисельна перевага", "Після Dodge або Fight Back наступні атаки зблизька по цій цілі до кінця раунду отримують бонусний кубик. Для істоти з кількома атаками спочатку врахуй стільки реакцій, скільки в неї атак."], ["Є шкода → Шкода й лікування", "Визнач наслідки, потім переходь до наступного учасника за DEX. Наприкінці раунду перевір тих, хто помирає."]],
-	] : [
-		["Set the order by DEX", ["Highest to lowest", "Ready firearm → fire at DEX + 50. If the weapon must be drawn, fire at normal DEX."]],
-		["Ambush • did the target anticipate the attack?", ["Yes · normal order", "Use Spot Hidden, Listen or Psychology as appropriate.", "safe"], ["No · surprise attack", "The Keeper grants an automatic hit or a bonus die. Resume DEX order after the attack.", "warn"]],
-		["Take a turn", ["Melee attack", "Continue to the defender’s reaction ↓"], ["Maneuver", "Compare Build. Apply one penalty die per point the initiator is smaller. A deficit of 3+ makes the maneuver impossible.", "warn"], ["Flee", "Leave combat if the way is clear. Resolve a chase if pursued."]],
-		["Melee response • compare success levels", ["Dodge", "The attacker must beat the defender. Equal successes favor the defender.", "safe"], ["Fight Back", "Higher success deals damage. Equal successes favor the attacker.", "warn"], ["Maneuver", "Resolve as Fight Back. A winning maneuver applies the intended effect instead of damage."]],
-		["Who deals damage?", ["Both failed", "Neither deals damage. Combat rolls cannot be pushed."], ["Normal hit", "Roll weapon damage plus applicable damage bonus (DB). This also applies to an Extreme Fight Back."], ["Extreme attack", "Blunt → maximum damage and applicable DB. Impaling → add another roll of weapon damage.", "danger"]],
-		["Before the next attack", ["Outnumbered", "After a Dodge or Fight Back, further melee attacks against the target this round gain a bonus die. A creature with multiple attacks can respond once per attack before this applies."], ["Hit → Damage & Healing", "Resolve injury, then continue in DEX order. Check dying characters at the end of the round."]],
-	];
+function combat(uk:boolean):Chart {
+	return {
+		title: uk?"Перебіг бою":"Combat Flow Chart", height:1260,
+		boxes:[
+			[34,94,422,168,uk?"Черговість атак":"Order of attack",uk?
+				"Від найвищої DEX до найнижчої.\nПостріл із готової зброї — DEX + 50.\nЯкщо зброю треба дістати — звичайна DEX.":
+				"Highest DEX acts first.\nFire a readied gun at DEX + 50.\nIf you must draw it first, use normal DEX.","key"],
+			[544,94,422,168,uk?"Раптовий напад":"Surprise attack",uk?
+				"Чи помітила ціль загрозу?\nЗа потреби перевір Spot Hidden, Listen або Psychology.":
+				"Did the target anticipate the attack?\nCheck Spot Hidden, Listen or Psychology as appropriate."],
+			[34,316,470,234,uk?"Дії за чергою DEX":"Resolve in DEX order",uk?
+				"1. Атакуй, виконай маневр або тікай.\n2. У ближньому бою захисник обирає ухилення, удар у відповідь або маневр.\n3. Обидва кидають D100 і порівнюють рівні успіху.":
+				"1. Attack, maneuver or flee.\n2. In melee, the defender chooses Dodge, Fight Back or a maneuver.\n3. Both sides roll D100 and compare levels of success.","steps"],
+			[544,316,188,168,uk?"Так":"Yes",uk?"Дотримуйся звичайної черги DEX.":"Use the normal DEX order.","safe"],
+			[754,316,212,168,uk?"Ні":"No",uk?"Автовлучання або бонусний кубик на розсуд Хранителя.":"The Keeper grants an automatic hit or a bonus die.","warn"],
+			[34,624,196,278,uk?"Ухилення":"Dodge",uk?
+				"Нападник має перевершити успіх захисника.\nЗа рівності захисник ухиляється.\nОбидва провалили — шкоди немає.":
+				"An attack must beat the defense to hit.\nA tie favors the defender.\nIf both fail, neither deals damage."],
+			[248,624,196,278,uk?"Удар у відповідь":"Fight Back",uk?
+				"Вищий успіх завдає шкоди.\nЗа рівного успіху влучає нападник.\nОбидва провалили — шкоди немає.":
+				"Higher success deals damage.\nA successful tie favors the attacker.\nIf both fail, neither deals damage."],
+			[462,624,196,278,uk?"Маневр":"Maneuver",uk?
+				"Порівняй успіхи як для удару у відповідь.\nЗамість шкоди застосуй заявлений ефект маневру.":
+				"Compare results as for Fight Back.\nA winning maneuver applies the intended effect instead of damage."],
+			[684,550,282,352,uk?"Перед маневром":"Before a maneuver",uk?
+				"Порівняй Build.\nЯкщо ініціатор менший, за кожен пункт різниці додай один штрафний кубик.\nВідставання на 3 або більше — маневр неможливий.":
+				"Compare Build.\nIf the initiator is smaller, add one penalty die per point of difference.\nIf the initiator trails by 3 or more, the maneuver is impossible.","warn"],
+			[34,946,624,68,uk?"Бойові кидки не можна повторювати через Push.":"Combat rolls cannot be pushed.","","key"],
+			[34,1042,624,186,uk?"Чисельна перевага · Outnumbered":"Outnumbered?",uk?
+				"Після ухилення або удару у відповідь наступні атаки зблизька проти цілі цього раунду отримують бонусний кубик. Якщо істота має кілька атак, спочатку вона може відповісти стільки разів, скільки має атак.":
+				"After a Dodge or Fight Back, later melee attacks against that target this round gain one bonus die. A creature with multiple attacks can defend once per attack before this applies."],
+			[684,946,282,282,uk?"Надзвичайний успіх":"Extreme success",uk?
+				"Тупа зброя — максимальна шкода + максимум DB.\nПроникна — додатково кинь шкоду зброї.\nУдар у відповідь завдає звичайної шкоди.":
+				"Blunt: maximum weapon damage + maximum DB.\nImpaling: also roll the weapon dice once.\nFight Back deals ordinary damage even on Extreme."],
+		],
+		arrows:["M456 178H544","M245 262V316","M638 262V316","M860 262V316",
+			"M504 510L688 577","M269 550V587H132V624","M269 587H346V624","M346 587H560V624","M684 587H570",
+			"M132 902V946","M346 902V946","M560 902V946"],
+		labels:[],
+	};
 }
 
-function damage(uk:boolean):Stage[] {
-	return uk ? [
-		["Порівняй шкоду від одного удару після броні з максимумом HP", ["Менше ½ максимуму", "Відніми шкоду. Наявна тяжка рана залишається. → 02"], ["Від ½ до менш ніж максимум", "Major Wound · познач тяжку рану. Ціль падає. Якщо HP залишились, перевір CON. Провал → непритомність. → 02", "warn"], ["Дорівнює максимуму або більше", "Миттєва смерть. Стабілізація неможлива.", "danger"]],
-		["Скільки HP залишилося?", ["Більше нуля", "Лікування → 05. Перевір, чи є тяжка рана.", "safe"], ["0 HP · без тяжкої рани", "Непритомність. Перейди до лікування → 05."], ["0 HP · є тяжка рана", "Непритомність і стан Dying. Потрібна перша допомога ↓", "danger"]],
-		["Dying • чи вдалася First Aid?", ["Так · тимчасова стабілізація", "Додай 1 тимчасове HP. Перевірки щораунду припиняються. Потрібна Medicine → 04.", "safe"], ["Ні · перевір CON", "Наприкінці наступного раунду після втрати свідомості й кожного наступного раунду. Успіх → повтори 03. Провал → смерть.", "danger"]],
-		["Стабілізація • чи вдалася Medicine?", ["Так · стан стабільний", "Щогодинні перевірки припиняються. Перейди до відновлення тяжкої рани → 06.", "safe"], ["Ні · перевір CON щогодини", "Успіх → ще година для допомоги. Провал → знову Dying, повернись до 03.", "warn"]],
-		["Лікування звичайних поранень • можна поєднувати", ["First Aid · протягом години", "Успіх → +1 HP. Одне застосування до цих ушкоджень."], ["Medicine · у день поранення", "Успіх → +1D3 HP. Пізніше потрібен складний успіх. Одне застосування до цих ушкоджень."]],
-		["Відновлення • чи є Major Wound?", ["Ні · щодня", "Відновлюй 1 HP на день до максимуму.", "safe"], ["Так · щотижня перевір CON", "Провал → 0 HP відновлено. Успіх → +1D3 HP. Extreme → +2D3 HP. Зніми тяжку рану за Extreme або при відновленні до ½ максимуму чи більше.", "warn"], ["Умови відновлення", "Бонусний кубик за догляд або комфортні умови. Штрафний кубик за погані умови або критичний провал лікаря."]],
-	] : [
-		["Compare one hit after armor against maximum HP", ["Below half", "Subtract damage. Keep any existing major wound. → 02"], ["At least half but below maximum", "Mark a major wound. Fall prone. If HP remain, roll CON. Failure → unconscious. → 02", "warn"], ["Maximum or more", "Instant death. No stabilization possible.", "danger"]],
-		["How many HP remain?", ["Above zero", "Treatment → 05. Check for a major wound.", "safe"], ["0 HP · no major wound", "Unconscious. Continue to treatment → 05."], ["0 HP · major wound", "Unconscious and dying. First Aid required ↓", "danger"]],
-		["Dying • did First Aid succeed?", ["Yes · temporarily stable", "Gain 1 temporary HP. Stop round-by-round checks. Medicine needed → 04.", "safe"], ["No · roll CON", "At the end of the round after falling unconscious and each round thereafter. Success → repeat 03. Failure → death.", "danger"]],
-		["Stabilized • did Medicine succeed?", ["Yes · stable", "Stop hourly checks. Continue to major wound recovery → 06.", "safe"], ["No · roll CON hourly", "Success → another hour for treatment. Failure → back to dying at 03.", "warn"]],
-		["Ordinary treatment • both can apply", ["First Aid · within an hour", "Success → +1 HP. Apply once to this set of injuries."], ["Medicine · same day", "Success → +1D3 HP. Later treatment needs a Hard success. Apply once to this set of injuries."]],
-		["Recovery • major wound present?", ["No · daily", "Regain 1 HP per day up to maximum.", "safe"], ["Yes · weekly CON", "Failure → no healing. Success → +1D3 HP. Extreme → +2D3 HP. Clear the wound on Extreme or when restored to at least half maximum HP.", "warn"], ["Recovery conditions", "Bonus die for medical care or comfortable surroundings. Penalty die for poor conditions or a doctor’s fumble."]],
-	];
+function damage(uk:boolean):Chart {
+	const yes=uk?"Так":"Yes",no=uk?"Ні":"No",pass=uk?"Успіх":"Pass",fail=uk?"Провал":"Fail";
+	return {
+		title:uk?"Шкода й лікування":"Combat Damage & Healing",height:1500,divider:475,
+		boxes:[
+			[280,86,440,100,uk?"Шкода від одного удару":"Damage from a single hit",uk?"Спочатку відніми броню.":"Subtract armor first.","key"],
+			[30,242,300,68,uk?"Менше ½ макс. HP":"Below ½ max HP"],
+			[350,242,300,68,uk?"½ HP або більше, але менше максимуму":"At least half but below max HP"],
+			[670,242,300,68,uk?"Макс. HP або більше":"Max HP or more"],
+			[30,336,300,120,uk?"Звичайна шкода":"Regular damage",uk?"Відніми шкоду. Раніше отримана тяжка рана залишається.":"Deduct damage. Keep any existing major wound."],
+			[350,336,300,120,uk?"Тяжка рана":"Major wound",uk?"Ціль падає. Якщо HP > 0, перевір CON. Провал — непритомність.":"Fall prone. If HP remain, roll CON. Failure means unconsciousness.","warn"],
+			[670,336,300,120,uk?"Миттєва смерть":"Instant death",uk?"Стабілізація неможлива.":"No stabilization possible.","danger"],
+			[352,500,296,88,uk?"HP впали до нуля":"HP fall to zero",uk?"Ціль непритомна.":"The target is unconscious.","key"],
+			[352,625,296,122,uk?"Є тяжка рана?":"Major wound?",uk?"Перевір також попередні поранення.":"Check for earlier wounds too."],
+			[26,542,242,220,uk?"Ні · відновлення":"No · recovery",uk?
+				"+1 HP щодня.\nFirst Aid за годину +1 HP.\nMedicine того ж дня +1D3 HP, пізніше потрібен складний успіх.":
+				"+1 HP each day.\nFirst Aid within an hour: +1 HP.\nMedicine today: +1D3 HP. Later, require Hard success.","safe"],
+			[732,625,242,122,uk?"Так · помирає":"Yes · dying",uk?"Запиши D замість HP.":"Mark current HP with D.","danger"],
+			[558,812,416,115,uk?"First Aid у цьому раунді?":"First Aid this round?",uk?"Чи вдалася перша допомога?":"Did someone succeed at First Aid?"],
+			[26,812,320,115,uk?"Так · стан стабілізовано":"Yes · stabilized",uk?"Припини щораундові перевірки CON.":"Stop the round-by-round CON checks.","safe"],
+			[558,1000,416,162,uk?"Ні · перевір CON":"No · roll CON",uk?
+				"Наприкінці наступного раунду й кожного раунду далі. Успіх — знову перевір First Aid. Провал — смерть.":
+				"At the end of the following round and every round after it. Pass: repeat the First Aid step. Fail: death.","danger"],
+			[26,1000,320,130,uk?"Medicine за годину?":"Medicine within an hour?",uk?"Чи вдалося лікування після стабілізації?":"Did treatment succeed after stabilization?"],
+			[148,1210,340,116,uk?"Ні · CON щогодини":"No · hourly CON",uk?"Успіх — ще година. Провал — знову помирає.":"Pass: gain another hour. Fail: return to dying.","warn"],
+			[26,1374,462,98,uk?"Так · початок лікування":"Yes · recovery begins",uk?"Заміни D на 0 HP. Перевіряй CON щотижня.":"Replace D with 0 HP. Check CON weekly.","safe"],
+			[558,1200,416,272,uk?"Загоєння тяжкої рани":"Major wound healing",uk?
+				"Перевір CON щотижня.\nПровал — без змін. Успіх — +1D3 HP.\nНадзвичайний успіх — +2D3 HP.\nЗніми рану за такого успіху або від ½ макс. HP.\nБонус за догляд чи відпочинок. Штраф за погані умови або фатальну помилку лікаря.":
+				"Roll CON at the end of each week.\nFail: no healing. Success: +1D3 HP.\nExtreme: +2D3 HP. Clear the wound on Extreme or at half max HP or more.\nBonus for care or comfortable rest. Penalty for poor conditions or a doctor’s fumble."],
+		],
+		arrows:["M500 186V214H180V242","M500 214V242","M500 214H820V242","M180 310V336","M500 310V336","M820 310V336",
+			"M500 588V625","M352 686H268","M648 686H732","M853 747V812","M558 870H346","M186 927V1000",
+			"M666 927V1000","M865 1000V927","M88 1130V1374","M229 1130V1210","M391 1210V1170H313V1130",
+			"M445 1210V906H558","M488 1422H558"],
+		labels:[[310,686,no],[690,686,yes],[445,870,yes],[666,963,no],[865,963,pass],
+			[88,1250,yes],[229,1170,no],[351,1170,pass],[445,1066,fail]],
+	};
 }
 
-export default function CocFlowcharts({uk, healing}:{uk:boolean; healing:boolean}) {
-	return <div className="CocFlow" tabIndex={0}>
-		{(healing ? damage(uk) : combat(uk)).map(([question,...options],i)=>
-			<section key={question}>
-				<h3><span>{String(i+1).padStart(2,"0")}</span>{question}</h3>
-				<div className="CocFlow__fork">
-					{options.map(([title,detail,tone])=>
-						<div className="CocFlow__branch" data-tone={tone} key={title}>
-							<strong>{title}</strong>{detail}
-						</div>)}
-				</div>
-			</section>)}
+export default function CocFlowcharts({uk,healing}:{uk:boolean;healing:boolean}) {
+	// Narrow Keeper panels pair each threshold with its outcome before moving on.
+	const sequence=healing ? [0,1,4,2,5,3,6,7,8,9,10,11,13,12,14,15,16,17] : [0,1,3,4,2,8,5,6,7,9,10,11];
+	const id="arrow"+useId().replace(/:/g,"");
+	const chart=healing?damage(uk):combat(uk);
+	return <div className="CocFlow" tabIndex={0} role="region" aria-label={chart.title}>
+		<div className="CocFlow__paper">
+			<div className="CocFlow__canvas" data-chart={healing?"damage":"combat"} style={{aspectRatio:"1000 / "+chart.height}}>
+				<h2>{chart.title}</h2>
+				<svg aria-hidden="true" viewBox={"0 0 1000 "+chart.height}>
+					<defs><marker id={id} orient="auto" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6">
+						<path d="M0 0L12 6L0 12L3 6Z" fill="currentColor"/>
+					</marker></defs>
+					{chart.divider && <path d={"M18 "+chart.divider+"H982"} stroke="currentColor" strokeWidth="3"/>}
+					{chart.arrows.map(d=><path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="2.6" markerEnd={"url(#"+id+")"}/>)}
+				</svg>
+				{chart.boxes.map(([x,y,w,h,title,body,tone],i)=>
+					<div key={i} className="CocFlow__box" data-tone={tone} data-step={i} style={{order:sequence.indexOf(i),left:x/10+"%",top:y/chart.height*100+"%",width:w/10+"%",height:h/chart.height*100+"%"}}>
+						<strong>{title}</strong>{body && <span>{body}</span>}
+					</div>)}
+				{chart.labels.map(([x,y,text])=><span key={x+"-"+y} className="CocFlow__answer" style={{left:x/10+"%",top:y/chart.height*100+"%"}}>{text}</span>)}
+			</div>
+		</div>
 	</div>;
 }

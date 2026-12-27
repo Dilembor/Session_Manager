@@ -1,3 +1,5 @@
+import { checkArchiveSystem } from "../backups/application/backupCommands.ts";
+import { workerData } from "node:worker_threads";
 import {
 	archiveImages,
 	hash,
@@ -71,8 +73,13 @@ const home = path.join(
 	"DnDSessionManager",
 	"DriveSQLite",
 );
+const coc = workerData?.system === "coc7";
+const accountHome = coc ? path.join(workerData.accountRoot || homedir(), "DnDSessionManager", "DriveSQLite") : home;
+const syncKey = coc ? "prmCoc7Sync" : "dndSync";
+const folderQuery = "mimeType='application/vnd.google-apps.folder' and appProperties has { key='" + syncKey + "' and value='v1' }";
+const archiveKey = coc ? "prmCoc7Archive" : "prmArchive";
 const port = Number(process.env.PORT || 5000);
-const origin = "http://localhost:" + port;
+const origin = "http://localhost:" + (coc ? workerData.mainPort : port);
 const hosts = ["localhost", "127.0.0.1", "[::1]"];
 const origins = new Set(
 	hosts.flatMap((host) => [port, 3000].map((p) => "http://" + host + ":" + p)),
@@ -91,9 +98,16 @@ let versions: unknown[] | null = null;
 let catalogue: { index: string; account: string; report: Report; nonce: string } | null = null;
 
 const accountProtection = createAccountProtection();
-async function load(name: string) {
+async function load(name: string): Promise<any> {
 	try {
-		const raw = await fs.readFile(path.join(home, name), "utf8");
+		const raw = await fs.readFile(path.join(name === "account.json" ? accountHome : home, name), "utf8");
+		if (coc && name === "account.json") {
+			// Share only the login. Never inherit a D&D folder, baseline or schedule.
+			const {id,email,client_id,client_secret,refresh_token} = JSON.parse(await accountProtection.decode(raw));
+			if (!id) return {};
+			const {folder, startup, exit} = await load(key({id,client_id,client_secret,refresh_token}) + ".profile.json");
+			return {id,email,client_id,client_secret,refresh_token,folder,startup,exit,library:library()};
+		}
 		return JSON.parse(name === "account.json" ? await accountProtection.decode(raw) : raw);
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
@@ -109,7 +123,13 @@ async function atomicWrite(file: string, bytes: string | Buffer) {
 		await fs.rm(temp, { force: true });
 	}
 }
-async function save(name: string, value: unknown) {
+async function save(name: string, value: unknown): Promise<void> {
+	if (coc && name === "account.json") {
+		const profile = value as Credentials & {folder?:string};
+		if (!profile.id) throw Error("Account changes require the main runtime.");
+		const {folder, startup, exit} = profile;
+		return save(key(profile) + ".profile.json", {folder,startup,exit});
+	}
 	await fs.mkdir(home, { recursive: true, mode: 0o700 });
 	const file = path.join(home, name);
 	const json = JSON.stringify(value);
@@ -222,6 +242,25 @@ function route(
 		}
 	});
 }
+// Keep the registered OAuth callback and pending state on the main runtime.
+if (coc) router.post(["/login", "/disconnect"], async (req,res,next) => {
+	try {
+		if (running || scanning) throw Error("Sync in progress.");
+		const host = process.env.PRM_HOST === "::1" ? "[::1]" : "127.0.0.1";
+		const base = "http://" + host + ":" + workerData.mainPort;
+		const result = await fetch(base + "/api/drive" + req.path, {
+			method:"POST", redirect:"error",
+			headers:{"Content-Type":"application/json", "X-DnD":"1", Origin:base},
+			body:JSON.stringify({...req.body, cocOrigin:req.headers.origin}),
+		});
+		if (result.ok && req.path === "/disconnect") {
+			token = catalogue = review = versions = null;
+			dirty = failed = false;
+			message = conflict = exitError = "";
+		}
+		res.status(result.status).type(result.ok ? "json" : "text").send(await result.text());
+	} catch (err) { next(err); }
+});
 route("post", "login", async (req, res) => {
 	const { client_id, client_secret } = req.body;
 	if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(client_id) || !client_secret)
@@ -229,7 +268,9 @@ route("post", "login", async (req, res) => {
 	const state = crypto.randomBytes(32).toString("hex");
 	const code_verifier = crypto.randomBytes(48).toString("base64url");
 	pending = {
-		returnOrigin: req.headers.origin,
+		returnOrigin: hosts.some(host => req.body.cocOrigin === "http://" + host + ":" +
+			(Number(process.env.PRM_COC_PORT) || (port > 65000 ? port - 100 : port + 100)))
+			? req.body.cocOrigin : req.headers.origin,
 		state,
 		code_verifier,
 		client_id,
@@ -485,9 +526,7 @@ async function listVersions(body: VersionRequest) {
 			throw Error(files.length ? "Duplicate Drive libraries." : "No shared library found.");
 		return files[0].id;
 	}
-	const folder = await find(
-		"mimeType='application/vnd.google-apps.folder' and appProperties has { key='dndSync' and value='v1' }",
-	);
+	const folder = await find(folderQuery);
 	const index = await find("'" + folder + "' in parents and name='sync-sqlite.json'");
 	const response = await drive(api + "/" + index + "?alt=media");
 	const head = (await response.json()) as delta.Head;
@@ -566,6 +605,7 @@ async function listVersions(body: VersionRequest) {
 		const checked = await delta.resolve(next, {}, async (id) =>
 			Buffer.from(await (await drive(api + "/" + id + "?alt=media")).arrayBuffer()),
 		);
+		checkArchiveSystem(JSON.parse(checked.json));
 		if (hash(checked.json) !== row.digest || !inventory(checked.json).size)
 			throw Error("Choose a valid non-empty replacement.");
 	}
@@ -659,6 +699,29 @@ async function backupClient(owner: string) {
 	if (!account.id || account.id !== owner) throw Error("Reconnect the backup account");
 	return authorizedClient(account);
 }
+async function archiveFolder(drive: DriveClient): Promise<string> {
+	const query = new URLSearchParams({
+		q:"trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='prmCoc7Backups' and value='v1' }",
+		fields:"files(id)", pageSize:"2",
+	});
+	const {files} = await (await drive(api+"?"+query)).json() as {files:{id:string}[]};
+	if (files.length > 1) throw Error("Duplicate CoC backup folders.");
+	if (files.length) return files[0].id;
+	const folder = await (await drive(api, {
+		method:"POST", headers:{"Content-Type":"application/json"},
+		body:JSON.stringify({name:"PRM - Call of Cthulhu 7e Backups", mimeType:"application/vnd.google-apps.folder", appProperties:{prmCoc7Backups:"v1"}}),
+	})).json() as {id:string};
+	if (!folder.id) throw Error("Could not create CoC backup folder.");
+	return folder.id;
+}
+
+async function checkArchive(drive:DriveClient,id:string) {
+	if (!/^[\w-]+$/.test(id)) throw Error("Invalid archive ID.");
+	const file = await (await drive(api+"/"+id+"?fields=trashed,appProperties")).json() as {
+		trashed?:boolean; appProperties?:Record<string,string>;
+	};
+	if (file.trashed || file.appProperties?.[archiveKey] !== "v1") throw Error("Backup does not belong to this game system.");
+}
 const cloudBackups = {
 	async account() {
 		return (await load("account.json")).id;
@@ -667,7 +730,7 @@ const cloudBackups = {
 		const drive = await backupClient(owner);
 		const result = await uploadFile(
 			drive,
-			{ name, appProperties: { prmArchive: "v1", source } },
+			{ name, appProperties: { [archiveKey]: "v1", source }, ...(coc ? {parents:[await archiveFolder(drive)]} : {}) },
 			bytes,
 		);
 		if (!result) throw Error("Backup upload failed");
@@ -679,7 +742,7 @@ const cloudBackups = {
 		let pageToken;
 		do {
 			const query = new URLSearchParams({
-				q: "trashed=false and appProperties has { key='prmArchive' and value='v1' }",
+				q: "trashed=false and appProperties has { key='" + archiveKey + "' and value='v1' }",
 				fields: "nextPageToken,files(id,name,size,appProperties)",
 				pageSize: "100",
 			});
@@ -706,12 +769,14 @@ const cloudBackups = {
 	},
 	async read(id: string) {
 		const drive = await backupClient(await this.account());
+		await checkArchive(drive,id);
 		return Buffer.from(
 			await (await drive(api + "/" + encodeURIComponent(id) + "?alt=media")).arrayBuffer(),
 		);
 	},
 	async remove(id: string) {
 		const drive = await backupClient(await this.account());
+		await checkArchive(drive,id);
 		await drive(api + "/" + encodeURIComponent(id), {
 			method: "PATCH",
 			headers: { "Content-Type": "application/json" },
@@ -761,8 +826,6 @@ async function sync(mode: Mode, options: SyncOptions = {}) {
 			throw Error("Multiple matching Drive files. Check duplicates in Drive.");
 		return files[0]?.id;
 	}
-	const folderQuery =
-		"mimeType='application/vnd.google-apps.folder' and appProperties has { key='dndSync' and value='v1' }";
 	// Resolve the cached folder, its children and local data concurrently.
 	const cached = /^[\w-]+$/.test(account.folder || "") ? account.folder : null;
 	const children = (id: string) =>
@@ -791,9 +854,9 @@ async function sync(mode: Mode, options: SyncOptions = {}) {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
-						name: "DnD Session Manager",
+						name: coc ? "PRM - Call of Cthulhu 7e" : "DnD Session Manager",
 						mimeType: "application/vnd.google-apps.folder",
-						appProperties: { dndSync: "v1" },
+						appProperties: { [syncKey]: "v1" },
 					}),
 				})
 			).json()) as { id: string }
@@ -871,6 +934,7 @@ async function sync(mode: Mode, options: SyncOptions = {}) {
 		throw Error(reason);
 	}
 	if (index && hash(remote.json) !== remote.digest) throw Error("Invalid Drive snapshot.");
+	if (index) checkArchiveSystem(JSON.parse(remote.json));
 	const localChanged = local.digest !== (previous.localDigest || previous.digest);
 	const driveChanged = replaced || remote.digest !== previous.digest;
 	let target = local.json,
@@ -897,6 +961,7 @@ async function sync(mode: Mode, options: SyncOptions = {}) {
 			Buffer.from(await (await drive(api + "/" + id + "?alt=media")).arrayBuffer()),
 		);
 		if (!source.json || hash(source.json) !== selected.digest) throw Error("Invalid version.");
+		checkArchiveSystem(JSON.parse(source.json));
 		target = source.json;
 	} else if (direction === "drive") target = remote.json;
 	else if (direction === "local") {

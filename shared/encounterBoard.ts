@@ -49,6 +49,8 @@ export const MAX_BOARD_COLS = 12;
 export const MAX_BOARD_ROWS = 6;
 
 export type Tile = {
+	// Center in fitted media coordinates, independent of viewport pixels.
+	zoom?: {scale:number; cx:number; cy:number};
 	id: string;
 	kind: string;
 	name: string;
@@ -117,7 +119,7 @@ export const initial: Board = {
 		{ id: "dm", name: "DM Phase" },
 		{ id: "p2", name: "Players II" },
 	],
-	tiles: [{ id: "tracker", kind: "tracker", name: "Participants", x: 0, y: 0, w: 1, h: 2 }],
+	tiles: [{ id: "tracker", kind: "tracker", name: "Initiative Tracker", x: 0, y: 0, w: 1, h: 2 }],
 	hidden: [],
 	ac: {},
 	resources: {},
@@ -678,7 +680,7 @@ export function mutateTile(board: Board, input: TileMutationInput): Board {
 			throw new BoardValidationError(`Tile kind must be one of: ${TILE_KINDS.join(", ")}.`);
 		}
 		const name =
-			String(input.name ?? (kind === "tracker" ? "Participants" : kind)).trim() || kind;
+			String(input.name ?? (kind === "tracker" ? "Initiative Tracker" : kind)).trim() || kind;
 		const w = input.w ?? 1;
 		let h = input.h ?? (kind === "tracker" ? board.rows : 1);
 		let x = input.x;

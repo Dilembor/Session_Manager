@@ -1,5 +1,7 @@
+import quickRules from "../../../shared/cocQuickRules.json" with { type: "json" };
 import { installBeasts } from "./installBeasts.ts";
 import { createHash, randomUUID } from "node:crypto";
+import structured from "./structuredRuleHashes.json" with { type: "json" };
 import legacy from "./legacyCatalogHashes.json" with { type: "json" };
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -9,7 +11,7 @@ import { coc } from "./runtime.ts";
 
 const directory = path.join(storage.DATA_DIR, "database");
 
-type Entry = {name:string; tab?:string};
+type Entry = {name:string; tab?:string; supplement?:string};
 const key = (row:Entry) => (row.tab ?? "skills") + "/" + row.name;
 
 // Upgrade only untouched entries from the original short catalog.
@@ -23,10 +25,20 @@ async function expandLegacyEntries(file:string) {
 	for (const [index,row] of rows.entries()) {
 		const id = key(row);
 		const replacement = replacements.get(id);
-		if (replacement && Object.hasOwn(legacy,id) &&
-			createHash("sha256").update(JSON.stringify(row)).digest("hex") === legacy[id as keyof typeof legacy]) {
+		const digest = createHash("sha256").update(JSON.stringify(row)).digest("hex");
+		if (replacement && (digest === legacy[id as keyof typeof legacy] ||
+			digest === structured[id as keyof typeof structured])) {
 			rows[index] = replacement;
 			changed = true;
+		}
+	}
+	if (file === "reference.json") {
+		const installed = new Set(rows.map(key));
+		for (const entry of replacements.values()) {
+			if (entry.supplement === "hazards" && !installed.has(key(entry))) {
+				rows.push(entry);
+				changed = true;
+			}
 		}
 	}
 	if (!changed) return;
@@ -51,9 +63,12 @@ export function mountCocCatalog(app: Express) {
 	if (!coc) return;
 	app.get("/api/coc7/reference", async (_req, res, next) => {
 		try {
-			const rules = await storage.readJson(path.join(directory, "reference.json"));
+			const installed = await storage.readJson(path.join(directory, "reference.json")) as Entry[];
+			// Old installs can still contain the retired quick summaries.
+			const rules = [...quickRules, ...installed.filter(row=>row.tab!=="quick")];
 			const skills = await storage.readJson(path.join(directory, "skills.json"));
-			res.set("Cache-Control", "no-store").json({rules, skills});
+			const spells = await storage.readJson(path.join(directory, "spells-coc7.json"));
+			res.set("Cache-Control", "no-store").json({rules, skills, spells});
 		} catch (error) { next(error); }
 	});
 	app.get("/api/coc7/deep-one.png", (_req, res) => res.sendFile(path.join(directory, "deep-one.png")));
