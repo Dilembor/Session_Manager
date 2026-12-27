@@ -6,6 +6,9 @@ export const manifest = {
 	contractVersion: 1,
 	version: "1.0.0",
 	dataVersion: 1,
+	assistant: true,
+	databaseUpdates: true,
+	defaultTables: true,
 	icon: "dice",
 	accentColor: "#ffd492",
 	terminology: {

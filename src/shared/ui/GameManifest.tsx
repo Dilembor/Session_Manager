@@ -3,7 +3,7 @@ import type { DiceRules } from "../../../shared/game-systems/contracts/DiceRules
 import { createContext, useContext } from "react";
 import type { GameSystemManifest } from "../../../shared/game-systems/contracts/GameSystem.ts";
 
-const Context = createContext<GameSystemManifest | null>(null);
+const Context = createContext<(GameSystemManifest & { hasReference: boolean; hasCatalog: boolean }) | null>(null);
 export const GameManifestProvider = Context.Provider;
 export function useGameManifest() {
 	const manifest = useContext(Context);

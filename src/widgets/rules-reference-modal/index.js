@@ -13,3 +13,7 @@ export { referenceTable } from "./model/referenceTable.ts";
 export { conditions, conditionEntry, readCondition } from "./model/cocConditions.ts";
 export { ConditionPicker } from "./ui/CocConditions.tsx";
 export { default as CocFlowcharts } from "./ui/CocFlowcharts.tsx";
+
+export { ReferenceContentProvider } from "./ui/ReferenceContent.ts";
+export { default as KeeperReference } from "./ui/CocReference.tsx";
+export { default as DungeonReference } from "./ui/RulesReferenceModalContent.tsx";

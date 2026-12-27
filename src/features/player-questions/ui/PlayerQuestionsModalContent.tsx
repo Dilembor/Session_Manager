@@ -1,6 +1,5 @@
-import { madnessTables } from "../madnessTables.ts";
 import { useContentSlots } from "../../../shared/ui/index.js";
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useGameManifest } from "../../../shared/ui/index.js";
 import {
 	useCallback,
 	useEffect,
@@ -144,16 +143,17 @@ export default function PlayerQuestionsModalContent({
 }: PlayerQuestionsModalContentProps) {
 	const { RollTable: CocRollTable } = useContentSlots();
 	const { rolledResult, useSearchDebounce } = runtime;
+	const { defaultTables: seedDefaults, presets: registeredTables } = useGameManifest();
 	const currentLanguage = lang.getLanguage();
 	const idPrefix = useId();
 	const defaultTables = useMemo(
 		() =>
-			coc ? [] : buildDefaultRandomTables(
+			!seedDefaults ? [] : buildDefaultRandomTables(
 				questionsCatalog,
 				randomEncountersCatalog,
 				currentLanguage,
 			),
-		[currentLanguage],
+		[currentLanguage, seedDefaults],
 	);
 	const [tables, setTables] = useState<RandomTableRecord[]>(defaultTables);
 	const [activeTabId, setActiveTabId] = useState<string>(
@@ -188,7 +188,7 @@ export default function PlayerQuestionsModalContent({
 	reportErrorRef.current = runtime.reportError;
 	const didInitialLoadRef = useRef(false);
 
-	const presets = coc ? madnessTables : [];
+	const presets = useMemo(() => registeredTables ?? [], [registeredTables]);
 	const preset = presets.find(t => t.id === activeTabId) ?? (tables.length ? undefined : presets[0]);
 	const activeTable = useMemo(() => {
 		return tables.find((table) => table.id === activeTabId) ?? tables[0] ?? null;
@@ -219,7 +219,7 @@ export default function PlayerQuestionsModalContent({
 			}
 			setTables(loaded);
 			setActiveTabId((prev) => {
-				if (coc && madnessTables.some(t => t.id === prev)) return prev;
+				if (presets.some(t => t.id === prev)) return prev;
 				if (loaded.length === 0) return "";
 				if (addedTableId) return addedTableId;
 				return loaded.some((table) => table.id === prev) ? prev : loaded[0].id;
@@ -233,7 +233,7 @@ export default function PlayerQuestionsModalContent({
 				});
 			}
 		}
-	}, [currentLanguage]);
+	}, [currentLanguage, presets]);
 
 	const syncVersion = runtime.syncEvent?.version;
 	const syncResource = runtime.syncEvent?.resource;

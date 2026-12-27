@@ -1,3 +1,4 @@
+import { madnessTables } from "./madnessTables.ts";
 import type { GameSystemManifest } from "../../contracts/GameSystem.ts";
 
 export const manifest = {
@@ -6,6 +7,7 @@ export const manifest = {
 	contractVersion: 1,
 	version: "1.0.0",
 	dataVersion: 1,
+	presets: madnessTables,
 	catalogCache: "no-store",
 	icon: "book",
 	accentColor: "#adf5dc",

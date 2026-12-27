@@ -58,7 +58,7 @@ export default function SidebarLinks({
 }: SidebarLinksProps) {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
-	const { terminology } = useGameManifest();
+	const { terminology, hasReference, hasCatalog } = useGameManifest();
 	const isDmScreenLinkActive =
 		isDmScreenActive ||
 		pathname === "/dm-screen" ||
@@ -69,12 +69,13 @@ export default function SidebarLinks({
 			<h2 className="Sidebar__sectionTitle">
 				<span>{lang.t("Library")}</span>
 			</h2>
-			<SidebarLink
+			{hasReference && hasCatalog && <SidebarLink
 				icon="skull"
 				label={lang.t("Bestiary")}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.bestiary}
 				onClick={onOpenBestiary}
-			/>
+			/>}
+			{hasReference && <>
 			<SidebarLink
 				icon="magic"
 				label={lang.t("Spells")}
@@ -87,6 +88,7 @@ export default function SidebarLinks({
 				shortcut={SIDEBAR_SHORTCUT_LABELS.rulesReference}
 				onClick={onOpenRulesReference}
 			/>
+			</>}
 			<SidebarLink
 				icon="image"
 				label={lang.t("Gallery")}

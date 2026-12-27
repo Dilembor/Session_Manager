@@ -1,9 +1,7 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
-import CocReference from "./CocReference.tsx";
+import { useReferenceContent, type ReferenceContent } from "./ReferenceContent.ts";
 import { useEffect, useRef } from "react";
 
 import { lang } from "../../../shared/lib/index.js";
-import DefaultRulesReferenceModalContent from "./RulesReferenceModalContent.tsx";
 import type { RulesReferenceModalHostProps } from "./rulesReferenceModalComposition.ts";
 import {
 	useRulesReferenceModalRuntime,
@@ -13,6 +11,7 @@ import {
 import { getReferenceModalHostPlan, type ReferenceTabId } from "../model.js";
 
 interface OpenRulesReferenceModalOptions extends RulesReferenceModalHostProps {
+	RulesReferenceModalContent: ReferenceContent;
 	initialTab?: ReferenceTabId;
 	initialName?: string;
 	forceTab?: boolean;
@@ -20,6 +19,7 @@ interface OpenRulesReferenceModalOptions extends RulesReferenceModalHostProps {
 }
 
 function openRulesReferenceModalContent({
+	RulesReferenceModalContent,
 	initialTab = "conditions",
 	initialName = "",
 	forceTab = false,
@@ -28,7 +28,6 @@ function openRulesReferenceModalContent({
 	SpellsBrowser,
 	openModal,
 }: OpenRulesReferenceModalOptions) {
-	const RulesReferenceModalContent = coc ? CocReference : DefaultRulesReferenceModalContent;
 	openModal({
 		title: lang.t("Rules Reference"),
 		type: "custom",
@@ -53,6 +52,7 @@ export default function RulesReferenceModalHost({
 }: RulesReferenceModalHostProps) {
 	const { navigationRequest, isOpen, openModal } =
 		useRulesReferenceModalRuntime();
+	const content = useReferenceContent();
 	const handledRequestIdRef = useRef<number | null>(null);
 
 	useEffect(() => {
@@ -64,8 +64,10 @@ export default function RulesReferenceModalHost({
 		if (!plan) return;
 		handledRequestIdRef.current = plan.requestId;
 		if (!plan.shouldOpen) return;
+		if (!content) return;
 
 		openRulesReferenceModalContent({
+			RulesReferenceModalContent: content,
 			initialTab: plan.initialTab as ReferenceTabId,
 			initialName: plan.initialName,
 			forceTab: plan.forceTab,
@@ -74,7 +76,7 @@ export default function RulesReferenceModalHost({
 			SpellsBrowser,
 			openModal,
 		});
-	}, [BestiaryBrowser, MonsterStatBlock, SpellsBrowser, isOpen, navigationRequest, openModal]);
+	}, [content, BestiaryBrowser, MonsterStatBlock, SpellsBrowser, isOpen, navigationRequest, openModal]);
 
 	return null;
 }

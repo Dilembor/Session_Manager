@@ -1,4 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { activeManifest } from "../../../shared/lib/gameSystem.ts";
 import BackupLibrary from "./BackupLibrary.tsx";
 import { formatBytes, lang } from "../../../shared/lib/index.js";
 import "../../../assets/components/DriveSync.css";
@@ -438,7 +438,7 @@ export default function DriveSync({
 	}
 	return (
 		<section className="DriveSync">
-			<small>{coc ? "Call of Cthulhu 7e" : "D&D 5.5"} · {lang.getLanguage()==="uk"
+			<small>{activeManifest.name} · {lang.getLanguage()==="uk"
 				? "Спільний акаунт Google. Синхронізація, версії та резервні копії лише для цієї системи."
 				: "Shared Google account. Sync, versions and backups apply only to this system."}</small>
 			{section === "drive" && <h2>Google Drive</h2>}

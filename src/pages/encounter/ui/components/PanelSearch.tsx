@@ -1,5 +1,4 @@
-import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { cocPanels } from "./CocPanels.tsx";
+import { usePanelCatalog } from "./PanelCatalog.ts";
 import { lang } from "../../../../shared/lib/index.js";
 import { useEffect, useState } from "react";
 import { bestiaryApi } from "../../../../entities/bestiary/index.js";
@@ -17,6 +16,7 @@ export function PanelSearch({
 	slug: string;
 	add: (kind: string, name: string, data?: Record<string, unknown>) => void;
 }) {
+	const panels = usePanelCatalog();
 	const [query, set] = useState("");
 	const [rows, show] = useState<Item[]>([]);
 	const [busy, wait] = useState(false);
@@ -43,7 +43,7 @@ export function PanelSearch({
 			const tasks = await Promise.allSettled([
 				group("bestiary", bestiaryApi.searchBestiary(q, undefined, { signal })),
 				group("bestiary", bestiaryApi.getCustomBestiaryData({ signal })),
-				...(coc ? [] : [group("spells", spellApi.searchSpells({ name: q }, { signal }))]),
+				...(panels ? [] : [group("spells", spellApi.searchSpells({ name: q }, { signal }))]),
 				group(
 					"npc",
 					!slug ? Promise.resolve([]) : campaignApi.getEntities(slug, "npc", { signal }),
@@ -62,7 +62,7 @@ export function PanelSearch({
 					"image",
 					imageApi.searchImageGallery({ search: q }).then((res) => res?.images || []),
 				),
-				...(coc ? [cocPanels(signal).then(items=>{
+				...(panels ? [panels.search(signal).then(items=>{
 					for(const item of items) {
 						if ([item.name,item.data.name].join(" ").toLowerCase().includes(q)) matches.push(item);
 					}
@@ -93,7 +93,7 @@ export function PanelSearch({
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [q, slug]);
+	}, [q, slug, panels]);
 	const [limit, more] = useState(40);
 	const tools: Item[] = [
 		{ kind: "tracker", name: lang.t("Initiative Tracker") },
@@ -106,7 +106,7 @@ export function PanelSearch({
 				autoFocus
 				type="search"
 				className="EncounterBoard__search"
-				placeholder={coc?lang.t("Search"):lang.t("Search monsters, spells, rules, NPCs, images...")}
+				placeholder={panels?lang.t("Search"):lang.t("Search monsters, spells, rules, NPCs, images...")}
 				value={query}
 				onChange={(e) => {
 					const v = e.target.value;

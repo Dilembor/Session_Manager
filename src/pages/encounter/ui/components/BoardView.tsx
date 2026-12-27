@@ -2,8 +2,8 @@ import { useCreatureCatalog } from "../../../../entities/bestiary/index.js";
 import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
-import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { BoardTerms, CocCategories, CocPicker, CocTile } from "./CocPanels.tsx";
+import { Fragment } from "react";
+import { usePanelCatalog } from "./PanelCatalog.ts";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
@@ -138,6 +138,8 @@ export default function BoardView({
 	} | null>(null);
 	const [editingTileId, editTile] = useState<string>();
 	const editingTile = editingTileId ? b.tiles.find(t=>t.id===editingTileId) : undefined;
+	const panels = usePanelCatalog();
+	const BoardTerms = panels?.Terms ?? Fragment;
 	const [rulePage, setRulePage] = useState("");
 	const [tab, setTab] = useState<ReferenceTabId>();
 
@@ -456,7 +458,7 @@ export default function BoardView({
 			zoom:t.zoom,
 			onZoom:(zoom:Tile["zoom"]) => change({...t,zoom}, 300),
 		};
-		if (coc && t.data?.cocTab) return <CocTile {...zoomProps} name={t.name} data={t.data}/>;
+		if (panels && t.data && panels.matches(t.data)) return <panels.Tile {...zoomProps} name={t.name} data={t.data}/>;
 		if (t.kind === "live")
 			return detail("grid", gridMonsters.filter((m) => species(m) === t.name).slice(0, 1), 1);
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
@@ -743,7 +745,7 @@ export default function BoardView({
 					onConfirm={() => {}}
 					onCancel={close}
 				>
-					{coc && rulePage ? <CocPicker key={rulePage} tab={rulePage} back={()=>setRulePage("")} add={add}/> : notePicker ? (
+					{panels && rulePage ? <panels.Picker key={rulePage} tab={rulePage} back={()=>setRulePage("")} add={add}/> : notePicker ? (
 						<div className="EncounterBoard__form EncounterBoard__notePicker">
 							<button onClick={()=>setNotePicker(null)}>← {lang.t("Back")}</button>
 							<button
@@ -868,7 +870,7 @@ export default function BoardView({
 								<button onClick={openNotePicker}>{lang.t("Notes")}</button>
 							</div>
 							<div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>
-							{coc ? <CocCategories select={setRulePage} openBestiary={() => setTab(tabs.Bestiary)}/> :
+							{panels ? <panels.Categories select={setRulePage} openBestiary={() => setTab(tabs.Bestiary)}/> :
 								<div className="KeeperPickerGrid">
 									{Object.entries(tabs).map(([name, value]) => (
 										<button key={name} onClick={() => setTab(value)}>{lang.t(name)}</button>

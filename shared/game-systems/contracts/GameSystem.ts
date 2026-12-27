@@ -4,6 +4,10 @@ export interface GameSystemManifest {
 	readonly contractVersion: number;
 	readonly version: string;
 	readonly dataVersion: number;
+	readonly databaseUpdates?: boolean;
+	readonly assistant?: boolean;
+	readonly defaultTables?: boolean;
+	readonly presets?: readonly {id: string; name: string; column: string; rows: string[]; ends?: number[]}[];
 	readonly catalogCache?: "no-store";
 	readonly icon: string;
 	readonly accentColor: string;

@@ -1,4 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useGameManifest } from "../../../shared/ui/index.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { campaignApi } from "../../../entities/campaign/index.js";
 import { bestiaryApi } from "../../../entities/bestiary/index.js";
@@ -126,6 +126,7 @@ export function useSettingsModalController(
 	onCancel: () => void,
 	runtime: SettingsModalRuntime,
 ): SettingsModalViewProps {
+	const { databaseUpdates } = useGameManifest();
 	const previewSystem = runtime.previewSystem;
 	const currentLanguage = runtime.currentLanguage;
 	const availableLanguages = runtime.availableLanguages;
@@ -394,7 +395,7 @@ export function useSettingsModalController(
 	}, [handleDatabaseUpdateState, stopDatabaseUpdateStream]);
 
 	useEffect(() => {
-		if (previewSystem || coc) return;
+		if (previewSystem || !databaseUpdates) return;
 		let active = true;
 		void (async () => {
 			try {
@@ -418,6 +419,7 @@ export function useSettingsModalController(
 			stopDatabaseUpdateStream();
 		};
 	}, [
+		databaseUpdates,
 		previewSystem,
 		connectDatabaseUpdateStream,
 		handleDatabaseUpdateState,

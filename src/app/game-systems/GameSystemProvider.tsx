@@ -1,3 +1,5 @@
+import { PanelCatalogProvider, type PanelCatalog } from "../../pages/encounter/index.js";
+import { ReferenceContentProvider, type ReferenceContent } from "../../widgets/rules-reference-modal/index.js";
 import { CreatureCatalogProvider, emptyCatalog, type CreatureCatalog } from "../../entities/bestiary/index.js";
 import { basicSheet, CharacterSheetProvider, type CharacterSheet } from "../../widgets/campaign-entity-card/index.js";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
@@ -10,11 +12,12 @@ import { EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from 
 
 interface GameUI {
 	dice?: DiceRules;
+	panels?: PanelCatalog;
+	reference?: ReferenceContent;
 	catalog?: CreatureCatalog;
 	encounter?: EncounterRules;
 	characters?: CharacterSheet;
 	theme?: { workspaceClass: string; accentAttribute: string };
-	assistant?: { available: boolean };
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
 }
 
@@ -26,7 +29,7 @@ const loaders: Record<SystemId, () => Promise<{ui: GameUI}>> = {
 export async function loadGameSystem(id: string) {
 	const { manifest } = systems.require(id);
 	const { ui } = await loaders[manifest.id]();
-	return { manifest, ui };
+	return { manifest, ui, assistant: "assistant" in manifest && manifest.assistant };
 }
 
 type ActiveSystem = Awaited<ReturnType<typeof loadGameSystem>>;
@@ -52,11 +55,15 @@ export function GameSystemProvider({system, children}: {system: ActiveSystem; ch
 	}, [accent, theme]);
 	return (
 		<Context.Provider value={system}>
-			<GameManifestProvider value={system.manifest}>
+			<GameManifestProvider value={{ ...system.manifest, hasReference: !!system.ui.reference, hasCatalog: !!system.ui.catalog }}>
 				<DiceRulesProvider value={system.ui.dice ?? standardDice}>
 					<CharacterSheetProvider value={system.ui.characters ?? basicSheet}>
 						<EncounterRulesProvider value={system.ui.encounter ?? basicEncounter}>
-							<CreatureCatalogProvider value={system.ui.catalog ?? emptyCatalog}>{children}</CreatureCatalogProvider>
+							<CreatureCatalogProvider value={system.ui.catalog ?? emptyCatalog}>
+								<PanelCatalogProvider value={system.ui.panels ?? null}>
+									<ReferenceContentProvider value={system.ui.reference ?? null}>{children}</ReferenceContentProvider>
+								</PanelCatalogProvider>
+							</CreatureCatalogProvider>
 						</EncounterRulesProvider>
 					</CharacterSheetProvider>
 				</DiceRulesProvider>

@@ -1,4 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useGameManifest } from "../../../shared/ui/index.js";
 import { setGameSystemAccent, useGameSystemAccent } from "../model/gameSystemAccent.ts";
 import { type ReactElement, useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -1360,8 +1360,9 @@ export default function SettingsModalView({
 	onNotificationClose,
 	EditableField,
 }: SettingsModalViewProps & SettingsModalCompositionSlots) {
+	const { databaseUpdates, assistant } = useGameManifest();
 	const [activeSection, setActiveSection] = useState<SettingsSection>(
-		initialDrive && driveControls ? "drive" : initialAi ? "ai" : "general",
+		initialDrive && driveControls ? "drive" : initialAi && assistant ? "ai" : "general",
 	);
 	const helpId = useId();
 	const [helpOpen, setHelpOpen] = useState(false);
@@ -1374,7 +1375,7 @@ export default function SettingsModalView({
 		{ id: "general", label: "General" },
 		{ id: "sound", label: "Sound" },
 		{ id: "campaign", label: "Campaign" },
-		{ id: "ai", label: "AI assistant" },
+		...(assistant ? [{ id: "ai" as const, label: "AI assistant" }] : []),
 		{ id: "storage", label: "Storage & history" },
 		...(previewSystem || archiveControls ? [{ id: "backups" as const, label: "Backups" }] : []),
 		...(driveControls ? [{ id: "drive" as const, label: "Google Drive" }] : []),
@@ -1419,7 +1420,7 @@ export default function SettingsModalView({
 				<div className="SettingsModal__content">
 			<div hidden={activeSection !== "general"}>
 				<SettingsGeneralGroup {...general} />
-				{!coc && !previewSystem && <SettingsDatabaseUpdateGroup {...databaseUpdate} />}
+				{databaseUpdates && !previewSystem && <SettingsDatabaseUpdateGroup {...databaseUpdate} />}
 			</div>
 			<div hidden={activeSection !== "sound"}>
 				<SettingsSoundGroup {...sound} />

@@ -17013,7 +17013,7 @@ await run(
 		);
 		assert.match(
 			hostSource,
-			/\[BestiaryBrowser, MonsterStatBlock, SpellsBrowser, isOpen, navigationRequest, openModal\]/,
+			/\[content, BestiaryBrowser, MonsterStatBlock, SpellsBrowser, isOpen, navigationRequest, openModal\]/,
 		);
 		assertSourceTokensInOrder(
 			`${appRuntimeSource}\n${appSource}`,

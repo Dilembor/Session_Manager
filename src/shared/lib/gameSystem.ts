@@ -1,7 +1,7 @@
 import { systems } from "../../../shared/game-systems/registry.ts";
 const key = "prm.lastGameSystem";
 export let activeManifest: ReturnType<typeof systems.require>["manifest"] = systems.list()[0].manifest;
-export let coc = false;
+let coc = false;
 let mainPort = "";
 
 export function systemHref(id: string) {

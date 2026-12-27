@@ -3,7 +3,6 @@ import { Icon } from "../../../../shared/ui/index.js";
 import cards from "../../../../../shared/cocQuickRules.json";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
 import { useRulesReferenceRuntime } from "../../../../features/rules-reference/index.js";
-import { coc } from "../../../../shared/lib/gameSystem.ts";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
@@ -37,9 +36,6 @@ function KeeperTerms({children}:{children:ReactNode}) {
 	return <TermContext.Provider value={{split,open:navigate}}>{children}</TermContext.Provider>;
 }
 
-export function BoardTerms({children}:{children:ReactNode}) {
-	return coc ? <KeeperTerms>{children}</KeeperTerms> : <>{children}</>;
-}
 
 export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 	const rows:Row[]=withQuickRules(await loadRows(signal).catch(error=>{
@@ -160,3 +156,12 @@ export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:R
 		{Array.isArray(data.entries) && data.entries.map((entry,i)=><RuleText key={i} current={{tab:String(data.cocTab),name:String(data.name)}} text={String(entry)}/>)}
 	</div>;
 }
+
+export const keeperPanels = {
+	Terms: KeeperTerms,
+	Picker: CocPicker,
+	Categories: CocCategories,
+	Tile: CocTile,
+	matches: (data: Record<string, unknown>) => Boolean(data.cocTab),
+	search: cocPanels,
+};

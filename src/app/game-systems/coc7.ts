@@ -1,3 +1,5 @@
+import { keeperPanels } from "../../pages/encounter/index.js";
+import { KeeperReference } from "../../widgets/rules-reference-modal/index.js";
 import { creatures } from "../../../shared/game-systems/systems/coc7/creatures.ts";
 import { InvestigatorCreatureFields } from "../../features/edit-monster/index.js";
 import { CocMonster, CocStats, CocAbilities } from "../../widgets/monster-stat-block/index.js";
@@ -6,6 +8,8 @@ import { encounter } from "../../../shared/game-systems/systems/coc7/encounter.t
 import { investigatorSheet } from "../../widgets/campaign-entity-card/index.js";
 import { dice } from "../../../shared/game-systems/systems/coc7/dice.ts";
 export const ui = {
+	panels: keeperPanels,
+	reference: KeeperReference,
 	dice,
 	catalog: {
 		rules: creatures,
