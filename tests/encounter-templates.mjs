@@ -168,7 +168,9 @@ async function testImageReferencePropagation() {
 async function testArchivesAndDriveSync() {
 	await withTempStorage(async (sourceStorage) => {
 		const sourceBackups = createBackupCommands(createSqliteBackupRepository(sourceStorage));
+		const mapView = {scale:3,cx:0.4,cy:0.65};
 		const t1 = await sourceStorage.createEncounterTemplate({
+			dmBoard: {tiles:[{id:"map",kind:"image",name:"Map",x:0,y:0,w:1,h:1,zoom:mapView}]},
 			name: "Alpha",
 			description: "First template",
 			tags: ["boss"],
@@ -209,6 +211,7 @@ async function testArchivesAndDriveSync() {
 			mergeLibrary(baseJson, JSON.stringify(localPayload), JSON.stringify(remotePayload)),
 		);
 		assert.equal(merged.applicationData.encounterTemplates.length, 3);
+		assert.deepEqual(merged.applicationData.encounterTemplates.find(t=>t.id===t1.id).dmBoard.tiles[0].zoom,mapView);
 		assert.equal(
 			merged.applicationData.encounterTemplates.find((t) => t.id === t1.id).name,
 			"Alpha Local",

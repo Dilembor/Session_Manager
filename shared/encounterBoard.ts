@@ -49,6 +49,8 @@ export const MAX_BOARD_COLS = 12;
 export const MAX_BOARD_ROWS = 6;
 
 export type Tile = {
+	// Center in fitted media coordinates, independent of viewport pixels.
+	zoom?: {scale:number; cx:number; cy:number};
 	id: string;
 	kind: string;
 	name: string;

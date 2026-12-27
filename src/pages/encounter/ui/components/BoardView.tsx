@@ -447,7 +447,11 @@ export default function BoardView({
 		});
 	}
 	function content(t: Tile) {
-		if (coc && t.data?.cocTab) return <CocTile name={t.name} data={t.data}/>;
+		const zoomProps = {
+			zoom:t.zoom,
+			onZoom:(zoom:Tile["zoom"]) => change({...t,zoom}, 300),
+		};
+		if (coc && t.data?.cocTab) return <CocTile {...zoomProps} name={t.name} data={t.data}/>;
 		if (t.kind === "live")
 			return detail("grid", gridMonsters.filter((m) => species(m) === t.name).slice(0, 1), 1);
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
@@ -461,7 +465,7 @@ export default function BoardView({
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />
 			) : null;
 		if (t.kind === "image")
-			return <KeeperImage name={t.name} src={String(t.data?.url || "")}/>;
+			return <KeeperImage {...zoomProps} name={t.name} src={String(t.data?.url || "")}/>;
 		if (t.kind === "npc" || t.kind === "characters")
 			return (
 				<CharacterCard
