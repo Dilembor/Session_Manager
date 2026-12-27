@@ -1,9 +1,15 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 
 export function KeeperImage({src, name}: {src:string; name:string}) {
+	return <KeeperZoom key={src}>
+		<img className="EncounterBoard__image" alt={name} src={src} draggable={false}/>
+	</KeeperZoom>;
+}
+
+export function KeeperZoom({children, fitChart = false}: {children:ReactNode; fitChart?:boolean}) {
 	const viewport = useRef<HTMLDivElement>(null);
-	const image = useRef<HTMLImageElement>(null);
+	const image = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		const box = viewport.current;
@@ -20,6 +26,14 @@ export function KeeperImage({src, name}: {src:string; name:string}) {
 			img.style.transform = "translate("+x+"px,"+y+"px) scale("+scale+")";
 			box.style.cursor = scale === 1 ? "zoom-in" : drag ? "grabbing" : "grab";
 		}
+		const fit = () => {
+			const chart = fitChart && img.firstElementChild;
+			if (chart instanceof HTMLElement && chart.offsetHeight) {
+				const factor = Math.min(box.clientWidth / chart.offsetWidth, box.clientHeight / chart.offsetHeight);
+				chart.style.transform = "translate(-50%, -50%) scale(" + factor + ")";
+			}
+			render();
+		};
 		const wheel = (event:WheelEvent) => {
 			if (event.ctrlKey || !event.deltaY) return;
 			event.preventDefault();
@@ -48,8 +62,10 @@ export function KeeperImage({src, name}: {src:string; name:string}) {
 		};
 		const end = () => { drag = undefined; render(); };
 		const reset = () => { scale = 1; end(); };
-		const observer = new ResizeObserver(render);
+		const observer = new ResizeObserver(fit);
 		observer.observe(box);
+		if (fitChart && img.firstElementChild) observer.observe(img.firstElementChild);
+		fit();
 		reset();
 		box.addEventListener("wheel", wheel, {passive:false});
 		box.addEventListener("pointerdown", start);
@@ -64,10 +80,10 @@ export function KeeperImage({src, name}: {src:string; name:string}) {
 			box.removeEventListener("lostpointercapture", end);
 			box.removeEventListener("dblclick", reset);
 		};
-	}, [src]);
+	}, [fitChart]);
 
 	return <div ref={viewport} className="EncounterBoard__keeperImage"
 		title={lang.getLanguage()==="uk" ? "Колесо — масштаб · Перетягування — рух · Подвійний клік — скинути" : "Scroll to zoom · Drag to pan · Double-click to reset"}>
-		<img ref={image} className="EncounterBoard__image" alt={name} src={src} draggable={false}/>
+		<div ref={image} className="EncounterBoard__zoomContent">{children}</div>
 	</div>;
 }

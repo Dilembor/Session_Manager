@@ -266,7 +266,10 @@ export default function DiceCalculator({
 				clearTimeout(autoCloseTimeoutRef.current);
 				autoCloseTimeoutRef.current = null;
 			}
-			if ((context as {type?:string}|null)?.type==="cocTable" || isPlayerQuestionsRollContext(context) || (context as { kind?: string } | null)?.kind === "encounter_recharge") {
+			const source = context as {type?:string; kind?:string; keepOpen?:boolean} | null;
+			if ((source?.type === "cocTable" && !source.keepOpen) ||
+				(!coc && isPlayerQuestionsRollContext(context)) ||
+				source?.kind === "encounter_recharge") {
 				autoCloseTimeoutRef.current = setTimeout(() => {
 					setIsOpen(false);
 					autoCloseTimeoutRef.current = null;

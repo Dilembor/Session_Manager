@@ -1,3 +1,4 @@
+import { KeeperZoom } from "./KeeperImage.tsx";
 import { RuleText, TermContext } from "../../../../widgets/rules-reference-modal/ui/CocText.tsx";
 import { buildTerms, type Entry } from "../../../../widgets/rules-reference-modal/model/cocTerms.ts";
 import { useRulesReferenceRuntime } from "../../../../features/rules-reference/ui/RulesReferenceRuntime.tsx";
@@ -82,6 +83,9 @@ export function CocPicker({add,openBestiary}:{openBestiary:()=>void;add:(kind:st
 }
 
 export function CocTile({name,data}:{name:string;data:Record<string,unknown>}) {
+	if (data.cocTab==="flowcharts") return <KeeperZoom key={name} fitChart>
+		<CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/>
+	</KeeperZoom>;
 	if (data.cocTab==="combat" && Array.isArray(data.profiles)) return <WeaponTable profiles={data.profiles}/>;
 	if (data.cocTab==="sanity" && Array.isArray(data.entries)) {
 		const text = data.entries.join("\n\n");
@@ -90,7 +94,6 @@ export function CocTile({name,data}:{name:string;data:Record<string,unknown>}) {
 	}
 	return <div className="EncounterBoard__note">
 		<b className="EncounterBoard__ruleTitle">{name}</b>
-		{data.cocTab==="flowcharts" ? <CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/> :
-			Array.isArray(data.entries) && data.entries.map((entry,i)=><RuleText key={i} current={{tab:String(data.cocTab),name:String(data.name)}} text={String(entry)}/>)}
+		{Array.isArray(data.entries) && data.entries.map((entry,i)=><RuleText key={i} current={{tab:String(data.cocTab),name:String(data.name)}} text={String(entry)}/>)}
 	</div>;
 }

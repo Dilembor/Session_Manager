@@ -1,4 +1,4 @@
-export type RollTable = {name:string; column:string; rows:string[]};
+export type RollTable = {name:string; column:string; rows:string[]; ends?:number[]};
 
 // Read the installed catalog, including encounter snapshots made before tables existed.
 // Fall back to the original text when a custom entry has a different structure.

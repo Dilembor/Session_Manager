@@ -3,7 +3,7 @@ import { Button, SectionTabs, Tooltip } from "../../../shared/ui/index.js";
 import type { RandomTableRecord } from "../model.ts";
 
 interface RandomTableTabsBarProps {
-	tables: RandomTableRecord[];
+	tables: Pick<RandomTableRecord, "id" | "name" | "items">[];
 	activeTabId: string;
 	idPrefix: string;
 	disabled?: boolean;
