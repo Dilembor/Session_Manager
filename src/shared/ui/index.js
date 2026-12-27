@@ -26,3 +26,4 @@ export { useDropdownPortalLifecycle } from "./useDropdownPortalLifecycle.ts";
 export { useRevealSelectedTab } from "./useRevealSelectedTab.ts";
 
 export { ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";
+export { GameManifestProvider, useGameManifest } from "./GameManifest.tsx";

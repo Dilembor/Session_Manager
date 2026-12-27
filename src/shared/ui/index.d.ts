@@ -63,3 +63,4 @@ export {
 } from "./useDropdownPortalLifecycle.ts";
 
 export { ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";
+export { GameManifestProvider, useGameManifest } from "./GameManifest.tsx";

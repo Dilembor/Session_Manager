@@ -1,0 +1,50 @@
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { systems, type SystemId } from "../../../shared/game-systems/registry.ts";
+import type { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
+import { useGameSystemAccent } from "../../features/settings/index.js";
+import { GameManifestProvider } from "../../shared/ui/index.js";
+
+interface GameUI {
+	theme?: { workspaceClass: string; accentAttribute: string };
+	assistant?: { available: boolean };
+	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
+}
+
+const loaders: Record<SystemId, () => Promise<{ui: GameUI}>> = {
+	dnd55: () => import("./dnd55.ts"),
+	coc7: () => import("./coc7.ts"),
+};
+
+export async function loadGameSystem(id: string) {
+	const { manifest } = systems.require(id);
+	const { ui } = await loaders[manifest.id]();
+	return { manifest, ui };
+}
+
+type ActiveSystem = Awaited<ReturnType<typeof loadGameSystem>>;
+const Context = createContext<ActiveSystem | null>(null);
+
+export function useGameSystem() {
+	const system = useContext(Context);
+	if (!system) throw new Error("Missing game system provider");
+	return system;
+}
+
+export function GameSystemProvider({system, children}: {system: ActiveSystem; children: ReactNode}) {
+	const accent = useGameSystemAccent();
+	const {theme} = system.ui;
+	useEffect(() => {
+		if (!theme) return;
+		document.body.classList.add(theme.workspaceClass);
+		document.body.toggleAttribute(theme.accentAttribute, accent);
+		return () => {
+			document.body.classList.remove(theme.workspaceClass);
+			document.body.removeAttribute(theme.accentAttribute);
+		};
+	}, [accent, theme]);
+	return (
+		<Context.Provider value={system}>
+			<GameManifestProvider value={system.manifest}>{children}</GameManifestProvider>
+		</Context.Provider>
+	);
+}

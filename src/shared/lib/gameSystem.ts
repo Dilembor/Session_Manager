@@ -22,7 +22,7 @@ export async function initializeSystem() {
 	// A running legacy PRM can serve a newer dist before its next restart.
 	if (response.status === 404 && !open) {
 		const health = await fetch("/api/health", { cache: "no-store" });
-		if (health.ok && (await health.json()).ok === true) return true;
+		if (health.ok && (await health.json()).ok === true) return "dnd55";
 	}
 	if (response.status === 404) throw new Error("Restart RunProject to enable game system selection.");
 	if (!response.ok) throw new Error("Could not start the selected game system. Check the RunProject window.");
@@ -39,13 +39,13 @@ export async function initializeSystem() {
 				localStorage.setItem(migrated, "1");
 			}
 		} catch { /* Storage may be disabled. */ }
-		return true;
+		return systems.require(info.id).manifest.id;
 	}
-	if (info.id !== "dnd55") throw new Error("Unknown game system");
+	const current = systems.require(info.id).manifest.id;
 	if (location.pathname === "/" && !params.has("drive")) {
 		try { localStorage.setItem(key, open ? "coc7" : "dnd55"); } catch { /* Private browsing. */ }
 	}
-	if (!open) return true;
+	if (!open) return current;
 	const target = new URL("/?system=coc7", location.href);
 	target.port = import.meta.env.DEV && location.port === "3000" ? "3100" : String(info.port);
 	location.replace(target.href);

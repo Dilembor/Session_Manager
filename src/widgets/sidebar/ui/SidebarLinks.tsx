@@ -1,4 +1,4 @@
-import { coc } from "../../../shared/lib/gameSystem.ts";
+import { useGameManifest } from "../../../shared/ui/index.js";
 import { useLocation, useNavigate } from "react-router";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -58,6 +58,7 @@ export default function SidebarLinks({
 }: SidebarLinksProps) {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
+	const { terminology } = useGameManifest();
 	const isDmScreenLinkActive =
 		isDmScreenActive ||
 		pathname === "/dm-screen" ||
@@ -95,7 +96,7 @@ export default function SidebarLinks({
 			/>
 			<SidebarLink
 				icon="swords"
-				label={lang.t(coc ? "Keeper screen" : "DM Screen")}
+				label={lang.t(terminology.screen)}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.dmScreen}
 				href={onOpenDmScreen ? "#" : "/encounters"}
 				active={isDmScreenLinkActive}

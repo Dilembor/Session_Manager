@@ -1,16 +1,13 @@
+import { systems } from "../../../shared/game-systems/registry.ts";
+import { useGameSystem } from "./GameSystemProvider.tsx";
 import { leaveForAnotherSystem } from "../realtime/index.js";
 import { systemHref } from "../../shared/lib/gameSystem.ts";
 import { lang } from "../../shared/lib/index.js";
 import { Icon, Tooltip } from "../../shared/ui/index.js";
 import "./SystemPicker.css";
 
-const systems = [
-	{ id: "dnd55", name: "D&D 5.5" },
-	{ id: "coc7", name: "Call of Cthulhu 7e" },
-] as const;
-type SystemId = typeof systems[number]["id"];
-
-export function SystemHero({ active, create }: { active: SystemId; create?: () => void }) {
+export function SystemHero({ create }: { create?: () => void }) {
+	const { manifest: { id: active } } = useGameSystem();
 	return (
 		<header className="CampaignHero">
 			<div className="CampaignHero__brand">
@@ -30,7 +27,7 @@ export function SystemHero({ active, create }: { active: SystemId; create?: () =
 				</div>
 			<h1>{lang.t("Choose a game system")}</h1>
 			<nav className="SystemPicker" aria-label={lang.t("Game system")}>
-				{systems.map(({ id, name }) => (
+				{systems.list().map(({ manifest: { id, name, icon } }) => (
 					<a key={id} href={systemHref(id)}
 						onClick={event => {
 							if (id !== active && !event.defaultPrevented && event.button === 0 &&
@@ -39,7 +36,7 @@ export function SystemHero({ active, create }: { active: SystemId; create?: () =
 							}
 						}}
 						aria-current={active === id ? "page" : undefined}>
-						<Icon name={id === "dnd55" ? "dice" : "book"} size={20} />
+						<Icon name={icon} size={20} />
 						{name}
 						{active === id && <Icon name="check" size={16} />}
 					</a>

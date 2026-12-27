@@ -1,3 +1,4 @@
+import { GameSystemProvider, loadGameSystem } from "./app/game-systems/GameSystemProvider.tsx";
 import { initializeSystem } from "./shared/lib/gameSystem.ts";
 import { Suspense } from "react";
 import { DatabaseStartup } from "./features/settings/index.js";
@@ -14,13 +15,16 @@ if (!root) throw new Error("Application root element was not found");
 const removeInterfaceSounds = installInterfaceSounds();
 if (import.meta.hot) import.meta.hot.dispose(removeInterfaceSounds);
 
-void initializeSystem().then(ready => {
-	if (!ready) return;
+void initializeSystem().then(async id => {
+	if (!id) return;
+	const system = await loadGameSystem(id);
 	ReactDOM.createRoot(root).render(
 		<BrowserRouter>
 			<Suspense fallback={<p>{lang.t("Loading...")}</p>}>
 				<DatabaseStartup>
-					<App />
+					<GameSystemProvider system={system}>
+						<App />
+					</GameSystemProvider>
 				</DatabaseStartup>
 			</Suspense>
 		</BrowserRouter>,

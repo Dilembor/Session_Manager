@@ -1,4 +1,4 @@
-import { coc } from "../../shared/lib/gameSystem.ts";
+import { useGameSystem } from "../game-systems/GameSystemProvider.tsx";
 import { useContext } from "react";
 import { CampaignCreationContext } from "./CampaignCreationContext";
 import { CampaignPage } from "../../pages/campaign/index.js";
@@ -58,6 +58,7 @@ function EmptyState({
 	className?: string;
 	showAssistant?: boolean;
 }) {
+	const { ui } = useGameSystem();
 	const dispatch = useAppDispatch();
 	const isRulesReferenceOpen = useAppSelector(
 		(state) => state.rulesReference.isOpen,
@@ -69,12 +70,12 @@ function EmptyState({
 	const createCampaign = useContext(CampaignCreationContext);
 	const content = (
 		<section className="MainContent__emptyState Panel">
-			<SystemHero active={coc ? "coc7" : "dnd55"} create={createCampaign ?? undefined} />
+			<SystemHero create={createCampaign ?? undefined} />
 			<ProjectGuide />
 		</section>
 	);
 
-	if (coc || !showAssistant || (!isRulesReferenceOpen && !isRandomTablesModalOpen && !isDmScreenOpen)) {
+	if (!ui.assistant?.available || !showAssistant || (!isRulesReferenceOpen && !isRandomTablesModalOpen && !isDmScreenOpen)) {
 		return content;
 	}
 
@@ -96,6 +97,7 @@ function EmptyState({
 }
 
 function MainContentLayout({ className = "" }: { className?: string }) {
+	const { ui } = useGameSystem();
 	const dispatch = useAppDispatch();
 	const activeCampaign = useAppSelector(
 		(state) => state.active.campaign as CampaignRecord | null,
@@ -115,7 +117,7 @@ function MainContentLayout({ className = "" }: { className?: string }) {
 					</BestiaryBrowserRuntimeHost>
 				</AiAssistantRuntimeHost>
 			</div>
-			{!coc && <AiAssistantV2
+			{ui.assistant?.available && <AiAssistantV2
 				campaignTitle={activeCampaign?.name}
 				sessionTitle={activeSession?.name}
 				onOpenBestiaryCreature={(name) =>

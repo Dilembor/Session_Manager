@@ -26689,11 +26689,12 @@ await run(
 			]);
 		assert.match(
 			appSource,
-			/import \{\s*buildDemoCampaignBundle,\s*useCampaignCreationModal,?\s*\} from "\.\/features\/campaign-create\/index\.js";/,
+			/import \{\s*useCampaignCreationModal,?\s*\} from "\.\/features\/campaign-create\/index\.js";/,
 		);
 		assertSourceTokensInOrder(
 			appSource,
 			[
+				"const { ui: { buildDemoCampaignBundle } } = useGameSystem();",
 				"const openCreateCampaignModal = useCampaignCreationModal({",
 				"openModal,",
 				"closeModal,",

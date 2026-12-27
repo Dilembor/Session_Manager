@@ -10,7 +10,7 @@ export const manifest = {
 	accentColor: "#adf5dc",
 	terminology: {
 		character: "Investigator",
-		screen: "Keeper Screen",
+		screen: "Keeper screen",
 		facilitator: "Keeper",
 	},
 } as const satisfies GameSystemManifest;

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { EncounterCatalogPage } from "../../pages/encounter-catalog/index.js";
 import { EncounterPage } from "../../pages/encounter/index.js";
 import { classNames, lang } from "../../shared/lib/index.js";
-import { Modal } from "../../shared/ui/index.js";
+import { Modal, useGameManifest } from "../../shared/ui/index.js";
 import { setDmScreenActiveTemplateId } from "../model/useDmScreenModal.ts";
 import EncounterCatalogRuntimeHost from "./EncounterCatalogRuntimeHost.tsx";
 import EncounterPageRuntimeHost from "./EncounterPageRuntimeHost.tsx";
@@ -17,6 +17,7 @@ export default function DmScreenCatalogModal({
 }: {
 	onClose: () => void;
 }) {
+	const { terminology } = useGameManifest();
 	const [view, setView] = useState<DmScreenModalView>({ kind: "catalog" });
 	const isEditor = view.kind === "template";
 
@@ -32,7 +33,7 @@ export default function DmScreenCatalogModal({
 	return (
 		<Modal
 			type="custom"
-			title={lang.t("DM Screen")}
+			title={lang.t(terminology.screen)}
 			className={classNames("DmScreenCatalogModal", {
 				DmScreenCatalogModal__editor: isEditor,
 			})}
