@@ -1,3 +1,4 @@
+import { DiceText } from "../../rules-reference-modal/ui/CocText.tsx";
 import { Icon } from "../../../shared/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { RollDice } from "../../../features/dice/index.js";
@@ -29,7 +30,7 @@ export function CocStats({data}:{data:unknown}) {
 			{m.actions.map((a,i)=>{
 				const bonus = a.addDb===false || !db || db==="0" ? "" : /^[+-]/.test(db)?db:"+"+db;
 				return <div className="CocStats__action" key={i}>
-					<strong>{a.name}</strong>
+					<strong><DiceText text={a.name}/></strong>
 					<span><MonsterCheck skill={a.skill} percent/> <small>({Math.floor(a.skill/2)}/{Math.floor(a.skill/5)})</small></span>
 					{a.damage && <RollDice formula={(a.damage+bonus).toLowerCase()}>{a.damage}{bonus?(bonus.startsWith("-")?" − "+db.slice(1):" + DB"):""}</RollDice>}
 				</div>;
@@ -62,7 +63,7 @@ export default function CocMonster({data}:{data:unknown}) {
 		<h4>{lang.t("Traits")}:</h4>
 		{text.split("\n").map((line,i)=>{
 			const [name,...rest] = line.split(" — ");
-			return <div className="MonsterStatBlock__action" key={i}>{rest.length ? <><strong>{name}</strong> — {rest.join(" — ")}</> : line}</div>;
+			return <div className="MonsterStatBlock__action" key={i}>{rest.length ? <><strong>{name}</strong> — <DiceText text={rest.join(" — ")}/></> : <DiceText text={line}/>}</div>;
 		})}
 	</div> : null;
 }

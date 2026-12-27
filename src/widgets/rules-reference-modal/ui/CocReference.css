@@ -29,3 +29,11 @@
 .CocWeapons .ParserTable td:first-child {width:35%}
 .CocWeapons .RollDice {white-space:nowrap}
 .CocWeapons small {color:var(--muted)}
+
+.CoCRef__term.RulesLink {display:inline;padding:0;margin:0;border-width:0 0 2px;background-color:transparent;font-family:inherit;font-size:inherit;line-height:inherit;text-align:inherit}
+.CoCRef__term.RulesLink:hover {background-color:color-mix(in srgb,var(--rules-link-color),transparent 86%)}
+.CoCRef__preview {max-width:min(42ch,72vw);line-height:1.5;white-space:normal}
+.CoCRef__preview strong {display:block;color:var(--accent);margin-bottom:4px}
+.CoCRef__bullets {max-width:76ch;list-style:disc outside;margin:12px 0;padding-inline-start:1.5em;line-height:1.65}
+.CoCRef__bullets li+li {margin-top:6px}
+.CoCRef__bullets li::marker {color:var(--accent)}

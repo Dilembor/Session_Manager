@@ -1,1 +1,1 @@
-export { initRealtimeSync } from "./realtimeSync.ts";
+export { initRealtimeSync, leaveForAnotherSystem } from "./realtimeSync.ts";

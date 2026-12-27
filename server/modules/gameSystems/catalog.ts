@@ -1,5 +1,6 @@
 import { installBeasts } from "./installBeasts.ts";
 import { createHash, randomUUID } from "node:crypto";
+import structured from "./structuredRuleHashes.json" with { type: "json" };
 import legacy from "./legacyCatalogHashes.json" with { type: "json" };
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -23,8 +24,9 @@ async function expandLegacyEntries(file:string) {
 	for (const [index,row] of rows.entries()) {
 		const id = key(row);
 		const replacement = replacements.get(id);
-		if (replacement && Object.hasOwn(legacy,id) &&
-			createHash("sha256").update(JSON.stringify(row)).digest("hex") === legacy[id as keyof typeof legacy]) {
+		const digest = createHash("sha256").update(JSON.stringify(row)).digest("hex");
+		if (replacement && (digest === legacy[id as keyof typeof legacy] ||
+			digest === structured[id as keyof typeof structured])) {
 			rows[index] = replacement;
 			changed = true;
 		}

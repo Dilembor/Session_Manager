@@ -1,3 +1,4 @@
+import { DiceText } from "./CocText.tsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { RollDice, useDiceRequestRuntime } from "../../../features/dice/index.js";
 import type { RollTable } from "../model/referenceTable.ts";
@@ -31,7 +32,7 @@ export default function CocRollTable({table}:{table:RollTable}) {
 				</tr></thead>
 				<tbody>{table.rows.map((text,i)=>
 					<tr key={i} aria-current={selected===i+1?"true":undefined} ref={selected===i+1?row:null}>
-						<td>{i+1}</td><td>{text}</td>
+						<td>{i+1}</td><td><DiceText text={text}/></td>
 					</tr>)}</tbody>
 			</table>
 		</div>

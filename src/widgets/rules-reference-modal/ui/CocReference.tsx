@@ -1,10 +1,13 @@
+import { buildTerms, type Entry } from "../model/cocTerms.ts";
+import { DiceText, RuleText, TermContext } from "./CocText.tsx";
+import { bestiaryApi } from "../../../entities/bestiary/index.js";
 import WeaponTable, { combatRules } from "./WeaponTable.tsx";
 import CocRollTable from "./CocRollTable.tsx";
 import { referenceTable } from "../model/referenceTable.ts";
 import { conditions } from "../model/cocConditions.ts";
 import { ConditionForm } from "./CocConditions.tsx";
 import CocFlowcharts from "./CocFlowcharts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { RollDice } from "../../../features/dice/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { Button, useRevealSelectedTab } from "../../../shared/ui/index.js";
@@ -25,7 +28,7 @@ const chapters: Record<string,string> = {
 	wounds:"rules/hit-points-wounds-and-healing.html", sanity:"rules/sanity.html",
 	skills:"investigators/step-three-occupation-and-skills.html", magic:"rules/magic.html",
 };
-const aliases: Record<string,string> = {weapons:"combat",conditions:"quick", spells:"magic", variantrules:"rolls", diseases:"wounds", senses:"skills"};
+const aliases: Record<string,string> = {weapons:"combat", spells:"magic", variantrules:"rolls", diseases:"wounds", senses:"skills"};
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
@@ -40,12 +43,6 @@ function readPrefs():Prefs {
 		if (Array.isArray(saved?.pins) && Array.isArray(saved.order) && saved.notes) return saved;
 	} catch { /* Local preferences are optional. */ }
 	return {pins:[],notes:{},order:[]};
-}
-
-function DiceText({text}:{text:string}) {
-	return <>{text.split(/(\b\d*D\d+\b)/gi).map((part,i) => i%2
-		? <RollDice key={i} formula={(/^d/i.test(part) ? "1" : "") + part.toLowerCase()}>{part}</RollDice>
-		: part)}</>;
 }
 
 function SkillCheck({base,uk}:{base:number;uk:boolean}) {
@@ -77,18 +74,20 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	const {navigationRequest, setModalOpen} = useRulesReferenceModalRuntime();
 	const uk = lang.getLanguage() === "uk";
 	const label = (r:Rule) => r.icon ? r.icon+" "+(uk && r.title ? r.title : r.name) : uk && r.title ? r.title : r.tab==="quick" ? r.name :
-		r.name.replace("Difficulty & SL","Difficulty and levels of success").replace("Unconscious · Dying","Unconsciousness and dying")
+		r.name.replace("Melee · Fight Back","Close Combat · Fight Back").replace("Firearms · Range","Firearms Rules · Range").replace("Difficulty & SL","Difficulty and levels of success").replace("Unconscious · Dying","Unconsciousness and dying")
 			.replace("SAN Roll · Глузд","Sanity roll").replace(" · MW","").replace(" · Quick start","");
 	const [catalog,setRows] = useState<Rule[]>([]);
 	const [markers,setMarkers] = useState(conditions);
 	const rows:Rule[] = [...catalog,...markers.map(c=>({...c,tab:"conditions",short:""}))];
+	const [creatures,setCreatures] = useState<Entry[]>([]);
+	const split = useMemo(()=>buildTerms([...catalog,...markers.map(c=>({...c,tab:"conditions"})),...creatures]),[catalog,markers,creatures]);
 	const [folded,fold] = useState<string[]>([]);
 	const [error,setError] = useState(false);
 	const [prefs,setPrefs] = useState(readPrefs);
 	const [localOnly,warn] = useState(false);
 	const [query,search] = useState("");
 	const [group,filter] = useState("");
-	const [history,setHistory] = useState([{tab:resolve(initialTab),name:initialName}]);
+	const [history,setHistory] = useState([{tab:resolve(initialTab==="conditions" && !initialName ? "quick" : initialTab),name:initialName}]);
 	const [pos,seek] = useState(0);
 	const {tab,name} = history[pos];
 	const tabsRef = useRevealSelectedTab(tab);
@@ -111,6 +110,9 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	},[navigationRequest]);
 	useEffect(()=>{
 		const ctrl = new AbortController();
+		Promise.all([bestiaryApi.getBestiaryData("all",{signal:ctrl.signal}),bestiaryApi.getCustomBestiaryData({signal:ctrl.signal})])
+			.then(groups=>{if(!ctrl.signal.aborted) setCreatures(groups.flat().filter(m=>m!=null).map(m=>({tab:"bestiary",name:m.name,en:String(m.type||""),uk:String(m.type||"")})));})
+			.catch(()=>{ /* Rule links still work if the bestiary is unavailable. */ });
 		fetch("/api/coc7/reference",{signal:ctrl.signal,cache:"no-store"})
 			.then(res=>{if(!res.ok) throw Error(); return res.json();})
 			.then(({rules,skills}:{rules:Rule[];skills:{skill:Skill[]}})=>{
@@ -127,7 +129,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	const pinned = (r:Rule)=>prefs.pins.includes(identity(r));
 	const q = query.trim().toLowerCase();
-	const matches = rows.filter(r=>[r.name,r.title,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
+	const matches = rows.filter(r=>[label(r),r.name,r.title,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
 	const ordered = rows.filter(r=>r.tab===tab).sort((a,b)=>{
 		const rank = (r:Rule)=>{const i=prefs.order.indexOf(identity(r));return i<0?rows.length:i;};
 		return Number(pinned(b))-Number(pinned(a)) || rank(a)-rank(b);
@@ -161,10 +163,10 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				{tab==="quick" && !q && [-1,1].map(d=><button key={d} className="CoCRef__tool" aria-label={d<0?"Move up":"Move down"}
 					disabled={!ordered[i+d]||pinned(ordered[i+d])!==pinned(r)} onClick={()=>move(r,d)}>{d<0?"↑":"↓"}</button>)}
 			</div>
-			{tab==="quick" && <div className="CoCRef__summary"><DiceText text={r.short}/></div>}
+			{tab==="quick" && <div className="CoCRef__summary"><DiceText text={r.short} current={r}/></div>}
 			{r.group && <div>{uk?"Базове значення":"Base rating"} {r.short.slice(5).replace("½ DEX",uk?"половина спритності":"half Dexterity").replace("EDU",uk?"освіта":"Education")}</div>}
 			{!collapsed && <>
-			{(uk?r.uk:r.en).split("\n\n").map((paragraph,i)=><p key={i}><DiceText text={paragraph}/></p>)}
+			<RuleText text={uk?r.uk:r.en} current={r}/>
 			{r.group && <SkillCheck uk={uk} key={r.name} base={parseInt(r.short.slice(5),10)} />}
 			{r.name.startsWith("SAN Roll") && <RollDice formula="1d100">{uk?"Перевірити Глузд":"Roll Sanity"}</RollDice>}
 			{r.group && <div className="muted">{r.group}</div>}
@@ -176,7 +178,14 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		</article>;
 	}
 	const empty = <p className="muted">{error?lang.t("Error"):!rows.length?lang.t("Loading..."):lang.t("No results")}</p>;
-	return <div className="RulesReferenceModalContent RulesReferenceModalContent__withTabs CoCRef">
+	return <TermContext.Provider value={{split,open:(tabId,item)=>{
+		search("");filter("");
+		// Keep the actual displayed article in history even when it was selected by a search.
+		const previous=history.slice(0,pos+1);
+		if(selected && tab!=="quick" && tab!=="bestiary") previous[pos]={tab,name:selected.name};
+		setHistory([...previous,{tab:tabId,name:item}]);
+		seek(pos+1);
+	}}}><div className="RulesReferenceModalContent RulesReferenceModalContent__withTabs CoCRef">
 		<div ref={tabsRef} className={prefix+"tabs"} role="tablist" aria-label="CoC 7e">
 			{ids.map((id,i)=><button key={id} role="tab" aria-selected={tab===id}
 				className={prefix+"tab"+(tab===id?" "+prefix+"tab__active":"")+(q&&matches.some(r=>r.tab===id)?" "+prefix+"tab__hasMatches":"")}
@@ -205,5 +214,5 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 				<div className={prefix+"content"} key={selected?.name}>{selected && content(selected)}</div>
 			</div>}
 		</div>
-	</div>;
+	</div></TermContext.Provider>;
 }

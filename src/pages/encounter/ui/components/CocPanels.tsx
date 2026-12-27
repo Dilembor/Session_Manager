@@ -1,8 +1,13 @@
+import { RuleText, TermContext } from "../../../../widgets/rules-reference-modal/ui/CocText.tsx";
+import { buildTerms, type Entry } from "../../../../widgets/rules-reference-modal/model/cocTerms.ts";
+import { useRulesReferenceRuntime } from "../../../../features/rules-reference/ui/RulesReferenceRuntime.tsx";
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import type { ReactNode } from "react";
 import WeaponTable, { combatRules } from "../../../../widgets/rules-reference-modal/ui/WeaponTable.tsx";
 import CocRollTable from "../../../../widgets/rules-reference-modal/ui/CocRollTable.tsx";
 import { referenceTable } from "../../../../widgets/rules-reference-modal/model/referenceTable.ts";
 import { conditions } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import CocFlowcharts from "../../../../widgets/rules-reference-modal/ui/CocFlowcharts.tsx";
 
@@ -14,12 +19,34 @@ type Row = {profiles?:Row[];tab:string;name:string;title?:string;short?:string;e
 type Skill = Row & {entries:string[];base:string};
 type Item = {kind:string;name:string;data:Record<string,unknown>};
 
-export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
+async function loadRows(signal:AbortSignal) {
 	const response = await fetch("/api/coc7/reference",{signal});
 	if (!response.ok) throw Error("CoC reference unavailable");
 	const {rules,skills}:{rules:Row[];skills:{skill:Skill[]}} = await response.json();
 	const uk = lang.getLanguage()==="uk";
 	const rows:Row[] = [...combatRules(rules),...conditions().map(c=>({...c,tab:"conditions"})),...skills.skill.map(s=>({...s,tab:"skills",en:s.entries[0],short:(uk?"База ":"Base ")+s.base}))];
+	return rows;
+}
+
+function KeeperTerms({children}:{children:ReactNode}) {
+	const {navigate} = useRulesReferenceRuntime();
+	const [rows,setRows]=useState<Entry[]>([]);
+	const split=useMemo(()=>buildTerms(rows),[rows]);
+	useEffect(()=>{
+		const controller=new AbortController();
+		loadRows(controller.signal).then(setRows).catch(()=>{ /* Saved panels remain readable offline. */ });
+		return ()=>controller.abort();
+	},[]);
+	return <TermContext.Provider value={{split,open:navigate}}>{children}</TermContext.Provider>;
+}
+
+export function BoardTerms({children}:{children:ReactNode}) {
+	return coc ? <KeeperTerms>{children}</KeeperTerms> : <>{children}</>;
+}
+
+export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
+	const rows=await loadRows(signal);
+	const uk=lang.getLanguage()==="uk";
 	for(const [name,title] of [["Combat Flow","Бій"],["Damage & Healing","Шкода й лікування"]]) {
 		rows.push({tab:"flowcharts",name,title,uk:"",en:""});
 	}
@@ -31,7 +58,7 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 	}));
 }
 
-export function CocPicker({add}:{add:(kind:string,name:string,data:Record<string,unknown>)=>void}) {
+export function CocPicker({add,openBestiary}:{openBestiary:()=>void;add:(kind:string,name:string,data:Record<string,unknown>)=>void}) {
 	const [tab,select] = useState("");
 	const [items,set] = useState<Item[]>();
 	const [error,fail] = useState(false);
@@ -45,6 +72,7 @@ export function CocPicker({add}:{add:(kind:string,name:string,data:Record<string
 			{Object.entries(sections).map(([key,label])=><button key={key} aria-pressed={tab===key}
 				className={tab===key?"EncounterBoard__active":""}
 				onClick={()=>select(tab===key?"":key)}>{lang.t(label)}</button>)}
+			<button onClick={openBestiary}>{lang.t("Bestiary")}</button>
 		</div>
 		{tab && <div className="EncounterBoard__form" style={{maxHeight:"32vh",overflowY:"auto"}}>
 			{!items && lang.t(error?"Error":"Loading...")}
@@ -63,6 +91,6 @@ export function CocTile({name,data}:{name:string;data:Record<string,unknown>}) {
 	return <div className="EncounterBoard__note">
 		<b className="EncounterBoard__ruleTitle">{name}</b>
 		{data.cocTab==="flowcharts" ? <CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/> :
-			Array.isArray(data.entries) && data.entries.map((entry,i)=><p key={i} style={{whiteSpace:"pre-line"}}>{String(entry)}</p>)}
+			Array.isArray(data.entries) && data.entries.map((entry,i)=><RuleText key={i} current={{tab:String(data.cocTab),name:String(data.name)}} text={String(entry)}/>)}
 	</div>;
 }

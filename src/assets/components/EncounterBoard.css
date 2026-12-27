@@ -1872,3 +1872,23 @@ body:has(.EncounterBoard__editorModal) :is(.AiFloatingTriggerV2, .DiceCalculator
 		scale: 1.15;
 	}
 }
+
+.EncounterBoard__line > .EncounterBoard__groupTitle {
+	flex-basis: 100%;
+}
+.EncounterBoard__groupTitle {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--accent);
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.EncounterBoard__groupTitle::after {
+	content: "";
+	flex: 1;
+	height: 1px;
+	background: var(--border);
+}

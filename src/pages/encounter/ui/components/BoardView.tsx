@@ -1,6 +1,6 @@
 import { KeeperImage } from "./KeeperImage.tsx";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { CocPicker, CocTile } from "./CocPanels.tsx";
+import { BoardTerms, CocPicker, CocTile } from "./CocPanels.tsx";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
@@ -510,8 +510,20 @@ export default function BoardView({
 			</div>
 		);
 	}
+	const restoreButtons = () => gridMonsters
+		.filter((m) => b.hidden.includes(species(m)))
+		.map((m) => {
+			const rawName = String(m.name ?? "");
+			const displayName = rawName.replace(/\s+#\d+$/, "").trim() || rawName;
+			return (
+				<button key={m.instanceId} onClick={() => add("live", species(m))}>
+					{lang.t("Restore")} · {displayName}
+				</button>
+			);
+		});
+
 	return (
-		<>
+		<BoardTerms>
 			<div
 				ref={boardRef}
 				onPointerLeave={phaseLinks.clearHover}
@@ -812,16 +824,18 @@ export default function BoardView({
 						/>
 					) : (
 						<div className="EncounterBoard__form">
-							{coc && <CocPicker add={add}/>}
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
+							{coc && <div className="EncounterBoard__groupTitle">{lang.t("Encounter")}</div>}
 							<button
 								className="EncounterBoard__active"
 								onClick={() => add("tracker", "Participants")}
 							>
 								{lang.t(coc?"Participants":"Participants / Initiative Tracker")}
 							</button>
+							{coc && restoreButtons()}
+							{coc && <div className="EncounterBoard__groupTitle">{lang.t("Campaign")}</div>}
 							<div className="EncounterBoard__line">
-								{Object.entries(coc?{Bestiary:tabs.Monsters}:tabs).map(([name, value]) => (
+								{!coc && Object.entries(tabs).map(([name, value]) => (
 									<button key={name} onClick={() => setTab(value)}>
 										{lang.t(name)}
 									</button>
@@ -847,21 +861,13 @@ export default function BoardView({
 								</button>
 								<button onClick={openNotePicker}>{lang.t("Notes")}</button>
 							</div>
-							{gridMonsters
-								.filter((m) => b.hidden.includes(species(m)))
-								.map((m) => {
-									const rawName = String(m.name ?? "");
-									const displayName = rawName.replace(/\s+#\d+$/, "").trim() || rawName;
-									return (
-										<button key={m.instanceId} onClick={() => add("live", species(m))}>
-											{lang.t("Restore")} · {displayName}
-										</button>
-									);
-								})}
+							{!coc && restoreButtons()}
+							{coc && <div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>}
+							{coc && <CocPicker add={add} openBestiary={() => setTab(tabs.Monsters)}/>}
 						</div>
 					)}
 				</Modal>
 			)}
-		</>
+		</BoardTerms>
 	);
 }

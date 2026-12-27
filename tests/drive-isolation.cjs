@@ -192,6 +192,9 @@ async function sync(options = {}, mode = "manual") {
 						],
 			});
 		}
+		if (u.searchParams.has("fields")) {
+			return Response.json({appProperties:u.pathname.endsWith("/backup") ? {prmArchive:"v1"} : {prmCoc7Archive:"v1"}});
+		}
 		assert(u.pathname.endsWith("/backup"));
 		if (options.method === "PATCH") {
 			trashed = JSON.parse(options.body).trashed;
@@ -205,6 +208,8 @@ async function sync(options = {}, mode = "manual") {
 	assert.equal(copy.source, "device");
 	assert.equal(copy.size, bytes.length);
 	assert.deepEqual(await d.cloudBackups.read(copy.id), bytes);
+	await assert.rejects(d.cloudBackups.read("coc"), /game system/);
+	await assert.rejects(d.cloudBackups.remove("coc"), /game system/);
 	await d.cloudBackups.remove(copy.id);
 	assert.deepEqual(await d.cloudBackups.list(), []);
 	console.log("PASS");

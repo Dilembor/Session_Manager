@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, mkdir, writeFile, readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -39,6 +39,30 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		})]);
 		assert.equal((await api(main, "game-system?open=coc7")).port, second);
 		assert.equal((await api(coc, "game-system")).id, "coc7");
+		const drive = async (base,action,body={}) => {
+			const res = await fetch(base+"/api/drive/"+action,{method:"POST",headers:{
+				Origin:base,"X-DnD":"1","Content-Type":"application/json",
+			},body:JSON.stringify(body)});
+			if (!res.ok) throw Error(await res.text());
+			return res.json();
+		};
+		const login = await drive(coc,"login",{client_id:"fake.apps.googleusercontent.com",client_secret:"fake"});
+		assert.equal(new URL(login.url).searchParams.get("redirect_uri"),"http://localhost:"+port+"/api/drive/callback");
+		const accountHome = path.join(dir,"DnDSessionManager","DriveSQLite");
+		await mkdir(accountHome,{recursive:true});
+		const loginFile = path.join(accountHome,"account.json");
+		const loginData = JSON.stringify({id:"fake",email:"test@example.invalid",folder:"DnDFolder",startup:true});
+		await writeFile(loginFile,loginData);
+		const status = await drive(coc,"status");
+		assert.equal(status.email,"test@example.invalid");
+		assert.equal(status.folder,undefined);
+		assert.equal(status.startup,false);
+		await drive(coc,"auto",{mode:"exit",enabled:true});
+		assert.equal((await drive(coc,"status")).exit,true);
+		assert.equal((await drive(main,"status")).exit,false);
+		assert.equal(await readFile(loginFile,"utf8"),loginData);
+		await drive(coc,"disconnect");
+		assert.equal((await drive(main,"account")).email,null);
 		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[{source:"COC7",name:"Call of Cthulhu 7e"}]});
 		assert.deepEqual(await api(coc, "bestiary/sources"), ["COC7","CUSTOM"]);
 		const monsters = await api(coc,"bestiary/all");
@@ -102,6 +126,15 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		}
 		assert.equal((await api(main,"campaigns/arkham/sessions"))[0].name,"Castle");
 		assert.equal((await api(coc,"campaigns/arkham/sessions"))[0].name,"Harbor");
+		for (const [from,to] of [[main,coc],[coc,main]]) {
+			const archive = await (await fetch(from+"/api/export-all/archive")).blob();
+			const form = new FormData();
+			form.append("archive",archive,"backup.prma.gz");
+			for (const target of [from,to]) {
+				const preview = await fetch(target+"/api/backup-library/preview",{method:"POST",headers:{"X-PRM-Backup":"1"},body:form});
+				assert.equal(preview.status,target===from ? 200 : 400,await preview.text());
+			}
+		}
 	} finally {
 		child.kill();
 		await exit;

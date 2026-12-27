@@ -1,3 +1,4 @@
+import { checkArchiveSystem } from "../modules/backups/application/backupCommands.ts";
 import { libraryGate } from "../modules/backups/libraryGate.ts";
 import { backupCommands, backupLibrary, reviewBackup } from "../modules/backups/runtime.ts";
 import express, { type Request, type Response, type Router } from "express";
@@ -73,8 +74,9 @@ function createBackupsRouter({
 			);
 		}
 
+		let payload;
 		try {
-			return parseArchivePayload(req.file.buffer) as Record<string, unknown>;
+			payload = parseArchivePayload(req.file.buffer);
 		} catch {
 			throw createRequestValidationError(
 				[
@@ -87,6 +89,7 @@ function createBackupsRouter({
 				"Invalid archive file.",
 			);
 		}
+		return checkArchiveSystem(payload);
 	}
 
 	function campaignBundlesFromImportPayload(payload: unknown): Record<string, unknown>[] {
@@ -160,7 +163,7 @@ function createBackupsRouter({
 			} else if (action === "preview" || action === "restore") {
 				const bytes = req.file?.buffer ?? (await backupLibrary.read(id, cloud)).bytes;
 				const payload = assertValidRequest<Record<string, unknown>>(
-					parseArchivePayload(bytes),
+					checkArchiveSystem(parseArchivePayload(bytes), !cloud && !req.file),
 					validateCampaignArchiveEnvelope,
 					"archive",
 				);

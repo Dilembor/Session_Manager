@@ -1,3 +1,4 @@
+import { workerData } from "node:worker_threads";
 import zlib from "node:zlib";
 import type { HttpError } from "../../../shared/types.ts";
 import type { BackupRepository } from "./ports/backupRepository.ts";
@@ -16,6 +17,17 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 	return value === "append" || value === "replace_by_id" || value === "wipe_and_replace"
 		? value
 		: "append";
+}
+
+const coc = workerData?.system === "coc7";
+
+export function checkArchiveSystem(payload: Record<string,unknown>, trustedLocal = false) {
+	// Before system tags, only D&D used Drive. Keep old local copies in their own library usable.
+	if (trustedLocal && !payload?.gameSystem) return payload;
+	if ((payload?.gameSystem ?? "dnd55") !== (coc ? "coc7" : "dnd55")) {
+		throw Object.assign(new Error("This archive belongs to another game system or lacks a system tag."), {status:400});
+	}
+	return payload;
 }
 
 const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
@@ -52,6 +64,7 @@ function buildArchivePayload(
 ) {
 	return {
 		version: 3,
+		...(coc ? {gameSystem:"coc7"} : {}),
 		scope,
 		exportedAt: exportedAt.toISOString(),
 		campaigns,
@@ -60,7 +73,7 @@ function buildArchivePayload(
 }
 
 export function createDownload(payload: unknown, filename: string) {
-	const raw = Buffer.from(JSON.stringify(payload), "utf8");
+	const raw = Buffer.from(JSON.stringify(coc && payload && typeof payload === "object" && !Array.isArray(payload) ? {...payload, gameSystem:"coc7"} : payload), "utf8");
 	checkArchiveSize(raw);
 	return {
 		buffer: zlib.gzipSync(raw),

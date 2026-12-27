@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import BackupLibrary from "./BackupLibrary.tsx";
 import { formatBytes, lang } from "../../../shared/lib/index.js";
 import "../../../assets/components/DriveSync.css";
@@ -437,6 +438,9 @@ export default function DriveSync({
 	}
 	return (
 		<section className="DriveSync">
+			<small>{coc ? "Call of Cthulhu 7e" : "D&D 5.5"} · {lang.getLanguage()==="uk"
+				? "Спільний акаунт Google. Синхронізація, версії та резервні копії лише для цієї системи."
+				: "Shared Google account. Sync, versions and backups apply only to this system."}</small>
 			{section === "drive" && <h2>Google Drive</h2>}
 			{section === "drive" && (
 				<div role="status">
@@ -567,7 +571,7 @@ export default function DriveSync({
 						{lang.t("Backup history")}
 					</Button>{" "}
 					<Button variant="ghost" disabled={locked} onClick={() => void perform("disconnect")}>
-						{lang.t("Sign out")}
+						{lang.getLanguage()==="uk" ? "Вийти з Google в обох системах" : "Sign out of Google for both systems"}
 					</Button>
 				</>
 			) : (
