@@ -1,5 +1,4 @@
 import { useCreatureCatalog } from "../../../../entities/bestiary/index.js";
-import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
 import { Fragment } from "react";
@@ -132,8 +131,8 @@ export default function BoardView({
 	const panels = usePanelCatalog();
 	const tabs = useBoardTabs();
 	const BoardTerms = panels?.Terms ?? Fragment;
-	const [rulePage, setRulePage] = useState("");
-	const [tab, setTab] = useState<ReferenceTabId>();
+	const categories = panels?.categories ?? tabs;
+	const [category, setCategory] = useState("");
 
 	const [preview, setPreview] = useState<ReturnType<typeof planTileChange> | null>(null);
 	const boardRef = useRef<HTMLDivElement | null>(null);
@@ -252,8 +251,7 @@ export default function BoardView({
 	}
 	function close() {
 		setCell(null);
-		setRulePage("");
-		setTab(undefined);
+		setCategory("");
 		setEntityPicker(undefined);
 		setNotePicker(null);
 		setGallery(false);
@@ -731,13 +729,13 @@ export default function BoardView({
 					type="custom"
 					title={notePicker ? lang.t("Notes") : lang.t("Add panel")}
 					className={
-						tab ? undefined : "EncounterBoard__editorModal EncounterBoard__panelModal KeeperPanelModal"
+						category ? undefined : "EncounterBoard__editorModal EncounterBoard__panelModal KeeperPanelModal"
 					}
 					showFooter={false}
 					onConfirm={() => {}}
 					onCancel={close}
 				>
-					{panels && rulePage ? <panels.Picker key={rulePage} tab={rulePage} back={()=>setRulePage("")} add={add}/> : notePicker ? (
+					{notePicker ? (
 						<div className="EncounterBoard__form EncounterBoard__notePicker">
 							<button onClick={()=>setNotePicker(null)}>← {lang.t("Back")}</button>
 							<button
@@ -820,14 +818,14 @@ export default function BoardView({
 								);
 							})}
 						</div>
-					) : tab ? (<>
-						<div className="EncounterBoard__line"><button onClick={()=>setTab(undefined)}>← {lang.t("Back")}</button></div>
-						<EncounterRulesReferenceContent
+					) : category ? (<>
+						<div className="EncounterBoard__line"><button onClick={() => setCategory("")}>← {lang.t("Back")}</button></div>
+						{panels ? <panels.Picker tab={panels.categories[category]} add={add}/> : <EncounterRulesReferenceContent
 							forceTab
-							initialTab={tab}
+							initialTab={tabs?.[category]}
 							onSelectReference={(s) => add(s.tabId, s.name, s.item)}
 							selectionActionLabel={lang.t("Add panel")}
-						/></>
+						/>}</>
 					) : (
 						<div className="EncounterBoard__form">
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
@@ -861,13 +859,14 @@ export default function BoardView({
 								</button>
 								<button onClick={openNotePicker}>{lang.t("Notes")}</button>
 							</div>
-							{(panels || tabs) && <div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>}
-							{panels ? <panels.Categories select={setRulePage} openBestiary={() => setTab("bestiary")}/> : tabs &&
+							{categories && <>
+								<div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>
 								<div className="KeeperPickerGrid">
-									{Object.entries(tabs).map(([name, value]) => (
-										<button key={name} onClick={() => setTab(value)}>{lang.t(name)}</button>
+									{Object.keys(categories).map(name => (
+										<button key={name} onClick={() => setCategory(name)}>{lang.t(name)}</button>
 									))}
-								</div>}
+								</div>
+							</>}
 							{restoreButtons()}
 						</div>
 					)}

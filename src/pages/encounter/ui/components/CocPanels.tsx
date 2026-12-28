@@ -1,6 +1,7 @@
 import { systemApi } from "../../../../shared/lib/gameSystem.ts";
-import { withQuickRules, QuickRule, QuickSection, quickSections, quickCost, spellRows, type GrimoireSpell, DamageTable, RuleText, TermContext, buildTerms, type Entry, WeaponTable,  combatRules, CocRollTable, referenceTable, conditions, CocFlowcharts } from "../../../../widgets/rules-reference-modal/index.js";
-import { Icon } from "../../../../shared/ui/index.js";
+import { keeperTabs as sections, KeeperReference, withQuickRules, QuickRule, QuickSection, quickSections, quickCost, spellRows, type GrimoireSpell, DamageTable, RuleText, TermContext, buildTerms, type Entry, WeaponTable,  combatRules, CocRollTable, referenceTable, conditions, CocFlowcharts } from "../../../../widgets/rules-reference-modal/index.js";
+import { EncounterBestiary } from "./EncounterBestiary.tsx";
+import type { PanelCatalog } from "./PanelCatalog.ts";
 import cards from "../../../../../shared/cocQuickRules.json";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
 import { useRulesReferenceRuntime } from "../../../../features/rules-reference/index.js";
@@ -8,10 +9,6 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 
-const sections:Record<string,string> = {
-	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat", conditions:"Conditions",
-	wounds:"Wounds", sanity:"Sanity", skills:"Skills", magic:"Magic", spells:"Spells",
-};
 type Row = {profiles?:Row[];tab:string;name:string;title?:string;short?:string;en:string;uk:string};
 type Skill = Row & {entries:string[];base:string};
 type Item = {kind:string;name:string;data:Record<string,unknown>};
@@ -47,76 +44,39 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 	for(const [name,title] of [["Combat Flow","Бій"],["Damage & Healing","Шкода й лікування"]]) {
 		rows.push({tab:"flowcharts",name,title,uk:"",en:""});
 	}
-	const groups:Item[] = [["all","All Quick Rules","Усі швидкі правила"], ...quickSections].map(([id,en,title])=>({
+	return [...quickGroups(uk), ...rows.map(row => rulePanel(row,uk))];
+}
+
+function quickGroups(uk:boolean):Item[] {
+	return [["all","All Quick Rules","Усі швидкі правила"], ...quickSections].map(([id,en,title])=>({
 		kind:"variantrules", name:uk ? title : en,
 		data:{cocTab:"quick", quickSection:id, name:en, source:sections.quick},
 	}));
-	return groups.concat(rows.map(r=>({
-		// Reuse the board's existing reference tile storage.
+}
+
+function rulePanel(r:Row,uk:boolean):Item {
+	return {
 		kind:"variantrules", name:(uk && r.title) || r.name,
 		data:{cocTab:r.tab, ...(r.profiles?{profiles:r.profiles}:{}), name:r.name, source:sections[r.tab],
 			...(r.tab==="quick" ? {quickCost:quickCost(r.short??"")} : {}),
 			entries:r.profiles?[]:[r.tab==="skills" || r.tab==="spells" ? r.short : "",uk?r.uk:r.en].filter(Boolean)},
-	})));
+	};
 }
 
-export function CocCategories({select,openBestiary}:{select:(tab:string)=>void;openBestiary:()=>void}) {
-	return <div className="KeeperPickerGrid">
-		<button onClick={openBestiary}>{lang.t("Bestiary")}</button>
-		{Object.entries(sections).map(([key,label])=><button key={key} onClick={()=>select(key)}>{lang.t(label)}</button>)}
-	</div>;
-}
-
-export function CocPicker({add,tab,back}:{tab:string;back:()=>void;add:(kind:string,name:string,data:Record<string,unknown>)=>void}) {
-	const [section,select] = useState("");
-	const [items,set] = useState<Item[]>();
-	const [error,fail] = useState(false);
-	useEffect(()=>{
-		const controller = new AbortController();
-		cocPanels(controller.signal).then(set).catch(()=>{if(!controller.signal.aborted) fail(true);});
-		return ()=>controller.abort();
-	},[]);
+const KeeperPanelReference: PanelCatalog["Picker"] = ({tab,add}) => {
 	const uk = lang.getLanguage()==="uk";
-	const group = (id:string)=>items?.find(item=>item.data.quickSection===id);
-	const current = group(section);
-	const all = group("all");
-	const insert = (item:Item)=>add(item.kind,item.name,item.data);
-	const addLabel = (item:Item)=>(uk?"Додати розділ ":"Add section ")+item.name;
-	return <div className="EncounterBoard__form KeeperPicker">
-		<div className="KeeperPickerBar">
-			<button onClick={()=>section ? select("") : back()}><Icon name="back" size={16}/>{lang.t("Back")}</button>
-			<strong>{current?.name ?? lang.t(sections[tab])}</strong>
-			{current && <button className="EncounterBoard__active" onClick={()=>insert(current)}>＋ {uk?"Додати всі":"Add all"}</button>}
-		</div>
-		{!items ? lang.t(error?"Error":"Loading...") : tab!=="quick" ?
-			<div className="KeeperPickerGrid">
-				{items.filter(item=>item.data.cocTab===tab).map(item=>
-					<button key={item.name} onClick={()=>insert(item)}>{item.name}</button>)}
-			</div>
-		: !section ? <>
-			{all && <button className="EncounterBoard__active" onClick={()=>insert(all)}>＋ {all.name}</button>}
-			{quickSections.map(([id,,,icon])=>{
-				const item = group(id);
-				if (!item) return null;
-				return <div key={id} className="KeeperPickerRow">
-					<button onClick={()=>select(id)}>
-						<Icon name={icon} size={18}/>{item.name}
-						<small>{cards.filter(card=>card.section===id).length}</small> ›
-					</button>
-					<button aria-label={addLabel(item)} title={addLabel(item)} onClick={()=>insert(item)}><Icon name="plus" size={18}/></button>
-				</div>;
-			})}
-		</> : <div className="KeeperPickerGrid">
-			{cards.filter(card=>card.section===section).map(card=>{
-				const item = items.find(x=>x.data.cocTab==="quick" && !x.data.quickSection && x.data.name===card.name);
-				return item && <button key={card.name} onClick={()=>insert(item)}>
-					<img src={"/coc7/quick/"+card.picture+".png"} alt="" width={40} height={40}/>
-					{item.name}
-				</button>;
-			})}
-		</div>}
-	</div>;
-}
+	const insert = (item:Item) => add(item.kind,item.name,item.data);
+	return <KeeperReference initialTab={tab} BestiaryBrowser={EncounterBestiary}
+		panelActions={{
+			rule: row => insert(rulePanel(row,uk)),
+			group: id => {
+				const group = quickGroups(uk).find(item=>item.data.quickSection===id);
+				if (group) insert(group);
+			},
+			monster: monster => add("bestiary",monster.name,monster),
+		}}
+	/>;
+};
 
 export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:Record<string,unknown>}) {
 	const uk = lang.getLanguage()==="uk";
@@ -160,8 +120,8 @@ export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:R
 
 export const keeperPanels = {
 	Terms: KeeperTerms,
-	Picker: CocPicker,
-	Categories: CocCategories,
+	Picker: KeeperPanelReference,
+	categories: {Bestiary:"bestiary", ...Object.fromEntries(Object.entries(sections).map(([id,label])=>[label,id]))},
 	Tile: CocTile,
 	matches: (data: Record<string, unknown>) => Boolean(data.cocTab),
 	search: cocPanels,

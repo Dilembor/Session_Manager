@@ -20,8 +20,11 @@ import type { RulesReferenceModalContentInternalProps } from "./RulesReferenceMo
 import { useRulesReferenceModalRuntime } from "./RulesReferenceModalRuntime.tsx";
 import "./CocReference.css";
 
-const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Magic","Spells","Bestiary"];
-const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","magic","spells","bestiary"];
+export const keeperTabs:Record<string,string> = {
+	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat", conditions:"Conditions",
+	wounds:"Wounds", sanity:"Sanity", skills:"Skills", magic:"Magic", spells:"Spells",
+};
+const ids = [...Object.keys(keeperTabs), "bestiary"];
 const chapters: Record<string,string> = {
 	quick:"", rolls:"rules/game-system.html", combat:"rules/combat.html",
 	wounds:"rules/hit-points-wounds-and-healing.html", sanity:"rules/sanity.html",
@@ -69,7 +72,16 @@ function QuickNote({value,save}:{value:string;save:(text:string)=>void}) {
 	</>;
 }
 
-export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser}:RulesReferenceModalContentInternalProps) {
+type KeeperReferenceProps = Pick<RulesReferenceModalContentInternalProps,"BestiaryBrowser"|"initialName"> & {
+	initialTab?: string;
+	panelActions?: {
+		rule(row:Rule):void;
+		group(id:string):void;
+		monster(monster:import("../../../entities/bestiary/index.js").BestiaryMonster):void;
+	};
+};
+
+export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser,panelActions}:KeeperReferenceProps) {
 	const {navigationRequest, setModalOpen} = useRulesReferenceModalRuntime();
 	const uk = lang.getLanguage() === "uk";
 	const label = (r:Rule) => r.icon ? r.icon+" "+(uk && r.title ? r.title : r.name) : uk && r.title ? r.title : r.tab==="quick" ? r.name :
@@ -86,7 +98,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	const [query,search] = useState("");
 	const [spellSort,setSpellSort] = useState("name");
 	const [group,filter] = useState("");
-	const [history,setHistory] = useState([{tab:resolve(initialTab==="conditions" && !initialName ? "quick" : initialTab),name:initialName}]);
+	const [history,setHistory] = useState([{tab:resolve(!panelActions && initialTab==="conditions" && !initialName ? "quick" : initialTab),name:initialName}]);
 	const [pos,seek] = useState(0);
 	const {tab,name} = history[pos];
 	const tabsRef = useRevealSelectedTab(tab);
@@ -170,6 +182,8 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			<QuickNote value={prefs.notes[id]||""} save={value=>update({...prefs,notes:{...prefs.notes,[id]:value}})}/>
 		</article>;
 	}
+	const addLabel = lang.t("Add panel");
+	const diagram = name==="damage" ? "Damage & Healing" : "Combat Flow";
 	const empty = <p className="muted">{error?lang.t("Error"):!rows.length?lang.t("Loading..."):lang.t("No results")}</p>;
 	return <TermContext.Provider value={{split,open:(tabId,item)=>{
 		search("");filter("");
@@ -180,9 +194,9 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		seek(pos+1);
 	}}}><div className="RulesReferenceModalContent RulesReferenceModalContent__withTabs CoCRef">
 		<div ref={tabsRef} className={prefix+"tabs"} role="tablist" aria-label="CoC 7e">
-			{ids.map((id,i)=><button key={id} role="tab" aria-selected={tab===id}
+			{ids.map(id=><button key={id} role="tab" aria-selected={tab===id}
 				className={prefix+"tab"+(tab===id?" "+prefix+"tab__active":"")+(q&&matches.some(r=>r.tab===id)?" "+prefix+"tab__hasMatches":"")}
-				onClick={()=>navigate(id)}>{id==="flowcharts" ? (uk?"Схеми":"Flowcharts") : lang.t(tabs[i])}</button>)}
+				onClick={()=>navigate(id)}>{lang.t(keeperTabs[id] ?? "Bestiary")}</button>)}
 		</div>
 		<div className={prefix+"search"}>
 			{([-1,1] as const).map(d=><Button key={d} variant="ghost" icon={d<0?"back":"forward"} aria-label={lang.t(d<0?"Back":"Forward")} disabled={!history[pos+d]} onClick={()=>{search("");filter("");seek(pos+d);}}/>)}
@@ -200,15 +214,26 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			</select>}
 			{tab==="skills" && <select className="Input" aria-label={lang.t("Category")} value={group} onChange={e=>filter(e.target.value)}>
 				<option value="">{lang.t("All")}</option>{[...groups,"★"].map(g=><option key={g}>{g}</option>)}</select>}
+			{panelActions && tab!=="bestiary" && <Button icon="plus"
+				disabled={tab!=="quick" && tab!=="flowcharts" && !selected}
+				onClick={()=>{
+					if(tab==="quick") panelActions.group("all");
+					else if(tab==="flowcharts") panelActions.rule({
+						tab,name:diagram,title:name==="damage"?"Шкода й лікування":"Бій",en:"",uk:"",short:"",
+					});
+					else if(selected) panelActions.rule(selected);
+				}}>{tab==="quick" ? (uk?"Додати всі":"Add all") : addLabel}</Button>}
 		</div>
 		{localOnly && <p role="alert">{uk?"Зміни лише до закриття":"Changes are temporary"}</p>}
 		<div className={prefix+"panel"} role="tabpanel" data-reference-tab={tab}>
 			{tab==="flowcharts" ? <CocFlowcharts key={name} uk={uk} healing={name==="damage"}/>
-			:tab==="bestiary" ? <div className={prefix+"bestiaryBrowser"}><BestiaryBrowser hideSearchInput initialSearch={query} initialDetailedSearch initialSelectedName={name}/></div>
+			:tab==="bestiary" ? <div className={prefix+"bestiaryBrowser"}><BestiaryBrowser hideSearchInput initialSearch={query} initialDetailedSearch initialSelectedName={name} onSelectMonster={panelActions?.monster}/></div>
 			:tab==="quick" ? <div className="CoCRef__quick">{visible.length?sections.map(section=>{
 				const cards = visible.filter(row=>row.section===section[0]);
-				return cards.length ? <QuickSection key={section[0]} section={section}>
-					{cards.map(r=><QuickRule key={r.name} name={label(r)} cost={quickCost(r.short)} text={uk?r.uk:r.en}>{star(r)}</QuickRule>)}
+				return cards.length ? <QuickSection key={section[0]} section={section} action={panelActions && <Button variant="ghost" icon="plus" aria-label={addLabel+" · "+section[uk?2:1]} onClick={()=>panelActions.group(section[0])}/>}>
+					{cards.map(r=><QuickRule key={r.name} name={label(r)} cost={quickCost(r.short)} text={uk?r.uk:r.en}>{star(r)}
+						{panelActions && <Button variant="ghost" icon="plus" aria-label={addLabel+" · "+label(r)} onClick={()=>panelActions.rule(r)}/>}
+					</QuickRule>)}
 				</QuickSection> : null;
 			}):empty}</div>
 			:<div className={prefix+"main"}>

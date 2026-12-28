@@ -34,10 +34,10 @@ export function QuickRule({name,cost,text,children}:{name:string;cost:string;tex
 	</div></article>;
 }
 
-export function QuickSection({section,children}:{section:typeof sections[number];children:ReactNode}) {
+export function QuickSection({section,children,action}:{section:typeof sections[number];children:ReactNode;action?:ReactNode}) {
 	const [,en,uk,icon] = section;
 	return <section className="QuickSection">
-		<h3><Icon name={icon} size={16}/>{lang.getLanguage()==="uk"?uk:en}</h3>
+		<h3><Icon name={icon} size={16}/>{lang.getLanguage()==="uk"?uk:en}{action}</h3>
 		<div>{children}</div>
 	</section>;
 }

@@ -1933,31 +1933,9 @@ body:has(.EncounterBoard__editorModal) :is(.AiFloatingTriggerV2, .DiceCalculator
 	grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
 	gap: 8px;
 }
-.KeeperPickerGrid button, .KeeperPickerRow button, .KeeperPickerBar button {
+.KeeperPickerGrid button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
 }
-.KeeperPickerGrid button:has(img) {
-	flex-direction: column;
-	font-weight: 600;
-}
-.KeeperPickerGrid img { border-radius: 7px; }
-.KeeperPickerRow {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) 46px;
-	gap: 8px;
-}
-.KeeperPickerRow button:first-child { justify-content: flex-start; }
-.KeeperPickerRow small { margin-left: auto; color: var(--muted); }
-.KeeperPickerRow svg { color: var(--accent); }
-.KeeperPickerBar {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 10px;
-	padding-bottom: 12px;
-	border-bottom: 1px solid var(--border);
-}
-.KeeperPickerBar strong { margin-right: auto; }

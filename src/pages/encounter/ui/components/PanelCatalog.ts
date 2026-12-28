@@ -5,8 +5,8 @@ import type { ZoomProps } from "./KeeperImage.tsx";
 type Data = Record<string, unknown>;
 export interface PanelCatalog {
 	Terms: ComponentType<{ children: ReactNode }>;
-	Picker: ComponentType<{ tab: string; back(): void; add(kind: string, name: string, data: Data): void }>;
-	Categories: ComponentType<{select(tab:string):void; openBestiary():void}>;
+	Picker: ComponentType<{ tab: string; add(kind: string, name: string, data: Data): void }>;
+	categories: Record<string,string>;
 	Tile: ComponentType<ZoomProps & {name: string; data: Data}>;
 	matches(data: Data): boolean;
 	search(signal: AbortSignal): Promise<{kind: string; name: string; data: Data}[]>;

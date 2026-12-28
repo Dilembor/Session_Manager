@@ -43,6 +43,6 @@ export type { GrimoireSpell } from "./model/cocSpells.ts";
 export type { Entry } from "./model/cocTerms.ts";
 
 export { ReferenceContentProvider } from "./ui/ReferenceContent.ts";
-export { default as KeeperReference } from "./ui/CocReference.tsx";
+export { default as KeeperReference, keeperTabs } from "./ui/CocReference.tsx";
 export { default as DungeonReference } from "./ui/RulesReferenceModalContent.tsx";
 export type { ReferenceContent } from "./ui/ReferenceContent.ts";
