@@ -180,6 +180,7 @@ function EncounterCharacterModalOverlay({
 		<Modal
 			onConfirm={() => {}}
 			title={getEncounterCharacterDisplayName(modalCharacter)}
+			className="EncounterCharacterOverlays__modal EncounterCharacterOverlays__modal--create"
 			onCancel={onCloseCharacter}
 			showFooter={false}
 			type="custom"
@@ -190,6 +191,7 @@ function EncounterCharacterModalOverlay({
 				type="characters"
 				viewMode="modal"
 				showDeleteButton={false}
+				showHeader={false}
 				onChange={getModalCharacterOnChange(modalCharacter)}
 			/>
 		</Modal>
