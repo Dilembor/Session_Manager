@@ -69,3 +69,8 @@ export {
 export { getPreferredAiModel, rememberAiModel } from "./aiModelPreference.ts";
 
 export { lookupSource, setSourceCatalog } from "./sourceCatalog.ts";
+
+export {
+	confirmWithCtrlBypass,
+	isCtrlConfirmBypassActive,
+} from "./ctrlConfirmBypass.ts";

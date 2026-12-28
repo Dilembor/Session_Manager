@@ -1,7 +1,7 @@
 import "../../../assets/components/DriveSync.css";
 import { useEffect, useState, type ReactNode } from "react";
 import { backupApi } from "../../../features/backup/index.js";
-import { downloadBlob, formatBytes, lang } from "../../../shared/lib/index.js";
+import { confirmWithCtrlBypass, downloadBlob, formatBytes, lang } from "../../../shared/lib/index.js";
 import { Button, Checkbox, Select } from "../../../shared/ui/index.js";
 
 type Row = {
@@ -33,7 +33,7 @@ export async function restoreFile(file: File) {
 	const form = new FormData();
 	form.append("archive", file);
 	const preview = await backupApi.library<Preview>("preview", form);
-	if (!window.confirm(summary(preview))) return false;
+	if (!confirmWithCtrlBypass(summary(preview))) return false;
 	form.append("token", preview.token);
 	await backupApi.library("restore", form);
 	return true;
@@ -273,7 +273,7 @@ export default function BackupLibrary({
 								<Button
 									disabled={disabled}
 									onClick={() => {
-										if (window.confirm(t("Delete backup?") + " " + describe(row)))
+										if (confirmWithCtrlBypass(t("Delete backup?") + " " + describe(row)))
 											void run(async () => {
 												await backupApi.library("remove", { id: row.id, remote: row.remote });
 												setPreview(undefined);

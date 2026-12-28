@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { lang } from "../../../shared/lib/index.js";
-import { Button, Select, TextInput } from "../../../shared/ui/index.js";
+import { confirmWithCtrlBypass, lang } from "../../../shared/lib/index.js";
+import { Button, Select, TextInput, Tooltip } from "../../../shared/ui/index.js";
 import { libraryApi as api, type LibraryEntry, type LibraryState } from "../api/libraryApi.ts";
 import type { Connection, ListedModel } from "../api/connectionsApi.ts";
 import HubCatalog, { bytes } from "./HubCatalog.tsx";
@@ -14,7 +14,7 @@ function ModelHeading({ file }: { file: Pick<LibraryEntry, "repo" | "name" | "qu
 	const variant = file.quantization && (name.endsWith("-UD-" + file.quantization) ? "UD-" : "") + file.quantization;
 	const title = file.repo?.split("/").pop() || (variant && name.endsWith("-" + variant) ? name.slice(0, -variant.length - 1) : name);
 	return <div className="AiLibrary__heading">
-		<strong title={file.name}>{title}</strong>
+		<Tooltip content={file.name} delay={500}><strong>{title}</strong></Tooltip>
 		{variant && <span>{variant}</span>}
 	</div>;
 }
@@ -63,7 +63,7 @@ function LibraryItem({ file, act, models, connections }: Sources & { file: Libra
 				{provider.type === "ollama" && <div className="SettingsModal__modelRow">
 					<TextInput value={tag} placeholder={lang.t("New Ollama tag")} onChange={e => setTag(e.target.value)} />
 					<Button disabled={!tag.trim()} onClick={() => {
-						if (window.confirm(lang.t("Send {size} to {server} for import?", {
+						if (confirmWithCtrlBypass(lang.t("Send {size} to {server} for import?", {
 							size: bytes(file.size), server: provider.baseUrl,
 						}))) act(async () => {
 							await api.transfer(file.id, provider.id, tag);
@@ -92,10 +92,10 @@ function LibraryItem({ file, act, models, connections }: Sources & { file: Libra
 				{lang.t("Copy path")}
 			</Button>
 			<Button variant="ghost" onClick={() => {
-				if (window.confirm(lang.t("Remove from library without deleting files?"))) act(() => api.remove(file.id, false));
+				if (confirmWithCtrlBypass(lang.t("Remove from library without deleting files?"))) act(() => api.remove(file.id, false));
 			}}>{lang.t("Remove from library")}</Button>
 			{file.managed && file.available && <Button variant="ghost" onClick={() => {
-				if (window.confirm(lang.t("Delete all parts from disk?") + "\n" + file.location + "\n" + bytes(file.size))) {
+				if (confirmWithCtrlBypass(lang.t("Delete all parts from disk?") + "\n" + file.location + "\n" + bytes(file.size))) {
 					act(() => api.remove(file.id, true));
 				}
 			}}>{lang.t("Delete from disk")}</Button>}

@@ -25,7 +25,7 @@ import {
 	type SettingsSaveStatus,
 } from "../model/settingsModal.ts";
 import { getThemeDefinition } from "../model/theme.ts";
-import { formatBytes, lang } from "../../../shared/lib/index.js";
+import { formatBytes, isCtrlConfirmBypassActive, lang } from "../../../shared/lib/index.js";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
 import {
 	Button,
@@ -35,6 +35,7 @@ import {
 	Notification,
 	Select,
 	Switch,
+	Tooltip,
 } from "../../../shared/ui/index.js";
 import AiModelSetting from "./AiModelSetting.tsx";
 import ColorThemeSwitcher from "./ColorThemeSwitcher.tsx";
@@ -833,8 +834,14 @@ function SettingsStorageGroup({
 							key={segment.id}
 							className={`SettingsModal__storageSegment SettingsModal__storageSegment--${segment.id}`}
 							style={{ width: `${segment.percent}%` }}
-							title={`${getSegmentLabel(segment.id, summary.isGlobalScope)}: ${formatBytes(segment.bytes)} (${segment.percent}%)`}
-						/>
+						>
+							<Tooltip
+								className="SettingsModal__storageSegmentTrigger"
+								content={`${getSegmentLabel(segment.id, summary.isGlobalScope)}: ${formatBytes(segment.bytes)} (${segment.percent}%)`}
+							>
+								<span className="SettingsModal__storageSegmentHit" />
+							</Tooltip>
+						</div>
 					))}
 				</div>
 			)}
@@ -913,7 +920,11 @@ function SettingsStorageGroup({
 										variant="danger"
 										size={Button.SIZES.SMALL}
 										disabled={isAiEmpty || isBusy}
-										onClick={() => onRequestConfirm("ai-all")}
+										onClick={(event) =>
+											event.ctrlKey || isCtrlConfirmBypassActive()
+												? onConfirmAction("ai-all")
+												: onRequestConfirm("ai-all")
+										}
 									>
 										{lang.t("Clear all AI history")}
 									</Button>
@@ -921,7 +932,11 @@ function SettingsStorageGroup({
 										variant="ghost"
 										size={Button.SIZES.SMALL}
 										disabled={isBestiaryAiEmpty || isBusy}
-										onClick={() => onRequestConfirm("ai-bestiary")}
+										onClick={(event) =>
+											event.ctrlKey || isCtrlConfirmBypassActive()
+												? onConfirmAction("ai-bestiary")
+												: onRequestConfirm("ai-bestiary")
+										}
 									>
 										{lang.t("Bestiary only ({size})", {
 											size: formatBytes(summary.aiHistory.bestiaryBytes),
@@ -933,7 +948,11 @@ function SettingsStorageGroup({
 									variant="danger"
 									size={Button.SIZES.SMALL}
 									disabled={isAiEmpty || isBusy}
-									onClick={() => onRequestConfirm("ai-campaign")}
+									onClick={(event) =>
+										event.ctrlKey || isCtrlConfirmBypassActive()
+											? onConfirmAction("ai-campaign")
+											: onRequestConfirm("ai-campaign")
+									}
 								>
 									{lang.t("Clear AI history")}
 								</Button>
@@ -993,7 +1012,11 @@ function SettingsStorageGroup({
 										variant="danger"
 										size={Button.SIZES.SMALL}
 										disabled={isUndoEmpty || isBusy}
-										onClick={() => onRequestConfirm("undo-all")}
+										onClick={(event) =>
+											event.ctrlKey || isCtrlConfirmBypassActive()
+												? onConfirmAction("undo-all")
+												: onRequestConfirm("undo-all")
+										}
 									>
 										{lang.t("Clear all Undo/Redo")}
 									</Button>
@@ -1001,7 +1024,11 @@ function SettingsStorageGroup({
 										variant="ghost"
 										size={Button.SIZES.SMALL}
 										disabled={isAppUndoEmpty || isBusy}
-										onClick={() => onRequestConfirm("undo-application")}
+										onClick={(event) =>
+											event.ctrlKey || isCtrlConfirmBypassActive()
+												? onConfirmAction("undo-application")
+												: onRequestConfirm("undo-application")
+										}
 									>
 										{lang.t("Application only ({size})", {
 											size: formatBytes(summary.undoRedo.applicationBytes),
@@ -1013,7 +1040,11 @@ function SettingsStorageGroup({
 									variant="danger"
 									size={Button.SIZES.SMALL}
 									disabled={isUndoEmpty || isBusy}
-									onClick={() => onRequestConfirm("undo-campaign")}
+									onClick={(event) =>
+										event.ctrlKey || isCtrlConfirmBypassActive()
+											? onConfirmAction("undo-campaign")
+											: onRequestConfirm("undo-campaign")
+									}
 								>
 									{lang.t("Clear Undo/Redo")}
 								</Button>

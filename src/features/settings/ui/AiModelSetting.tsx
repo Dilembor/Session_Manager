@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getPreferredAiModel, lang, rememberAiModel } from "../../../shared/lib/index.js";
+import { confirmWithCtrlBypass, getPreferredAiModel, lang, rememberAiModel } from "../../../shared/lib/index.js";
 import { Button, Icon, Modal, Select, TextInput } from "../../../shared/ui/index.js";
 import { connectionsApi as api, type Connection, type ListedModel, type ModelOptions } from "../api/connectionsApi.ts";
 import ConnectionEditor, { type Execute } from "./ConnectionEditor.tsx";
@@ -16,7 +16,7 @@ function ModelEditor({ model, connection, execute, close }: {
 	const stored = connection.models.find(item => item.id === model.name);
 	const [options, change] = useState<ModelOptions>(stored?.options || {});
 	return (
-		<div className="AiManager__card">
+		<div className="AiManager AiManager__modelEditor">
 			<small>{model.remoteId}</small>
 			<small>{lang.t("Context window")} · {model.inputTokenLimit?.toLocaleString() ?? lang.t("Unknown")}</small>
 			<small>{(["vision", "stream", "json", "tools"] as const).map(key => {
@@ -105,7 +105,7 @@ function ConnectionCard({ item, execute, onEdit, error, count, selected }: {
 					</Button>
 					{item.type !== "gemini" && <Button variant="ghost" onClick={() => {
 						const active = item.models.some(model => model.id === selected);
-						if (window.confirm(lang.t(active ? "Remove this connection? Select another model before continuing."
+						if (confirmWithCtrlBypass(lang.t(active ? "Remove this connection? Select another model before continuing."
 							: "Remove this connection from PRM?"))) execute(() => api.remove(item.id));
 					}}>{lang.t("Delete")}</Button>}
 				</>}
@@ -207,6 +207,12 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 	const filter = query.trim().toLowerCase();
 	const visible = activeModels.filter(model =>
 		[model.displayName, model.remoteId, model.connectionName].some(value => value?.toLowerCase().includes(filter)));
+	const editingModel = tab === "My models" && editing
+		? activeModels.find(item => item.name === editing) ?? null
+		: null;
+	const editingConnection = editingModel
+		? connections.find(item => item.id === editingModel.connectionId) ?? null
+		: null;
 	return (
 		<fieldset className="AiManager" disabled={busy} aria-busy={busy}>
 			<div ref={toolbar} className="AiManager__row AiManager__toolbar">
@@ -333,12 +339,27 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 										<Icon name="settings" size={16} />
 									</Button>
 								</div>
-								{editing === model.name && <ModelEditor model={model} connection={item} execute={execute} close={() => edit(null)} />}
 							</div>
 						))}
 					</details>;
 				})}
 			</>}
+			{editingModel && editingConnection && (
+				<Modal
+					title={editingModel.displayName}
+					showFooter={false}
+					onConfirm={() => edit(null)}
+					onCancel={() => edit(null)}
+				>
+					<ModelEditor
+						key={editingModel.name}
+						model={editingModel}
+						connection={editingConnection}
+						execute={execute}
+						close={() => edit(null)}
+					/>
+				</Modal>
+			)}
 			{pendingDelete && (
 				<Modal
 					title={lang.t("Delete model")}

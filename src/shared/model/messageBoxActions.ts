@@ -1,3 +1,5 @@
+import { isCtrlConfirmBypassActive } from "../lib/ctrlConfirmBypass.ts";
+
 export const SHOW_MESSAGE_BOX = "messageBox/show";
 export const HIDE_MESSAGE_BOX = "messageBox/hide";
 
@@ -9,6 +11,11 @@ export interface MessageBoxPayload extends Record<string, unknown> {
 	message?: string;
 	isAlert?: boolean;
 	showInput?: boolean;
+	checkboxDefaultChecked?: boolean;
+	getConfirmValue?: (
+		value: MessageBoxValue,
+		checkboxValue: boolean,
+	) => MessageBoxValue;
 	onResolve?: (value: MessageBoxValue) => void;
 	onCancelAction?: () => void;
 }
@@ -72,10 +79,21 @@ export function prompt(payload: MessageBoxPayload): MessageBoxThunk {
 }
 
 export function confirm(payload: MessageBoxPayload): MessageBoxThunk {
-	return createMessageBoxThunk({
-		type: "confirm",
-		...payload,
-	});
+	return (dispatch) => {
+		if (!payload.showInput && !payload.isAlert && isCtrlConfirmBypassActive()) {
+			const checkboxValue = Boolean(payload.checkboxDefaultChecked);
+			const resolvedValue =
+				typeof payload.getConfirmValue === "function"
+					? payload.getConfirmValue(true, checkboxValue)
+					: true;
+			payload.onResolve?.(resolvedValue);
+			return Promise.resolve(resolvedValue);
+		}
+		return createMessageBoxThunk({
+			type: "confirm",
+			...payload,
+		})(dispatch);
+	};
 }
 
 export function hideMessageBox(): HideMessageBoxAction {

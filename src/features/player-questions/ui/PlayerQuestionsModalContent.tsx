@@ -14,7 +14,7 @@ import {
 import questionsCatalog from "../../../../database/questions.json";
 import randomEncountersCatalog from "../../../../database/random-encounters.json";
 import "../../../assets/components/PlayerQuestionsModalContent.css";
-import { lang, useDebounce } from "../../../shared/lib/index.js";
+import { isCtrlConfirmBypassActive, lang, useDebounce } from "../../../shared/lib/index.js";
 import {
 	Button,
 	ListCard,
@@ -657,7 +657,13 @@ export default function PlayerQuestionsModalContent({
 									aria-label={lang.t("Delete table")}
 									title={lang.t("Delete table")}
 									disabled={isSaving}
-									onClick={() => setConfirmDelete(true)}
+									onClick={(event) => {
+										if (event.ctrlKey || isCtrlConfirmBypassActive()) {
+											void handleConfirmDelete();
+										} else {
+											setConfirmDelete(true);
+										}
+									}}
 								/>
 							</div>
 						</div>
