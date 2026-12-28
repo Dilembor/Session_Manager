@@ -7,6 +7,7 @@ import type { MonsterData } from "../../entities/bestiary/index.js";
 import { encounter } from "../../../shared/game-systems/systems/coc7/encounter.ts";
 import { investigatorSheet } from "../../widgets/campaign-entity-card/index.js";
 import { dice } from "../../../shared/game-systems/systems/coc7/dice.ts";
+import { buildCocDemoCampaignBundle } from "../../features/campaign-create/index.js";
 export const ui = {
 	panels: keeperPanels,
 	content: { DiceText, RollTable: CocRollTable },
@@ -20,4 +21,5 @@ export const ui = {
 	encounter,
 	characters: investigatorSheet,
 	theme: { workspaceClass: "CthulhuWorkspace", accentAttribute: "data-coc-accent" },
+	buildDemoCampaignBundle: buildCocDemoCampaignBundle,
 };

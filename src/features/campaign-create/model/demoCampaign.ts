@@ -12,6 +12,9 @@ export interface DemoCampaignBundleOptions {
 }
 
 export type DemoCampaignBundle = {
+	systemId?: string;
+	gameSystem?: string;
+	dataVersion?: number;
 	meta: Record<string, unknown> & { id: string; name: string };
 	sessions: Array<{ fileName: string; content: Record<string, unknown> }>;
 	entities: {

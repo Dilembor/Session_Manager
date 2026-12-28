@@ -12,3 +12,4 @@ export {
 	type DemoCampaignBundle,
 	type DemoCampaignBundleOptions,
 } from "./model/demoCampaign.ts";
+export { buildCocDemoCampaignBundle } from "./model/cocDemoCampaign.ts";
