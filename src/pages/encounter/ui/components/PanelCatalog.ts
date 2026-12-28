@@ -3,6 +3,11 @@ import { createContext, useContext, type ComponentType, type ReactNode } from "r
 import type { ZoomProps } from "./KeeperImage.tsx";
 
 type Data = Record<string, unknown>;
+export interface PanelRuleLinkRef {
+	type: string;
+	name: string;
+	tab?: string;
+}
 export interface PanelCatalog {
 	Terms: ComponentType<{ children: ReactNode }>;
 	Picker: ComponentType<{ tab: string; add(kind: string, name: string, data: Data): void; tabsPrefix?: ReactNode }>;
@@ -10,6 +15,10 @@ export interface PanelCatalog {
 	Tile: ComponentType<ZoomProps & {name: string; data: Data}>;
 	matches(data: Data): boolean;
 	search(signal: AbortSignal): Promise<{kind: string; name: string; data: Data}[]>;
+	resolveRuleLink?(
+		ref: PanelRuleLinkRef,
+		signal: AbortSignal,
+	): Promise<{ kind: string; name: string; data: Data } | null>;
 }
 const Context = createContext<PanelCatalog | null>(null);
 export const PanelCatalogProvider = Context.Provider;

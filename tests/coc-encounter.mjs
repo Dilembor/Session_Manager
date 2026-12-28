@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import {afterArmor,armor,dexOrder,turnDex} from "../shared/game-systems/systems/coc7/encounter.ts";
 
 test("CoC armor reduces individual damage, never healing or absolute HP",()=>{
@@ -29,4 +30,23 @@ test("ready firearms shift only player firing order without stacking or changing
 	assert.equal(turnDex({...player,initiative:null}),null);
 	assert.equal(turnDex({...player,initiative:100}),150);
 	assert.equal(dexOrder({monsters:[{...player,cocFirearmReady:false},monster]}).monsters[0].dex,50);
+});
+
+test("CoC rule links and creature images are wired for Encounter board drag-and-drop",async()=>{
+	const [cocText, cocPanels, tokenSections, boardView] = await Promise.all([
+		fs.readFile("src/widgets/rules-reference-modal/ui/CocText.tsx","utf8"),
+		fs.readFile("src/pages/encounter/ui/components/CocPanels.tsx","utf8"),
+		fs.readFile("src/widgets/monster-stat-block/ui/MonsterStatBlockSections.tsx","utf8"),
+		fs.readFile("src/pages/encounter/ui/components/BoardView.tsx","utf8"),
+	]);
+	assert.match(cocText,/draggable/);
+	assert.match(cocText,/application\/x-prm-rules-link/);
+	assert.match(cocText,/JSON\.stringify\(\{type:kind,name:term\.name,tab:term\.tab\}\)/);
+	assert.match(cocPanels,/resolveRuleLink:\s*resolveCocRuleLink/);
+	assert.match(tokenSections,/if\s*\(hasValidSrc\)/);
+	assert.match(tokenSections,/application\/x-prm-image/);
+	assert.match(tokenSections,/url:\s*sources\.localSrc/);
+	assert.match(boardView,/types\.includes\("application\/x-prm-image"\)/);
+	assert.match(boardView,/addAtCell\(targetCell,\s*"image",\s*name,\s*\{\s*url\s*\}\)/);
+	assert.match(boardView,/panels\?\.resolveRuleLink/);
 });

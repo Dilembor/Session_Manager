@@ -379,13 +379,50 @@ export default function BoardView({
 			return;
 		}
 
+		const imagePayload = event.dataTransfer.getData("application/x-prm-image");
+		if (imagePayload) {
+			try {
+				const parsed = JSON.parse(imagePayload) as { name?: unknown; url?: unknown };
+				const url = typeof parsed?.url === "string" ? parsed.url.trim() : "";
+				if (!url) return;
+				const name =
+					typeof parsed?.name === "string" && parsed.name.trim()
+						? parsed.name.trim()
+						: lang.t("Image");
+				addAtCell(targetCell, "image", name, { url });
+			} catch {
+				warn(lang.t("Could not add item to panel."));
+			}
+			return;
+		}
+
 		const rulesLinkPayload = event.dataTransfer.getData("application/x-prm-rules-link");
 		if (!rulesLinkPayload) return;
 		try {
-			const parsed = JSON.parse(rulesLinkPayload) as { type?: unknown; name?: unknown };
+			const parsed = JSON.parse(rulesLinkPayload) as {
+				type?: unknown;
+				name?: unknown;
+				tab?: unknown;
+			};
 			const rawType = typeof parsed?.type === "string" ? parsed.type : "";
 			const rawName = typeof parsed?.name === "string" ? parsed.name.trim() : "";
+			const rawTab = typeof parsed?.tab === "string" ? parsed.tab.trim() : undefined;
 			if (!rawName) return;
+
+			if (panels?.resolveRuleLink) {
+				const panelItem = await panels.resolveRuleLink(
+					{ type: rawType, name: rawName, tab: rawTab },
+					new AbortController().signal,
+				);
+				if (panelItem) {
+					addAtCell(targetCell, panelItem.kind, panelItem.name, panelItem.data);
+					return;
+				}
+				if (rawType !== "creature" && rawType !== "bestiary") {
+					warn(lang.t("Could not find item: {name}", { name: rawName }));
+					return;
+				}
+			}
 
 			const config: Record<
 				string,
@@ -615,7 +652,8 @@ export default function BoardView({
 												const types = event.dataTransfer.types;
 												if (
 													types.includes("application/x-prm-participant") ||
-													types.includes("application/x-prm-rules-link")
+													types.includes("application/x-prm-rules-link") ||
+													types.includes("application/x-prm-image")
 												) {
 													event.preventDefault();
 													event.dataTransfer.dropEffect = "copy";

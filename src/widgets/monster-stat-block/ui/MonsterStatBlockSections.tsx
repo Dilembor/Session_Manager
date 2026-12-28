@@ -141,7 +141,17 @@ function MonsterTokenImage({
 					is_clickable: hasValidSrc,
 				})}
 				draggable
-				onDragStart={(event) => applyTokenDragPayload(event, dragPayload)}
+				onDragStart={(event) => {
+					applyTokenDragPayload(event, dragPayload);
+					if (hasValidSrc) {
+						event.stopPropagation();
+						event.dataTransfer.effectAllowed = "copy";
+						event.dataTransfer.setData(
+							"application/x-prm-image",
+							JSON.stringify({ name: previewTitle, url: sources.localSrc }),
+						);
+					}
+				}}
 				{...(hasValidSrc
 					? {
 							role: "button" as const,

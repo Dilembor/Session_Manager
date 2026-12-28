@@ -1,7 +1,7 @@
 import { systemApi } from "../../../../shared/lib/gameSystem.ts";
 import { keeperTabs as sections, KeeperReference, withQuickRules, QuickRule, QuickSection, quickSections, quickCost, spellRows, type GrimoireSpell, DamageTable, RuleText, TermContext, buildTerms, type Entry, WeaponTable,  combatRules, CocRollTable, referenceTable, conditions, CocFlowcharts } from "../../../../widgets/rules-reference-modal/index.js";
 import { EncounterBestiary } from "./EncounterBestiary.tsx";
-import type { PanelCatalog } from "./PanelCatalog.ts";
+import type { PanelCatalog, PanelRuleLinkRef } from "./PanelCatalog.ts";
 import cards from "../../../../../shared/cocQuickRules.json";
 import { KeeperZoom, type ZoomProps } from "./KeeperImage.tsx";
 import { useRulesReferenceRuntime } from "../../../../features/rules-reference/index.js";
@@ -118,6 +118,26 @@ export function CocTile({name,data,...zoomProps}:ZoomProps & {name:string;data:R
 	</div>;
 }
 
+async function resolveCocRuleLink(ref: PanelRuleLinkRef, signal: AbortSignal): Promise<Item | null> {
+	const targetName = ref.name.trim().toLowerCase();
+	if (!targetName) return null;
+	const targetTab = ref.tab?.trim().toLowerCase() ?? "";
+	const items = await cocPanels(signal);
+	const matchesName = (item: Item) =>
+		(typeof item.data.name === "string" && item.data.name.trim().toLowerCase() === targetName) ||
+		item.name.trim().toLowerCase() === targetName;
+	if (targetTab) {
+		const tabMatch = items.find(
+			(item) =>
+				typeof item.data.cocTab === "string" &&
+				item.data.cocTab.trim().toLowerCase() === targetTab &&
+				matchesName(item),
+		);
+		if (tabMatch) return tabMatch;
+	}
+	return items.find(matchesName) ?? null;
+}
+
 export const keeperPanels = {
 	Terms: KeeperTerms,
 	Picker: KeeperPanelReference,
@@ -125,4 +145,5 @@ export const keeperPanels = {
 	Tile: CocTile,
 	matches: (data: Record<string, unknown>) => Boolean(data.cocTab),
 	search: cocPanels,
+	resolveRuleLink: resolveCocRuleLink,
 };

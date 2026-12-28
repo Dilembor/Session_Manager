@@ -40,6 +40,16 @@ export function DiceText({text,current}:{text:string;current?:Pick<Entry,"name"|
 		return <Tooltip key={i} delay={350} content={<div className="CoCRef__preview"><strong>{title}</strong>
 			{description && <div>{hint?.description ?? description.split("\n\n")[0]}</div>}</div>}>
 			<button type="button" aria-label={hint ? part+" · "+title : undefined} className={"RulesLink RulesLink__"+kind+" CoCRef__term"}
+				draggable
+				onDragStart={e=>{
+					e.stopPropagation();
+					e.dataTransfer.setData(
+						"application/x-prm-rules-link",
+						JSON.stringify({type:kind,name:term.name,tab:term.tab}),
+					);
+					e.dataTransfer.setData("text/plain",term.name);
+					e.dataTransfer.effectAllowed="copy";
+				}}
 				onClick={e=>{e.stopPropagation();links.open(term.tab,term.name);}}>{part}</button>
 		</Tooltip>;
 	})}</>;
