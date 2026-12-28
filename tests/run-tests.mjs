@@ -178,6 +178,7 @@ import { classNames } from "../src/shared/lib/index.js";
 import {
 	applyTheme,
 	getThemeColorScheme,
+	getThemesForSystem,
 	isDarkTheme,
 	getNextTheme,
 	getThemeToggleIcon,
@@ -66509,7 +66510,7 @@ await run(
 	},
 );
 
-await run("theme model normalizes document theme values", () => {
+await run("theme model normalizes document theme values", async () => {
 	assert.equal(getNextTheme(THEMES.LIGHT), THEMES.DARK);
 	assert.equal(getNextTheme(THEMES.DARK), THEMES.LIGHT);
 	assert.equal(getThemeToggleIcon(THEMES.LIGHT), "moon");
@@ -66520,6 +66521,34 @@ await run("theme model normalizes document theme values", () => {
 	assert.equal(getThemeColorScheme(THEMES.DARK_ONYX), "dark");
 	assert.equal(isDarkTheme(THEMES.LIGHT_SLATE), false);
 	assert.equal(isDarkTheme(THEMES.DARK_MIDNIGHT), true);
+	assert.equal(getThemeColorScheme(THEMES.DND_TOME), "light");
+	assert.equal(getThemeColorScheme(THEMES.DND_DRAGONFIRE), "dark");
+	assert.equal(getThemeColorScheme(THEMES.DND_FEYWILD), "dark");
+	assert.equal(getThemeColorScheme(THEMES.COC_DOSSIER), "light");
+	assert.equal(getThemeColorScheme(THEMES.COC_INNSMOUTH), "dark");
+	assert.equal(getThemeColorScheme(THEMES.COC_CARCOSA), "dark");
+	assert.deepEqual(
+		getThemesForSystem("dnd55").map((item) => item.id),
+		[THEMES.DND_TOME, THEMES.DND_DRAGONFIRE, THEMES.DND_FEYWILD],
+	);
+	assert.deepEqual(
+		getThemesForSystem("coc7").map((item) => item.id),
+		[THEMES.COC_DOSSIER, THEMES.COC_INNSMOUTH, THEMES.COC_CARCOSA],
+	);
+	assert.deepEqual(getThemesForSystem("unknown"), []);
+	assert.deepEqual(getThemesForSystem(null), []);
+
+	const { normalizeSettings } = await import("../server/storage/settings.ts");
+	for (const themeId of [
+		THEMES.DND_TOME,
+		THEMES.DND_DRAGONFIRE,
+		THEMES.DND_FEYWILD,
+		THEMES.COC_DOSSIER,
+		THEMES.COC_INNSMOUTH,
+		THEMES.COC_CARCOSA,
+	]) {
+		assert.equal(normalizeSettings({ theme: themeId }).theme, themeId);
+	}
 
 	const previousDocument = globalThis.document;
 	const attributes = new Map();
@@ -66540,6 +66569,24 @@ await run("theme model normalizes document theme values", () => {
 		assert.equal(attributes.get("data-color-scheme"), "light");
 		applyTheme(THEMES.DARK_ASH);
 		assert.equal(attributes.get("data-theme"), "dark-ash");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.DND_TOME);
+		assert.equal(attributes.get("data-theme"), "dnd-tome");
+		assert.equal(attributes.get("data-color-scheme"), "light");
+		applyTheme(THEMES.DND_DRAGONFIRE);
+		assert.equal(attributes.get("data-theme"), "dnd-dragonfire");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.DND_FEYWILD);
+		assert.equal(attributes.get("data-theme"), "dnd-feywild");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.COC_DOSSIER);
+		assert.equal(attributes.get("data-theme"), "coc-dossier");
+		assert.equal(attributes.get("data-color-scheme"), "light");
+		applyTheme(THEMES.COC_INNSMOUTH);
+		assert.equal(attributes.get("data-theme"), "coc-innsmouth");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.COC_CARCOSA);
+		assert.equal(attributes.get("data-theme"), "coc-carcosa");
 		assert.equal(attributes.get("data-color-scheme"), "dark");
 		applyTheme("dark-forest");
 		assert.equal(attributes.get("data-theme"), "light");

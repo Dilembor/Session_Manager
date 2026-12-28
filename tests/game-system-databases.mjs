@@ -101,9 +101,12 @@ test("same process isolates HTTP, locks, realtime, prompts and restores", { time
 		}));
 		assert.deepEqual((await Promise.all([first.get(), second.get()])).map(c => [c.id, c.description]),
 			[["same", "dnd55"], ["same", "coc7"]]);
-		await dnd.settingsRepository.update({ campaignAiBasePrompts: { same: "dragon" } });
-		await coc.settingsRepository.update({ theme: "dark", campaignAiBasePrompts: { same: "deep" } });
-		assert.equal((await dnd.settingsRepository.read()).theme, "dark");
+		await dnd.settingsRepository.update({ theme: "dnd-dragonfire", campaignAiBasePrompts: { same: "dragon" } });
+		await coc.settingsRepository.update({ theme: "coc-innsmouth", language: "uk", campaignAiBasePrompts: { same: "deep" } });
+		assert.equal((await dnd.settingsRepository.read()).theme, "dnd-dragonfire");
+		assert.equal((await coc.settingsRepository.read()).theme, "coc-innsmouth");
+		assert.equal((await dnd.settingsRepository.read()).language, "uk");
+		assert.equal((await coc.settingsRepository.read()).language, "uk");
 		assert.equal((await dnd.settingsRepository.read()).campaignAiBasePrompts.same, "dragon");
 		assert.equal((await coc.settingsRepository.read()).campaignAiBasePrompts.same, "deep");
 		const snapshot = await coc.backupCommands.exportAllArchive();

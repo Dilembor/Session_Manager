@@ -48,7 +48,7 @@ function bindDatabase(db: SqliteStorage) {
 
 
 function scopedSettings(db: SqliteStorage, global: SettingsRepository): SettingsRepository {
-	const keys = ["campaignAiBasePrompts", "campaignImagePromptBasePrompts"];
+	const keys = ["theme", "campaignAiBasePrompts", "campaignImagePromptBasePrompts"];
 	async function access(patch?: SettingsRecord) {
 		const shared = { ...patch };
 		const prompts: SettingsRecord = {};

@@ -179,6 +179,7 @@ export {
 	THEME_IDS,
 	getThemeColorScheme,
 	getThemeDefinition,
+	getThemesForSystem,
 	isDarkTheme,
 	isSupportedTheme,
 	normalizeTheme,

@@ -6,7 +6,6 @@ import { basicSheet, CharacterSheetProvider, type CharacterSheet } from "../../w
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { systems } from "../../../shared/game-systems/registry.ts";
 import type { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
-import { useGameSystemAccent } from "../../features/settings/index.js";
 import { standardDice, type DiceRules } from "../../../shared/game-systems/contracts/DiceRules.ts";
 import { basicEncounter, type EncounterRules } from "../../../shared/game-systems/contracts/EncounterRules.ts";
 import { type ContentSlots, EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.js";
@@ -20,7 +19,7 @@ export interface GameUI {
 	catalog?: CreatureCatalog;
 	encounter?: EncounterRules;
 	characters?: CharacterSheet;
-	theme?: { workspaceClass: string; accentAttribute: string };
+	theme?: { workspaceClass: string };
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
 }
 
@@ -40,17 +39,14 @@ export function useGameSystem() {
 }
 
 export function GameSystemProvider({system, children}: {system: ActiveSystem; children: ReactNode}) {
-	const accent = useGameSystemAccent();
 	const {theme} = system.ui;
 	useEffect(() => {
 		if (!theme) return;
 		document.body.classList.add(theme.workspaceClass);
-		document.body.toggleAttribute(theme.accentAttribute, accent);
 		return () => {
 			document.body.classList.remove(theme.workspaceClass);
-			document.body.removeAttribute(theme.accentAttribute);
 		};
-	}, [accent, theme]);
+	}, [theme]);
 	return (
 		<Context.Provider value={system}>
 			<GameManifestProvider value={{ ...system.manifest, hasReference: !!system.ui.reference, hasCatalog: !!system.ui.catalog }}>

@@ -11,8 +11,7 @@ export {
 	getThemeColorScheme,
 	getThemeDefinition,
 	getThemeToggleIcon,
+	getThemesForSystem,
 	isDarkTheme,
 	normalizeTheme,
 } from "./model/theme.ts";
-
-export { useGameSystemAccent } from "./model/gameSystemAccent.ts";

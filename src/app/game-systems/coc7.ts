@@ -20,6 +20,6 @@ export const ui = {
 	},
 	encounter,
 	characters: investigatorSheet,
-	theme: { workspaceClass: "CthulhuWorkspace", accentAttribute: "data-coc-accent" },
+	theme: { workspaceClass: "CthulhuWorkspace" },
 	buildDemoCampaignBundle: buildCocDemoCampaignBundle,
 };

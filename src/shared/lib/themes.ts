@@ -11,6 +11,12 @@ export const THEMES = Object.freeze({
 	DARK_ASH: "dark-ash",
 	DARK_ABYSS: "dark-abyss",
 	DARK_ONYX: "dark-onyx",
+	DND_TOME: "dnd-tome",
+	DND_DRAGONFIRE: "dnd-dragonfire",
+	DND_FEYWILD: "dnd-feywild",
+	COC_DOSSIER: "coc-dossier",
+	COC_INNSMOUTH: "coc-innsmouth",
+	COC_CARCOSA: "coc-carcosa",
 } as const);
 
 export type Theme = (typeof THEMES)[keyof typeof THEMES];
@@ -29,6 +35,7 @@ export interface ThemeDefinition {
 	id: Theme;
 	labelKey: string;
 	colorScheme: ThemeColorScheme;
+	systemId?: "dnd55" | "coc7";
 	preview: ThemePreviewColors;
 }
 
@@ -189,6 +196,90 @@ export const THEME_DEFINITIONS: readonly ThemeDefinition[] = Object.freeze([
 			accent: "#38bdf8",
 		},
 	},
+	{
+		id: THEMES.DND_TOME,
+		labelKey: "Hero's Chronicle",
+		colorScheme: "light",
+		systemId: "dnd55",
+		preview: {
+			bg: "#f8f3e8",
+			sidebar: "#2e1519",
+			panel: "#fefcf7",
+			border: "#dfd2bc",
+			text: "#2a1c18",
+			accent: "#a6262e",
+		},
+	},
+	{
+		id: THEMES.DND_DRAGONFIRE,
+		labelKey: "Dragon's Hoard",
+		colorScheme: "dark",
+		systemId: "dnd55",
+		preview: {
+			bg: "#140f0e",
+			sidebar: "#1e1312",
+			panel: "#231918",
+			border: "#46312d",
+			text: "#f6ede8",
+			accent: "#e55b3c",
+		},
+	},
+	{
+		id: THEMES.DND_FEYWILD,
+		labelKey: "Feywild Twilight",
+		colorScheme: "dark",
+		systemId: "dnd55",
+		preview: {
+			bg: "#110f19",
+			sidebar: "#171422",
+			panel: "#1f1b2e",
+			border: "#3d3559",
+			text: "#f3effa",
+			accent: "#e082c8",
+		},
+	},
+	{
+		id: THEMES.COC_DOSSIER,
+		labelKey: "Arkham Dossier",
+		colorScheme: "light",
+		systemId: "coc7",
+		preview: {
+			bg: "#f2eee4",
+			sidebar: "#132321",
+			panel: "#faf7f0",
+			border: "#d2cab7",
+			text: "#1f2623",
+			accent: "#196855",
+		},
+	},
+	{
+		id: THEMES.COC_INNSMOUTH,
+		labelKey: "Innsmouth Harbor",
+		colorScheme: "dark",
+		systemId: "coc7",
+		preview: {
+			bg: "#0b1412",
+			sidebar: "#0f1c19",
+			panel: "#142420",
+			border: "#243e37",
+			text: "#e4f0ec",
+			accent: "#4ec9a3",
+		},
+	},
+	{
+		id: THEMES.COC_CARCOSA,
+		labelKey: "Yellow Sign",
+		colorScheme: "dark",
+		systemId: "coc7",
+		preview: {
+			bg: "#12110d",
+			sidebar: "#1a1812",
+			panel: "#211f17",
+			border: "#3d3828",
+			text: "#f0ece0",
+			accent: "#d4b44a",
+		},
+	},
 ]);
 
 export const THEME_IDS: readonly Theme[] = Object.freeze(
@@ -219,4 +310,11 @@ export function getThemeColorScheme(theme: unknown): ThemeColorScheme {
 
 export function isDarkTheme(theme: unknown): boolean {
 	return getThemeColorScheme(theme) === "dark";
+}
+
+export function getThemesForSystem(
+	systemId?: string | null,
+): readonly ThemeDefinition[] {
+	if (!systemId) return [];
+	return THEME_DEFINITIONS.filter((item) => item.systemId === systemId);
 }

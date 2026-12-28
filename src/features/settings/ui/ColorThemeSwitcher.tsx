@@ -1,24 +1,30 @@
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import "../../../assets/components/ColorThemeSwitcher.css";
 import { classNames, lang } from "../../../shared/lib/index.js";
 import { Icon } from "../../../shared/ui/index.js";
 import {
 	THEME_DEFINITIONS,
+	getThemesForSystem,
 	normalizeTheme,
 	type Theme,
 	type ThemeDefinition,
 } from "../model/theme.ts";
 
+type ThemeIconName = ComponentProps<typeof Icon>["name"];
+
 export interface ColorThemeSwitcherProps {
 	theme: Theme;
 	onChange: (theme: Theme) => void;
+	systemId?: string;
+	systemName?: string;
+	systemIcon?: ThemeIconName;
 }
 
 const LIGHT_THEMES = THEME_DEFINITIONS.filter(
-	(definition) => definition.colorScheme === "light",
+	(definition) => !definition.systemId && definition.colorScheme === "light",
 );
 const DARK_THEMES = THEME_DEFINITIONS.filter(
-	(definition) => definition.colorScheme === "dark",
+	(definition) => !definition.systemId && definition.colorScheme === "dark",
 );
 
 function createSwatchStyle(definition: ThemeDefinition): CSSProperties {
@@ -40,7 +46,7 @@ function ThemeGroup({
 	onSelect,
 }: {
 	title: string;
-	icon: "sun" | "moon";
+	icon: ThemeIconName;
 	themes: readonly ThemeDefinition[];
 	activeTheme: Theme;
 	onSelect: (theme: Theme) => void;
@@ -101,8 +107,12 @@ function ThemeGroup({
 export default function ColorThemeSwitcher({
 	theme: currentTheme,
 	onChange,
+	systemId,
+	systemName,
+	systemIcon,
 }: ColorThemeSwitcherProps) {
 	const activeTheme = normalizeTheme(currentTheme);
+	const systemThemes = getThemesForSystem(systemId);
 
 	return (
 		<div
@@ -110,6 +120,17 @@ export default function ColorThemeSwitcher({
 			role="radiogroup"
 			aria-label={lang.t("Theme")}
 		>
+			{systemThemes.length > 0 && (
+				<ThemeGroup
+					title={lang.t("{system} themes", {
+						system: systemName || systemId || "",
+					})}
+					icon={systemIcon || "dice"}
+					themes={systemThemes}
+					activeTheme={activeTheme}
+					onSelect={onChange}
+				/>
+			)}
 			<ThemeGroup
 				title={lang.t("Light themes")}
 				icon="sun"

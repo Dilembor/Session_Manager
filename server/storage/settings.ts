@@ -48,6 +48,12 @@ const SUPPORTED_SETTINGS_THEMES = new Set([
 	"dark-ash",
 	"dark-abyss",
 	"dark-onyx",
+	"dnd-tome",
+	"dnd-dragonfire",
+	"dnd-feywild",
+	"coc-dossier",
+	"coc-innsmouth",
+	"coc-carcosa",
 ]);
 
 export function normalizeSettings(raw: Record<string, unknown> = {}): Record<string, unknown> {
