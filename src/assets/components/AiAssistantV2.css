@@ -2011,8 +2011,9 @@ button.AiActionCardV2__statPill { cursor: pointer; }
 
 .AiModelSelectorDropdownV2__item {
 	display: flex;
-	flex-direction: column;
-	gap: 3px;
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
 	padding: 7px 10px;
 	border-radius: 7px;
 	border: 1px solid transparent;
@@ -2020,6 +2021,44 @@ button.AiActionCardV2__statPill { cursor: pointer; }
 	text-align: left;
 	cursor: pointer;
 	transition: background 0.15s, border-color 0.15s;
+}
+
+.AiModelSelectorDropdownV2__itemSelect {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	text-align: left;
+	cursor: pointer;
+	color: inherit;
+}
+
+.AiModelSelectorDropdownV2__favBtn {
+	width: var(--size-6);
+	height: var(--size-6);
+	min-width: var(--size-6);
+	min-height: var(--size-6);
+	padding: 0;
+	border: unset;
+	flex: 0 0 auto;
+}
+
+.AiModelSelectorDropdownV2__favBtn .Icon {
+	width: 14px;
+	height: 14px;
+}
+
+.AiModelSelectorDropdownV2__favBtn.is_active .Icon {
+	fill: var(--accent);
+	color: var(--accent);
+}
+
+.AiModelSelectorDropdownV2__favBtn:hover .Icon {
+	color: var(--accent);
 }
 
 .AiModelSelectorDropdownV2__item:hover {

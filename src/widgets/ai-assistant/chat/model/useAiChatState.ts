@@ -131,6 +131,7 @@ function mapApiModelsToOptions(models: AiModelDescriptor[]): AiModelOption[] {
 			id: descriptor.name,
 			category: descriptor.category,
 			adapter: descriptor.adapter,
+			favorite: Boolean(descriptor.favorite),
 			name: descriptor.displayName || preset?.name || descriptor.name,
 			description: descriptor.description || presetDesc || lang.t("Gemini model"),
 			badge: descriptor.connectionName || (preset?.badge ? lang.t(preset.badge) : undefined),
@@ -852,6 +853,25 @@ export function useAiChatState({
 			void persistActiveChatPatch({ model: modelId });
 		},
 		[persistActiveChatPatch, availableModels],
+	);
+
+	const toggleModelFavorite = useCallback(
+		async (modelId: string, favorite: boolean) => {
+			try {
+				await aiApi.setAiModelFavorite(modelId, favorite);
+				setRawApiModels((prev) =>
+					prev
+						.map((item) => (item.name === modelId ? { ...item, favorite } : item))
+						.sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite))),
+				);
+				window.dispatchEvent(new Event("prm:ai-model-changed"));
+			} catch (error) {
+				setErrorMessage(
+					getErrorMessage(error, lang.t("Failed to update AI model.")),
+				);
+			}
+		},
+		[],
 	);
 
 	const setContextSettings = useCallback(
@@ -1829,6 +1849,7 @@ export function useAiChatState({
 		activeSession,
 		activeSessionId: activeSession.id,
 		availableModels,
+		toggleModelFavorite,
 		availableImageModels,
 		selectedImageModel,
 		inputValue,

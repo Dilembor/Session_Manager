@@ -64,6 +64,7 @@ export default function AiAssistantPanelV2({
 		activeSession,
 		activeSessionId,
 		availableModels,
+		toggleModelFavorite,
 		availableImageModels,
 		selectedImageModel,
 		inputValue,
@@ -519,6 +520,7 @@ export default function AiAssistantPanelV2({
 							onSelectModel={
 								isImageModelSelectionActive ? setSelectedImageModel : setSelectedModel
 							}
+							onToggleFavorite={isImageModelSelectionActive ? undefined : toggleModelFavorite}
 							title={isImageModelSelectionActive ? lang.t("Image model") : undefined}
 							ariaLabel={
 								isImageModelSelectionActive ? lang.t("Select image model") : undefined

@@ -8,6 +8,7 @@ export interface AiModelDescriptor {
 	adapter?: "gemini" | "ollama" | "openai";
 	connectionName?: string;
 	capabilities?: { vision?: boolean; json?: boolean; stream?: boolean; tools?: boolean };
+	favorite?: boolean;
 	name: string;
 	displayName: string;
 	description?: string;
@@ -607,5 +608,10 @@ export const aiApi = {
 			method: "POST",
 			body: JSON.stringify(payload),
 			...options,
+		}),
+	setAiModelFavorite: (modelId: string, favorite: boolean) =>
+		request<{ ok: boolean }>(`/ai/connections/models/${encodeURIComponent(modelId)}`, {
+			method: "PATCH",
+			body: JSON.stringify({ favorite, merge: true }),
 		}),
 };

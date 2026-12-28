@@ -213,6 +213,7 @@ export interface AiCommandItem {
 export interface AiModelOption {
 	category?: "local" | "cloud";
 	adapter?: string;
+	favorite?: boolean;
 	id: string;
 	name: string;
 	description: string;

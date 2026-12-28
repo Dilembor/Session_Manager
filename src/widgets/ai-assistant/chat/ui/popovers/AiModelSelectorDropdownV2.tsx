@@ -3,7 +3,7 @@ import { lang } from "../../../../../shared/lib/index.js";
 import {
 	formatCompactContextWindow,
 } from "../../model/aiChatLocalization.ts";
-import { SelectTabs } from "../../../../../shared/ui/index.js";
+import { Button, SelectTabs, Tooltip } from "../../../../../shared/ui/index.js";
 import { getAiModelGroups } from "../../../../../features/ai/ui/index.js";
 import type { AiModelOption } from "../../model/aiChatTypes.ts";
 import { useDismissablePopover } from "./useDismissablePopover.ts";
@@ -14,6 +14,7 @@ interface AiModelSelectorDropdownV2Props {
 	models?: readonly AiModelOption[];
 	selectedModel: string;
 	onSelectModel: (modelId: string) => void;
+	onToggleFavorite?: (modelId: string, favorite: boolean) => void;
 	title?: string;
 	ariaLabel?: string;
 	triggerSelector?: string;
@@ -32,13 +33,14 @@ export default function AiModelSelectorDropdownV2({
 	models = [],
 	selectedModel,
 	onSelectModel,
+	onToggleFavorite,
 	title,
 	ariaLabel,
 	triggerSelector = ".AiChatComposerV2__modelPill",
 	imageOnly = false,
 }: AiModelSelectorDropdownV2Props) {
 	const ref = useRef<HTMLDivElement>(null);
-	const selectedItemRef = useRef<HTMLButtonElement>(null);
+	const selectedItemRef = useRef<HTMLDivElement>(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [tab, setTab] = useState<number | null>(null);
 	const groups = getAiModelGroups(models);
@@ -136,50 +138,78 @@ export default function AiModelSelectorDropdownV2({
 						const isSelected = model.id === selectedModel;
 						const hasDesc = shouldShowModelDescription(model);
 						return (
-							<button
+							<div
 								key={model.id}
 								ref={isSelected ? selectedItemRef : undefined}
-								type="button"
 								className={`AiModelSelectorDropdownV2__item ${isSelected ? "is-selected" : ""}`}
-								onClick={() => onSelectModel(model.id)}
 							>
-								<div className="AiModelSelectorDropdownV2__itemRow">
-									<div className="AiModelSelectorDropdownV2__nameGroup">
-										<span className="AiModelSelectorDropdownV2__name">{model.name}</span>
-										{model.badge && (
-											<span className="AiModelSelectorDropdownV2__badge">{model.badge}</span>
-										)}
+								<button
+									type="button"
+									className="AiModelSelectorDropdownV2__itemSelect"
+									onClick={() => onSelectModel(model.id)}
+								>
+									<div className="AiModelSelectorDropdownV2__itemRow">
+										<div className="AiModelSelectorDropdownV2__nameGroup">
+											<span className="AiModelSelectorDropdownV2__name">{model.name}</span>
+											{model.badge && (
+												<span className="AiModelSelectorDropdownV2__badge">{model.badge}</span>
+											)}
+										</div>
+										<div className="AiModelSelectorDropdownV2__rightMeta">
+											{model.contextWindow && (
+												<Tooltip
+													content={lang.t("Context window: {window}", {
+														window: model.contextWindow,
+													})}
+												>
+													<span className="AiModelSelectorDropdownV2__contextPill">
+														{formatCompactContextWindow(model.contextWindow)}
+													</span>
+												</Tooltip>
+											)}
+											{isSelected && (
+												<svg
+													className="AiModelSelectorDropdownV2__check"
+													width="15"
+													height="15"
+													viewBox="0 0 24 24"
+													fill="none"
+													stroke="currentColor"
+													strokeWidth="2.5"
+												>
+													<polyline points="20 6 9 17 4 12" />
+												</svg>
+											)}
+										</div>
 									</div>
-									<div className="AiModelSelectorDropdownV2__rightMeta">
-										{model.contextWindow && (
-											<span
-												className="AiModelSelectorDropdownV2__contextPill"
-												title={lang.t("Context window: {window}", {
-													window: model.contextWindow,
-												})}
-											>
-												{formatCompactContextWindow(model.contextWindow)}
-											</span>
+									{hasDesc && (
+										<div className="AiModelSelectorDropdownV2__desc">{model.description}</div>
+									)}
+								</button>
+								{!imageOnly && onToggleFavorite && (
+									<Button
+										variant="ghost"
+										size={Button.SIZES.SMALL}
+										icon="star"
+										className={
+											model.favorite
+												? "AiModelSelectorDropdownV2__favBtn is_active"
+												: "AiModelSelectorDropdownV2__favBtn"
+										}
+										title={lang.t(
+											model.favorite ? "Remove from favorites" : "Add to favorites",
 										)}
-										{isSelected && (
-											<svg
-												className="AiModelSelectorDropdownV2__check"
-												width="15"
-												height="15"
-												viewBox="0 0 24 24"
-												fill="none"
-												stroke="currentColor"
-												strokeWidth="2.5"
-											>
-												<polyline points="20 6 9 17 4 12" />
-											</svg>
-										)}
-									</div>
-								</div>
-								{hasDesc && (
-									<div className="AiModelSelectorDropdownV2__desc">{model.description}</div>
+										aria-label={`${lang.t(
+											model.favorite ? "Remove from favorites" : "Add to favorites",
+										)}: ${model.name}`}
+										aria-pressed={Boolean(model.favorite)}
+										onClick={(event) => {
+											event.stopPropagation();
+											onToggleFavorite(model.id, !model.favorite);
+										}}
+									/>
 								)}
-							</button>
+							</div>
 						);
 					})
 				)}
