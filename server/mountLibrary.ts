@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import type { SystemContext } from "./modules/gameSystems/databases.ts";
 import { createWriteGuard } from "./modules/backups/libraryGate.ts";
 import { createHistoryTracking } from "./modules/history/http/historyTrackingMiddleware.ts";
-import aiRouter from "./routes/ai.ts";
+import { createAiRouter } from "./routes/ai.ts";
 import { createAssetsRouter } from "./routes/assets.ts";
 import { createBackupsRouter } from "./routes/backups.ts";
 import { createBestiaryRouter } from "./routes/bestiary.ts";
@@ -78,6 +78,6 @@ export function mountLibrary(app: Express, context: SystemContext) {
 	app.use("/api/random-tables", createRandomTablesRouter(context));
 	app.use("/api/encounter-templates", createEncounterTemplatesRouter(context));
 	app.use("/api/spells", createSpellsRouter(context));
-	if ("assistant" in context.manifest && context.manifest.assistant) app.use("/api/ai", aiRouter);
+	if (context.assistant) app.use("/api/ai", createAiRouter(context.assistant, historyService));
 	else app.use("/api/ai", (_req, res) => { res.sendStatus(403); });
 }

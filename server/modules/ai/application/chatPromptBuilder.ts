@@ -1,7 +1,7 @@
 import { plainNoteText } from "../../../../shared/notePreview.ts";
 import { createHash } from "node:crypto";
 import type { SqliteStorage } from "../../../storage.ts";
-import { buildChatSystemInstruction } from "../../gameSystems/aiInstructions.ts";
+import { assistantName, buildChatSystemInstruction } from "../../gameSystems/aiInstructions.ts";
 export { buildChatSystemInstruction };
 import { hydrateEncounterContext } from "./encounterBestiaryContext.ts";
 import { normalizeBoardState, type Board } from "../../../../shared/encounterBoard.ts";
@@ -1016,7 +1016,7 @@ export async function compactChatHistoryIfNeeded(
 			...(signal ? { signal } : {}),
 			...(contextLength ? { contextLength } : {}),
 			modelName,
-			systemInstruction: `Summarize this D&D campaign assistant conversation concisely in ${targetLang}. Preserve key narrative decisions, created/modified entities, exact IDs/names, and active quest/scene facts.`,
+			systemInstruction: `Summarize this ${assistantName()} campaign assistant conversation concisely in ${targetLang}. Preserve key narrative decisions, created/modified entities, exact IDs/names, and active quest/scene facts.`,
 			useJsonResponse: false,
 			userPrompt: [
 				chat?.summary ? `Previous summary:\n${chat.summary}` : "",

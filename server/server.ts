@@ -9,6 +9,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { withAssistant } from "./modules/gameSystems/aiInstructions.ts";
 import { recoverPendingChatPlans } from "./aiResponseHistoryService.ts";
 
 import { systems } from "../shared/game-systems/registry.ts";
@@ -109,7 +110,8 @@ import { modelLibrary } from "./modules/ai/application/modelLibraryCommands.ts";
 const assistant = manifests.some(manifest => "assistant" in manifest && manifest.assistant);
 Promise.resolve()
 	.then(() =>
-		assistant ? recoverPendingChatPlans((error) => console.error(error.message)) : undefined,
+		Promise.all(contexts.map(({ assistant: scope }) => scope && withAssistant(scope, () =>
+			recoverPendingChatPlans((error) => console.error(error.message))))),
 	)
 	.then(() => {
 		if (assistant) modelLibrary();

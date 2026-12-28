@@ -7,6 +7,8 @@ export const manifest = {
 	contractVersion: 1,
 	version: "1.0.0",
 	dataVersion: 1,
+	assistant: true,
+	fixedRuleset: "CoC 7e",
 	presets: madnessTables,
 	mediaFolders: ["coc7"],
 	catalogCache: "no-store",

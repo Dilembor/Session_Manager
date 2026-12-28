@@ -18,6 +18,8 @@ export interface ChatInstructionOptions {
 }
 
 export interface ServerModule {
+	generationRules?: string;
+	preferredSource?: string;
 	chatInstructions?(options: ChatInstructionOptions): string;
 	characterRules: CharacterRules;
 	encounterRules: EncounterRules;

@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 import { request } from "../../../shared/api/index.ts";
 
 export type AiHistoryId = string | number;
@@ -385,7 +386,7 @@ function jobPath(scope: string, id?: string) {
 export const aiApi = {
 	watchJobs(scope: string, onJobs: (jobs: ChatJob[]) => void) {
 		const jobs = new Map<string, ChatJob>();
-		const source = new EventSource(jobPath(scope, "events"));
+		const source = new EventSource(systemApi(jobPath(scope, "events")));
 		let disposed = false;
 		let fallback: number | undefined;
 		async function poll() {

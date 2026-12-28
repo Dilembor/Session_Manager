@@ -1,4 +1,4 @@
-import storage from "../storage.ts";
+import { aiStorage } from "../modules/gameSystems/aiInstructions.ts";
 import {
 	buildAiRequestSnapshot,
 	formatGeneratedContentForHistory,
@@ -300,7 +300,7 @@ class AiHistoryWriter {
 	}
 
 	async addResponse(payload: AnyRecord): Promise<AnyRecord> {
-		return storage.addAiResponse(payload) as Promise<AnyRecord>;
+		return aiStorage().addAiResponse(payload) as Promise<AnyRecord>;
 	}
 
 	async addSavedOrEphemeral(
@@ -308,7 +308,7 @@ class AiHistoryWriter {
 		responsePayload: AnyRecord,
 	): Promise<AnyRecord> {
 		return (this.shouldSave(requestPayload)
-			? storage.addAiResponse(responsePayload)
+			? aiStorage().addAiResponse(responsePayload)
 			: this.createEphemeral(responsePayload)) as Promise<AnyRecord>;
 	}
 
@@ -325,7 +325,7 @@ class AiHistoryWriter {
 				historyUserInstructions,
 			}),
 		);
-		return storage.addAiResponse(
+		return aiStorage().addAiResponse(
 			createPendingResponsePayload({
 				payload,
 				path,
@@ -353,7 +353,7 @@ class AiHistoryWriter {
 				historyUserInstructions,
 			}),
 		);
-		return storage.addAiResponse(
+		return aiStorage().addAiResponse(
 			createFailedResponsePayload({
 				payload,
 				path,

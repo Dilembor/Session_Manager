@@ -1,4 +1,4 @@
-import storage from "../storage.ts";
+import { aiStorage } from "../modules/gameSystems/aiInstructions.ts";
 import { applyAiOperations } from "../aiPatchService.ts";
 import { buildCustomMonsterChangeResources } from "../aiResponseHistoryService.ts";
 
@@ -93,7 +93,7 @@ class CampaignAiFlow {
 		}
 
 		const targetCampaignSlug = String(pathRecord.campaign || "");
-		const beforeApplyBundle = await storage.exportCampaignBundle(targetCampaignSlug);
+		const beforeApplyBundle = await aiStorage().exportCampaignBundle(targetCampaignSlug);
 		const applyArgs = {
 			payload: generatedContent as AnyRecord | null | undefined,
 			campaignSlug: String(pathRecord.campaign || ""),
@@ -113,11 +113,11 @@ class CampaignAiFlow {
 		};
 
 		if (!autoApplyAiChanges) {
-			const { applied, previewBundle } = await storage.withCampaignPreview(
+			const { applied, previewBundle } = await aiStorage().withCampaignPreview(
 				targetCampaignSlug,
 				async () => {
 					const previewApplied = await applyAiOperations(applyArgs);
-					const exported = await storage.exportCampaignBundle(targetCampaignSlug);
+					const exported = await aiStorage().exportCampaignBundle(targetCampaignSlug);
 					return { applied: previewApplied, previewBundle: exported };
 				},
 			);

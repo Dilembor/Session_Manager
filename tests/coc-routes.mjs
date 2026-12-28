@@ -132,6 +132,17 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			assert.deepEqual(await api(base, "campaigns"), []);
 			const {slug} = await api(base, "campaigns", {name:"Arkham"});
 			const root = "campaigns/" + slug;
+			const chats = "ai/chats?campaign=" + slug;
+			assert.deepEqual(await api(base, chats), []);
+			const chat = await api(base, chats, {});
+			assert.ok(chat.id);
+			assert.deepEqual((await api(base, chats)).map(item => item.id), [chat.id]);
+			if (base === coc) {
+				const [other] = await api(main, chats);
+				assert.notEqual(other.id, chat.id);
+				const preview = await api(coc, "ai/chats/context-preview?campaign=" + slug, {chatId:chat.id});
+				assert.ok(preview.totals.totalTokens > 0);
+			}
 			await api(base, "campaigns");
 			if (base === main) {
 				assert.ok(events[0].length > 0);

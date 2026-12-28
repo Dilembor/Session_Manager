@@ -1,4 +1,4 @@
-import storage from "./storage.ts";
+import { aiStorage } from "./modules/gameSystems/aiInstructions.ts";
 import { hydrateEncounterContext } from "./modules/ai/application/encounterBestiaryContext.ts";
 import { buildPromptContext } from "./modules/ai/application/buildPromptContext.ts";
 import { buildUserPrompt } from "./modules/ai/application/buildUserPrompt.ts";
@@ -262,7 +262,7 @@ async function generateContent({
 
 	let cachedIndexPromise: Promise<Map<string, Record<string, unknown>>> | null = null;
 	const loadBestiaryIndex = (): Promise<Map<string, Record<string, unknown>>> => {
-		if (!cachedIndexPromise) cachedIndexPromise = storage.getBestiaryIndex();
+		if (!cachedIndexPromise) cachedIndexPromise = aiStorage().getBestiaryIndex();
 		return cachedIndexPromise;
 	};
 	const resolvedSessionData = await hydrateEncounterContext(

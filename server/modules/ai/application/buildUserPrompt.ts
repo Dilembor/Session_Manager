@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 const CHARACTER_TASK =
 	'TASK: Create or update player character operations requested by USER INSTRUCTIONS. Use entity "character" only and identify existing targets by id when available.\n';
 const CUSTOM_MONSTER_TASK = `TASK: Create or update custom D&D 5.5e bestiary monster operations requested by USER INSTRUCTIONS. Use entity "monster" only and follow the custom monster schema from system instructions.
@@ -156,6 +157,7 @@ export function buildTaskInstructions({
 	encounterGenerationEnabled,
 	encounterCreatureEditingEnabled,
 }: UserPromptTaskInput): string {
+	if (useKey === "custom-monster" && assistantModule()?.generationRules) return "TASK: Create or update a custom creature for this game system using the supplied Bestiary format.\n";
 	const taskBuilder = TASK_BUILDERS.get(useKey);
 	if (!taskBuilder) return "";
 	return taskBuilder({

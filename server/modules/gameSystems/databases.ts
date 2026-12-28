@@ -67,10 +67,8 @@ async function createSystemContext(db: SqliteStorage, systemId: string, global: 
 	const { manifest } = systems.require(systemId);
 	const module = registrations[manifest.id];
 	if (!module) throw new Error("Missing server module for " + systemId);
-	// The existing assistant owns the root connection. Never let an extension
-	// silently route its writes through that connection.
-	if ("assistant" in manifest && manifest.assistant && (!module.chatInstructions || systemId !== legacyLibraryId)) {
-		throw new Error("Missing scoped assistant for " + systemId);
+	if ("assistant" in manifest && manifest.assistant && !module.chatInstructions) {
+		throw new Error("Missing assistant instructions for " + systemId);
 	}
 	await db.initializeStorage();
 	await db.ensureDir(db.IMAGES_DIR);
@@ -85,11 +83,20 @@ async function createSystemContext(db: SqliteStorage, systemId: string, global: 
 	const backups = primary ? { backupCommands, backupLibrary, reviewBackup } : createBackupRuntime({
 		storage: db, drive, historyService, libraryGate, systemId, notifyLibraryReplacement: realtime.notifyLibraryReplacement,
 	});
+	const settingsRepository = systemId === legacyLibraryId ? global : scopedSettings(db, global);
+	const assistant = "assistant" in manifest && manifest.assistant ? {
+		name: manifest.name,
+		module,
+		storage: systemId === legacyLibraryId ? db : Object.assign(Object.create(db) as SqliteStorage, {
+			readSettings: () => settingsRepository.read(),
+			updateSettings: settingsRepository.update,
+		}),
+	} : undefined;
 	return {
 		...bindDatabase(db), manifest, dataVersion: manifest.dataVersion, ...backups, catalog, storage: db, systemId,
 		characterRules: module.characterRules, encounterRules: module.encounterRules,
 		historyService, libraryGate, realtime, drive,
-		settingsRepository: systemId === legacyLibraryId ? global : scopedSettings(db, global),
+		settingsRepository, assistant,
 	};
 }
 

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import storage from "./storage.ts";
+import { aiStorage } from "./modules/gameSystems/aiInstructions.ts";
 import {
 	coerceAiText as asText,
 	sanitizeAiName as sanitizeMonsterName,
@@ -257,11 +257,11 @@ function getCustomMonsterName(raw: JsonRecord): string {
 }
 
 function getCustomMonsterId(raw: JsonRecord): string {
-	return asText(raw.id) || storage.createId();
+	return asText(raw.id) || aiStorage().createId();
 }
 
 function getCustomMonsterSource(): string {
-	return storage.CUSTOM_BESTIARY_SOURCE || "CUSTOM";
+	return aiStorage().CUSTOM_BESTIARY_SOURCE || "CUSTOM";
 }
 
 function getCanonicalMonsterValue(canonical: unknown, alias: unknown): unknown {

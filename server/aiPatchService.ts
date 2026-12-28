@@ -1,9 +1,8 @@
-import { encounterRules } from "./modules/gameSystems/aiInstructions.ts";
+import { aiStorage, assistantModule } from "./modules/gameSystems/aiInstructions.ts";
 import { encounterPlayers } from "./modules/session/application/encounterPlayers.ts";
 import { MissingBestiaryCreature } from "./modules/ai/domain/missingBestiaryCreature.ts";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
-import storage from "./storage.ts";
 import { createSessionCommands } from "./modules/session/application/sessionCommands.ts";
 import {
 	normalizeRandomTableItems,
@@ -74,7 +73,7 @@ const {
 type AnyRecord = Record<string, any>;
 
 function makeId(): string {
-	return storage.createId();
+	return aiStorage().createId();
 }
 
 function invalidAiPlan(message: string): Error & { status: number; code: string } {
@@ -83,8 +82,8 @@ function invalidAiPlan(message: string): Error & { status: number; code: string 
 
 const TYPED_BESTIARY_SOURCE = Symbol("typed Bestiary source");
 const RESOLVED_NOTE_SCOPE = Symbol("resolved note scope");
-const typedSessionRepository = createSqliteSessionRepository(storage);
-const typedSessionCommands = createSessionCommands(typedSessionRepository);
+const typedSessionRepository = () => createSqliteSessionRepository(aiStorage());
+const typedSessionCommands = () => createSessionCommands(typedSessionRepository());
 
 function hasOwn(value: unknown, key: string): boolean {
 	return Boolean(
@@ -510,7 +509,7 @@ function normalizeCharacter(
 	const previous = getExistingEntity(existing);
 	const nameParts = parseNameParts(raw);
 	const hasNameInput = hasCharacterNameInput(raw);
-	return {
+	const person: AnyRecord = {
 		id: getEntityId(previous),
 		firstName: getCharacterNamePart(
 			hasNameInput,
@@ -557,6 +556,13 @@ function normalizeCharacter(
 		),
 		imageUrl: getEntityImageUrl(raw, previous),
 	};
+	const rules = assistantModule()?.characterRules;
+	if (!assistantModule()?.generationRules || !rules?.adapter) return person;
+	const normalized = rules.adapter.write({ ...previous, ...person }, rules.adapter.read(raw));
+	rules.prepare(normalized);
+	const invalid = rules.validate(normalized);
+	if (invalid.length) throw Object.assign(new Error("Invalid character fields: " + invalid.join(", ")), { status: 400 });
+	return normalized;
 }
 
 const LOCATION_NAME_ALIASES = Object.freeze(["name", "title"]);
@@ -1218,7 +1224,7 @@ async function readCampaignEntityList(
 	campaignSlug: string,
 	type: string,
 ): Promise<AnyRecord[]> {
-	return storage.listEntities(campaignSlug, type);
+	return aiStorage().listEntities(campaignSlug, type);
 }
 
 function getLocationEntityBaseName(payload: AnyRecord): unknown {
@@ -1249,8 +1255,8 @@ async function allocateCampaignEntitySlug(
 	payload: AnyRecord,
 ): Promise<string> {
 	const baseName = String(getCampaignEntityBaseName(type, payload));
-	const baseSlug = storage.campaignSlug(baseName);
-	return storage.ensureUniqueEntitySlug(campaignSlug, type, baseSlug);
+	const baseSlug = aiStorage().campaignSlug(baseName);
+	return aiStorage().ensureUniqueEntitySlug(campaignSlug, type, baseSlug);
 }
 
 async function resolveCampaignEntitySlug(
@@ -1286,7 +1292,7 @@ async function writeCampaignEntity(
 		existing,
 	);
 	const persisted = buildCampaignEntityWritePayload(payload, entitySlug);
-	return storage.writeEntity(
+	return aiStorage().writeEntity(
 		campaignSlug,
 		type,
 		entitySlug as string,
@@ -1359,7 +1365,7 @@ function buildSessionEntityFromPayload(
 		...payload,
 		slug:
 			payload.slug ||
-			storage.campaignSlug(
+			aiStorage().campaignSlug(
 				String(
 					type === "locations"
 						? payload.name || "locations"
@@ -1940,7 +1946,7 @@ async function applyCampaignEntityDelete(
 	if (!existing) return null;
 	const state = context.state as AnyRecord;
 	const type = String(context.type);
-	await storage.deleteEntity(
+	await aiStorage().deleteEntity(
 		String(state.campaignSlug),
 		type,
 		String(existing.slug),
@@ -2009,7 +2015,7 @@ async function updateCampaignEntityMentionReferences(
 	if (!oldDisplayName || !newDisplayName || oldDisplayName === newDisplayName) {
 		return;
 	}
-	await storage.updateCampaignMentionReferences(
+	await aiStorage().updateCampaignMentionReferences(
 		String(state.campaignSlug),
 		oldDisplayName,
 		newDisplayName,
@@ -2170,7 +2176,7 @@ async function readCampaignEntitiesForSessionCreate(
 ): Promise<AnyRecord[]> {
 	const state = context.state as AnyRecord;
 	if (!state.campaignSlug) return [];
-	return storage
+	return aiStorage()
 		.listEntities(String(state.campaignSlug), String(context.type))
 		.catch(() => []);
 }
@@ -2220,7 +2226,7 @@ async function appendSessionEntityAndDeleteCampaignDuplicate(
 	const state = context.state as AnyRecord;
 	list.push(saved);
 	try {
-		await storage.deleteEntity(
+		await aiStorage().deleteEntity(
 			String(state.campaignSlug),
 			String(context.type),
 			String(duplicate.slug),
@@ -2481,14 +2487,14 @@ function rollbackCampaignEntityWrite(
 	const type = String(context.type);
 	registerScopeMoveRollback(state, async () => {
 		if (!duplicate) {
-			await storage.deleteEntity(
+			await aiStorage().deleteEntity(
 				String(state.campaignSlug),
 				type,
 				String(saved.slug),
 			);
 			return;
 		}
-		await storage.writeEntity(
+		await aiStorage().writeEntity(
 			String(state.campaignSlug),
 			type,
 			String(duplicate.slug),
@@ -2520,7 +2526,7 @@ async function moveSessionEntityToCampaign(
 	const sessionList = getSessionEntityList(state.sessionData as AnyRecord, type);
 	const existing = getMoveScopeTarget(context, sessionList);
 	if (!existing) return null;
-	const campaignEntities = await storage.listEntities(
+	const campaignEntities = await aiStorage().listEntities(
 		String(state.campaignSlug),
 		type,
 	);
@@ -2586,7 +2592,7 @@ function restoreDeletedCampaignEntity(
 	const state = context.state as AnyRecord;
 	const type = String(context.type);
 	registerScopeMoveRollback(state, async () => {
-		await storage.writeEntity(
+		await aiStorage().writeEntity(
 			String(state.campaignSlug),
 			type,
 			String(existing.slug),
@@ -2600,7 +2606,7 @@ async function moveCampaignEntityToSession(
 ): Promise<AnyRecord | null> {
 	const state = context.state as AnyRecord;
 	const type = String(context.type);
-	const campaignEntities = await storage.listEntities(
+	const campaignEntities = await aiStorage().listEntities(
 		String(state.campaignSlug),
 		type,
 	);
@@ -2614,7 +2620,7 @@ async function moveCampaignEntityToSession(
 		duplicate,
 	);
 	try {
-		await storage.deleteEntity(
+		await aiStorage().deleteEntity(
 			String(state.campaignSlug),
 			type,
 			String(existing.slug),
@@ -3059,7 +3065,7 @@ async function prepareEncounterOperationContext(
 	const targetId = getEncounterOperationTargetId(state, operation);
 	const campaignNpcs =
 		state.campaignSlug && state.campaignSlug !== "bestiary"
-			? await storage.listEntities(String(state.campaignSlug), "npc").catch(() => [])
+			? await aiStorage().listEntities(String(state.campaignSlug), "npc").catch(() => [])
 			: [];
 	return {
 		state,
@@ -3068,7 +3074,7 @@ async function prepareEncounterOperationContext(
 		encounters,
 		campaignNpcs,
 		existing: findEncounterById(encounters, targetId),
-		bestiaryIndex: await storage.getBestiaryIndex(),
+		bestiaryIndex: await aiStorage().getBestiaryIndex(),
 	};
 }
 
@@ -3281,7 +3287,7 @@ async function applyEncounterCreate(context: AnyRecord): Promise<AnyRecord | nul
 	const saved: AnyRecord = {
 		id: makeId(),
 		name: normalized.name,
-		monsters: [...normalized.monsters, ...encounterPlayers(await storage.listEntities(String(state.campaignSlug), "characters"))],
+		monsters: [...normalized.monsters, ...encounterPlayers(await aiStorage().listEntities(String(state.campaignSlug), "characters"))],
 	};
 	if (request.data.board && typeof request.data.board === "object" && !Array.isArray(request.data.board)) {
 		saved.dmBoard = await buildInitialEncounterBoard(
@@ -3802,7 +3808,7 @@ async function applyEncounterCreatureUpdate(
 	const bestiaryIndex =
 		monsters.some((monster) => monster?.bestiaryRef) &&
 		Object.keys(patch).some((key) => key !== "name")
-			? await storage.getBestiaryIndex()
+			? await aiStorage().getBestiaryIndex()
 			: new Map<string, AnyRecord>();
 	const replacement = replaceEncounterCreatureTargets(
 		monsters,
@@ -3834,7 +3840,7 @@ async function ensureCampaignEntityCache(
 	if (!cache.has(type)) {
 		cache.set(
 			type,
-			await storage.listEntities(String(state.campaignSlug), type),
+			await aiStorage().listEntities(String(state.campaignSlug), type),
 		);
 	}
 	return cache.get(type) || [];
@@ -4126,7 +4132,7 @@ async function applySessionCreate(
 	}
 	if (state.typedPlan) {
 		const data = operationData(operation);
-		const created = (await typedSessionCommands.create({
+		const created = (await typedSessionCommands().create({
 			campaignSlug: String(state.campaignSlug),
 			payload: {
 				name: data.name as string | undefined,
@@ -4136,7 +4142,7 @@ async function applySessionCreate(
 		const { fileName, ...session } = created;
 		return registerCreatedSession(state, operation, String(fileName), session);
 	}
-	const existingSessions = await storage
+	const existingSessions = await aiStorage()
 		.listSessions(String(state.campaignSlug))
 		.catch(() => []);
 	const maxOrder = existingSessions.reduce(
@@ -4145,12 +4151,12 @@ async function applySessionCreate(
 	);
 	const data = operationData(operation);
 	const name =
-		storage.sanitizeName(String(data.name || data.title || "")) ||
+		aiStorage().sanitizeName(String(data.name || data.title || "")) ||
 		new Date().toISOString().slice(0, 10);
-	const session: AnyRecord = storage.makeDefaultSessionData(name);
+	const session: AnyRecord = aiStorage().makeDefaultSessionData(name);
 	session.order = maxOrder + 1;
 	session.data = buildCreatedSessionContent(data, options);
-	const fileName = await storage.ensureUniqueSessionFile(
+	const fileName = await aiStorage().ensureUniqueSessionFile(
 		String(state.campaignSlug),
 		String(session.name),
 	);
@@ -4171,7 +4177,7 @@ function applySessionUpdate(
 	const patch = operationPatch(operation);
 	let changed = false;
 	if (hasOwn(patch, "name")) {
-		const nextName = storage.sanitizeName(String(patch.name || ""));
+		const nextName = aiStorage().sanitizeName(String(patch.name || ""));
 		if (nextName && nextName !== sessionData.name) {
 			sessionData.name = nextName;
 			changed = true;
@@ -4197,12 +4203,12 @@ async function applyTypedSessionUpdate(
 	if (!sessionData) return null;
 	const patch = operationPatch(operation);
 	if (!hasOwn(patch, "name")) return applySessionUpdate(state, operation);
-	const name = storage.sanitizeName(String(patch.name || ""));
+	const name = aiStorage().sanitizeName(String(patch.name || ""));
 	if (!name) throw invalidAiPlan("A session name is required.");
 	if (name === sessionData.name) return applySessionUpdate(state, operation);
 	const data: AnyRecord = { ...(sessionData.data as AnyRecord) };
 	if (hasOwn(patch, "result_text")) data.result_text = patch.result_text;
-	const updated = (await typedSessionCommands.update({
+	const updated = (await typedSessionCommands().update({
 		campaignSlug: String(state.campaignSlug),
 		fileName: String(state.sessionFile),
 		patch: { name, data },
@@ -4220,9 +4226,9 @@ function hasMonstersWithoutIds(monsters: AnyRecord[]): boolean {
 }
 
 async function readMaterializedCustomMonsters(): Promise<AnyRecord[]> {
-	const monsters = await storage.readCustomBestiaryMonsters();
+	const monsters = await aiStorage().readCustomBestiaryMonsters();
 	return hasMonstersWithoutIds(monsters)
-		? storage.writeCustomBestiaryMonsters(monsters)
+		? aiStorage().writeCustomBestiaryMonsters(monsters)
 		: monsters;
 }
 
@@ -4382,7 +4388,7 @@ async function applyMonsterOperations(
 		typedPlan,
 	};
 	for (const operation of operations) applyMonsterOperation(state, operation);
-	const after = await storage.writeCustomBestiaryMonsters(
+	const after = await aiStorage().writeCustomBestiaryMonsters(
 		state.monsters as AnyRecord[],
 	);
 	return {
@@ -4464,7 +4470,7 @@ async function applyEncounterTemplateOperations(
 	state: AnyRecord,
 	typedPlan: boolean,
 ): Promise<AnyRecord> {
-	const existingList = await storage.listEncounterTemplates();
+	const existingList = await aiStorage().listEncounterTemplates();
 	const workingById = new Map<string, AnyRecord>(
 		existingList.map((tpl) => [tpl.id, cloneTemplateSnapshot(tpl)]),
 	);
@@ -4478,7 +4484,7 @@ async function applyEncounterTemplateOperations(
 
 	const ensureBestiaryIndex = async () => {
 		if (!bestiaryIndex) {
-			bestiaryIndex = await storage.getBestiaryIndex();
+			bestiaryIndex = await aiStorage().getBestiaryIndex();
 		}
 		return bestiaryIndex;
 	};
@@ -4558,7 +4564,7 @@ async function applyEncounterTemplateOperations(
 					throw error;
 				}
 			}
-			const created = await storage.createEncounterTemplate(draft);
+			const created = await aiStorage().createEncounterTemplate(draft);
 			recordBefore(created.id, null);
 			workingById.set(created.id, cloneTemplateSnapshot(created));
 			afterSnapshots.set(created.id, cloneTemplateSnapshot(created));
@@ -4642,7 +4648,7 @@ async function applyEncounterTemplateOperations(
 					throw error;
 				}
 			}
-			const updated = await storage.updateEncounterTemplate(String(target.id), nextPatch);
+			const updated = await aiStorage().updateEncounterTemplate(String(target.id), nextPatch);
 			recordBefore(updated.id, target);
 			workingById.set(updated.id, cloneTemplateSnapshot(updated));
 			afterSnapshots.set(updated.id, cloneTemplateSnapshot(updated));
@@ -4660,7 +4666,7 @@ async function applyEncounterTemplateOperations(
 			}
 			const targetId = String(target.id);
 			recordBefore(targetId, target);
-			await storage.deleteEncounterTemplate(targetId);
+			await aiStorage().deleteEncounterTemplate(targetId);
 			workingById.delete(targetId);
 			afterSnapshots.set(targetId, null);
 			changedTemplates.push({ ...target, deleted: true });
@@ -4744,10 +4750,10 @@ async function applyRandomTableOperations(
 	typedPlan: boolean,
 	language: unknown,
 ): Promise<AnyRecord> {
-	const merged = await storage.listRandomTables(
+	const merged = await aiStorage().listRandomTables(
 		typeof language === "string" ? language : undefined,
 	);
-	const stored = await storage.readStoredRandomTables();
+	const stored = await aiStorage().readStoredRandomTables();
 	const storedById = new Map<string, StoredRandomTable>(
 		stored.map((table) => [table.id, { ...table, items: [...table.items] }]),
 	);
@@ -4807,7 +4813,7 @@ async function applyRandomTableOperations(
 				(max, table) => (table.sortOrder > max ? table.sortOrder : max),
 				1,
 			);
-			const newId = storage.createId();
+			const newId = aiStorage().createId();
 			const created: StoredRandomTable = {
 				id: newId,
 				name,
@@ -4889,7 +4895,7 @@ async function applyRandomTableOperations(
 	}
 
 	if (hasChanges) {
-		await storage.writeStoredRandomTables(Array.from(storedById.values()));
+		await aiStorage().writeStoredRandomTables(Array.from(storedById.values()));
 	}
 
 	const before: AnyRecord[] = [];
@@ -4942,11 +4948,11 @@ async function loadAiOperationTargets(
 }> {
 	const campaignMeta =
 		campaignSlug && campaignSlug !== "bestiary"
-			? await storage.readCampaign(campaignSlug)
+			? await aiStorage().readCampaign(campaignSlug)
 			: null;
 	const sessionData =
 		campaignSlug && sessionFile
-			? await storage.readSession(campaignSlug, sessionFile).catch(() => null)
+			? await aiStorage().readSession(campaignSlug, sessionFile).catch(() => null)
 			: null;
 	return { campaignMeta, sessionData };
 }
@@ -5129,8 +5135,8 @@ type OperationDispatcher = (
 	options: AnyRecord,
 ) => Promise<OperationOutcome> | OperationOutcome;
 
-const encounterReferenceCommands = createReferenceCommands(
-	createReferenceRepository(storage),
+const encounterReferenceCommands = () => createReferenceCommands(
+	createReferenceRepository(aiStorage()),
 );
 
 function getParticipantKey(participant: AnyRecord): string {
@@ -5217,7 +5223,7 @@ async function resolveEntityForTile(
 				const name = getEntityDisplayName(storageType, fromSession) || asText(mapped.name) || kind;
 				return { name, data: JSON.parse(JSON.stringify(fromSession)) as AnyRecord };
 			}
-			const campaignEntities = await storage
+			const campaignEntities = await aiStorage()
 				.listEntities(String(state.campaignSlug), storageType)
 				.catch(() => []);
 			const fromCampaign = campaignEntities.find(
@@ -5260,7 +5266,7 @@ async function resolveEntityForTile(
 		}
 	}
 	if (tryCampaign) {
-		const campaignEntities = await storage
+		const campaignEntities = await aiStorage()
 			.listEntities(String(state.campaignSlug), storageType)
 			.catch(() => []);
 		const match = campaignEntities.find(matchesEntity);
@@ -5283,7 +5289,7 @@ async function resolveReferenceForTile(
 ): Promise<{ name: string; data: AnyRecord }> {
 	const needle = referenceName.trim().toLowerCase();
 	if (kind === "spells") {
-		const results = (await encounterReferenceCommands.searchSpells({
+		const results = (await encounterReferenceCommands().searchSpells({
 			name: referenceName,
 		})) as AnyRecord[];
 		const exact = results.filter(
@@ -5304,11 +5310,11 @@ async function resolveReferenceForTile(
 	}
 
 	const listLoaders: Record<string, () => Promise<AnyRecord[]>> = {
-		conditions: () => encounterReferenceCommands.listConditions() as Promise<AnyRecord[]>,
-		diseases: () => encounterReferenceCommands.listDiseases() as Promise<AnyRecord[]>,
-		skills: () => encounterReferenceCommands.listSkills() as Promise<AnyRecord[]>,
-		senses: () => encounterReferenceCommands.listSenses() as Promise<AnyRecord[]>,
-		variantrules: () => encounterReferenceCommands.listVariantRules() as Promise<AnyRecord[]>,
+		conditions: () => encounterReferenceCommands().listConditions() as Promise<AnyRecord[]>,
+		diseases: () => encounterReferenceCommands().listDiseases() as Promise<AnyRecord[]>,
+		skills: () => encounterReferenceCommands().listSkills() as Promise<AnyRecord[]>,
+		senses: () => encounterReferenceCommands().listSenses() as Promise<AnyRecord[]>,
+		variantrules: () => encounterReferenceCommands().listVariantRules() as Promise<AnyRecord[]>,
 	};
 	const loader = listLoaders[kind];
 	if (!loader) {
@@ -5475,7 +5481,7 @@ async function applyBoardInitPatch(
 				...(rawTracker.reset !== undefined ? { reset: asText(rawTracker.reset) as ResourceReset } : {}),
 				...(rawTracker.phaseId !== undefined ? { phaseId: asText(rawTracker.phaseId) } : {}),
 				...(rawTracker.threshold !== undefined ? { threshold: Number(rawTracker.threshold) } : {}),
-			}, encounterRules.resources);
+			}, assistantModule()?.encounterRules.resources);
 		}
 	}
 	return board;
@@ -5546,7 +5552,7 @@ async function applyEncounterTileOperation(
 	const patch = operationPatch(operation);
 	const bestiaryIndex =
 		asText(patch.kind) === "bestiary"
-			? await storage.getBestiaryIndex()
+			? await aiStorage().getBestiaryIndex()
 			: new Map<string, AnyRecord>();
 	const input = await hydrateEncounterTileInput(state, encounter, patch, bestiaryIndex);
 	encounter.dmBoard = mutateTile(getOrInitBoard(encounter), input);
@@ -5579,10 +5585,10 @@ async function applyEncounterTrackerOperation(
 	}
 	encounter.dmBoard = mutateTracker(
 		getOrInitBoard(encounter),
-		found.participant.bestiaryRef ? boardParticipant(found.participant, await storage.getBestiaryIndex()) : found.participant,
+		found.participant.bestiaryRef ? boardParticipant(found.participant, await aiStorage().getBestiaryIndex()) : found.participant,
 		found.id,
 		patch as unknown as TrackerMutationInput,
-		encounterRules.resources,
+		assistantModule()?.encounterRules.resources,
 	);
 	return { type: "encounter", saved: encounter };
 }
@@ -5648,7 +5654,7 @@ async function applyEncounterCombatStateOperation(
 			}
 			const target = nextMonsters[idx];
 			const stats = target.bestiaryRef && (item.currentHp !== undefined || item.hpDelta !== undefined)
-				? boardParticipant(target, index ??= await storage.getBestiaryIndex())
+				? boardParticipant(target, index ??= await aiStorage().getBestiaryIndex())
 				: target;
 			const maxHp = getEncounterCreatureMaxHp(stats, stats.hit_points);
 			if (item.currentHp !== undefined) {
@@ -5836,7 +5842,7 @@ async function persistChangedCampaignMeta(
 	changes: AiOperationChanges,
 ): Promise<void> {
 	if (changes.campaignMetaChanged && state.campaignMeta) {
-		await storage.writeCampaign(
+		await aiStorage().writeCampaign(
 			String(state.campaignSlug),
 			state.campaignMeta as AnyRecord,
 		);
@@ -5852,13 +5858,13 @@ async function persistChangedSession(
 	if (changes.sessionDataChanged && state.sessionData && effectiveFile) {
 		const sessionData = state.sessionData as AnyRecord;
 		if (state.typedPlan) {
-			return typedSessionRepository.write(
+			return typedSessionRepository().write(
 				String(state.campaignSlug),
 				effectiveFile,
-				sessionData as Parameters<typeof typedSessionRepository.write>[2],
+				sessionData as Parameters<ReturnType<typeof typedSessionRepository>["write"]>[2],
 			);
 		}
-		await storage.writeSession(
+		await aiStorage().writeSession(
 			String(state.campaignSlug),
 			effectiveFile,
 			sessionData,

@@ -32,7 +32,7 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 	{
 		command: "@bestiary",
 		name: "Bestiary",
-		description: "Create a custom monster following 5e rules or find an analog",
+		description: "Create a custom monster using the current rules or find an analog",
 		example: "@bestiary create a venomous shadow wolf CR 2",
 		category: "combat",
 	},
@@ -66,9 +66,9 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 	},
 	{
 		command: "@rules",
-		name: "D&D 5e rules",
+		name: "Rules Reference",
 		description: "Quick reference for rules, spells, or conditions",
-		example: "@rules how do the Stunned condition and concentration checks work?",
+		example: "@rules how do skill checks work?",
 		category: "system",
 	},
 	{

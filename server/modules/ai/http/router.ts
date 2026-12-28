@@ -1,6 +1,6 @@
 import { connectionRepository } from "../infrastructure/connectionRepository.ts";
 import { createChatJobs } from "../application/chatJobs.ts";
-import { historyService } from "../../history/runtime.ts";
+import { historyService as globalHistory } from "../../history/runtime.ts";
 import crypto from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import fs from "node:fs/promises";
@@ -20,7 +20,8 @@ import {
 	rejectSavedChatPlan,
 	restoreAiResponseSnapshot,
 } from "../../../aiResponseHistoryService.ts";
-import storage from "../../../storage.ts";
+import globalStorage from "../../../storage.ts";
+import { withAssistant, type AssistantScope } from "../../gameSystems/aiInstructions.ts";
 import { createAiChatCommands } from "../application/aiChatCommands.ts";
 import { createAiHistoryCommands } from "../application/aiHistoryCommands.ts";
 import {
@@ -71,7 +72,10 @@ interface HttpError extends Error {
 	details?: unknown[];
 }
 
+export function createAiRouter(scope?: AssistantScope, historyService = globalHistory) {
+const storage = scope?.storage ?? globalStorage;
 const router = express.Router();
+if (scope) router.use((_req, _res, next) => withAssistant(scope, () => next()));
 router.use("/connections", connectionRouter);
 router.use("/library", libraryRouter);
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -472,7 +476,7 @@ async function handleAiChatRequest(
 }
 
 const jobs = createChatJobs(aiChatCommands, historyService, storage,
-	model => connectionRepository(storage.getDb()).owner(model)?.category === "local");
+	model => connectionRepository(globalStorage.getDb()).owner(model)?.category === "local");
 router.get("/jobs/events", (req, res) => {
 	const scope = getAiHistoryCampaignSlug(req);
 	if (!scope) return res.status(400).json({ error: "campaign is required." });
@@ -782,4 +786,7 @@ Object.defineProperty(router, "__test", {
 	},
 });
 
-export default router;
+return router;
+}
+
+export default createAiRouter();

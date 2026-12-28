@@ -1,3 +1,4 @@
+import { keeperChat, keeperRules } from "./systems/coc7/chatInstructions.ts";
 import { buildChatSystemInstruction } from "./systems/dnd55/chatInstructions.ts";
 import { encounter as dnd } from "../../../shared/game-systems/systems/dnd55/encounter.ts";
 import { encounter as keeper } from "../../../shared/game-systems/systems/coc7/encounter.ts";
@@ -10,5 +11,5 @@ import type { ServerModule } from "./serverModule.ts";
 
 export const registrations: Record<SystemId, ServerModule> = {
 	dnd55: { chatInstructions: buildChatSystemInstruction, characterRules: adventurers, encounterRules: dnd },
-	coc7: { characterRules: investigators, encounterRules: keeper, catalog: createCocCatalog },
+	coc7: { chatInstructions: keeperChat, generationRules: keeperRules, preferredSource: "COC7", characterRules: investigators, encounterRules: keeper, catalog: createCocCatalog },
 };

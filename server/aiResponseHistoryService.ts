@@ -1,5 +1,5 @@
 import path from "node:path";
-import storage from "./storage.ts";
+import { aiStorage } from "./modules/gameSystems/aiInstructions.ts";
 import { stripUpdatedAtFields } from "./storage/paths.ts";
 import { createChatPlanJournal } from "./modules/ai/infrastructure/chatPlanJournal.ts";
 import { formatGeneratedContentForHistory } from "./aiHistoryService.ts";
@@ -546,7 +546,7 @@ function appendEntityChanges(
 	afterBundle: CampaignBundle,
 	campaignSlug: string,
 ): void {
-	for (const type of storage.ENTITY_TYPES) {
+	for (const type of aiStorage().ENTITY_TYPES) {
 		appendEntityTypeChanges({
 			resources,
 			beforeBundle,
@@ -600,7 +600,7 @@ async function buildParsedAiChanges(
 		previewBundle ??
 		(responsePath?.campaign === "bestiary"
 			? beforeApplyBundle
-			: ((await storage.exportCampaignBundle(
+			: ((await aiStorage().exportCampaignBundle(
 					campaignSlug,
 				)) as unknown as CampaignBundle));
 	const changes = buildAiChangeSet(
@@ -689,7 +689,7 @@ async function saveParsedAiResponse({
 		(responsePath || {}) as AiResponsePath,
 		extraChangeResources,
 	);
-	return storage.addAiResponse(
+	return aiStorage().addAiResponse(
 		buildParsedAiResponsePayload({
 			generatedContent,
 			path: (responsePath || {}) as AiResponsePath,
@@ -739,7 +739,7 @@ async function saveDraftParsedAiResponse({
 		previewBundle as CampaignBundle | undefined,
 	);
 
-	const response = await storage.addAiResponse(
+	const response = await aiStorage().addAiResponse(
 		buildParsedAiResponsePayload({
 			generatedContent,
 			path: (responsePath || {}) as AiResponsePath,
@@ -850,7 +850,7 @@ async function restoreCustomBestiarySnapshot({
 }: {
 	snapshotValue: unknown;
 }): Promise<void> {
-	await storage.writeCustomBestiaryMonsters(
+	await aiStorage().writeCustomBestiaryMonsters(
 		Array.isArray(snapshotValue) ? (snapshotValue as JsonRecord[]) : [],
 	);
 }
@@ -862,13 +862,13 @@ async function restoreCustomMonsterSnapshot({
 	resource: AiChangeResource;
 	snapshotValue: unknown;
 }): Promise<void> {
-	const current = await storage.readCustomBestiaryMonsters();
+	const current = await aiStorage().readCustomBestiaryMonsters();
 	const next = projectCustomMonsterSnapshot(
 		current,
 		resource,
 		(snapshotValue ?? null) as JsonRecord | null,
 	);
-	await storage.writeCustomBestiaryMonsters(next);
+	await aiStorage().writeCustomBestiaryMonsters(next);
 }
 
 function getRandomTableSnapshotId(resource: AiChangeResource, snapshotValue: unknown): string {
@@ -892,7 +892,7 @@ async function restoreRandomTableSnapshot({
 	const tableId = getRandomTableSnapshotId(resource, snapshotValue);
 	if (!tableId) return;
 	if (snapshotValue === null || snapshotValue === undefined) {
-		await storage.deleteRandomTableRow(tableId);
+		await aiStorage().deleteRandomTableRow(tableId);
 		return;
 	}
 	if (typeof snapshotValue !== "object") return;
@@ -900,7 +900,7 @@ async function restoreRandomTableSnapshot({
 	delete rec._isBuiltInDefault;
 	delete rec.isBuiltIn;
 	delete rec.isCustomized;
-	await storage.upsertRandomTable({
+	await aiStorage().upsertRandomTable({
 		id: tableId,
 		name: String(rec.name || tableId),
 		items: Array.isArray(rec.items) ? rec.items.map(String) : [],
@@ -939,19 +939,19 @@ async function restoreEncounterTemplateSnapshot({
 	const templateId = getEncounterTemplateSnapshotId(resource, snapshotValue);
 	if (!templateId) return;
 	if (snapshotValue === null || snapshotValue === undefined) {
-		const existing = await storage.readEncounterTemplate(templateId);
+		const existing = await aiStorage().readEncounterTemplate(templateId);
 		if (existing) {
-			await storage.deleteEncounterTemplate(templateId);
+			await aiStorage().deleteEncounterTemplate(templateId);
 		}
 		return;
 	}
 	if (typeof snapshotValue !== "object") return;
 	const rec = { ...(snapshotValue as JsonRecord), id: templateId };
-	const existing = await storage.readEncounterTemplate(templateId);
+	const existing = await aiStorage().readEncounterTemplate(templateId);
 	if (existing) {
-		await storage.updateEncounterTemplate(templateId, rec, { preserveUpdatedAt: true });
+		await aiStorage().updateEncounterTemplate(templateId, rec, { preserveUpdatedAt: true });
 	} else {
-		await storage.createEncounterTemplate(rec, { preserveUpdatedAt: true });
+		await aiStorage().createEncounterTemplate(rec, { preserveUpdatedAt: true });
 	}
 }
 
@@ -1152,11 +1152,11 @@ async function restoreCampaignSnapshot({
 		throw new Error("Campaign deletion cannot be restored from AI history.");
 	}
 	if (!snapshotValue || typeof snapshotValue !== "object" || Array.isArray(snapshotValue)) {
-		await storage.writeCampaign(campaignSlug, snapshotValue as JsonRecord);
+		await aiStorage().writeCampaign(campaignSlug, snapshotValue as JsonRecord);
 		return;
 	}
 	const snapshot = snapshotValue as JsonRecord;
-	const existing = await storage.readCampaign(campaignSlug).catch(missingSnapshotTarget);
+	const existing = await aiStorage().readCampaign(campaignSlug).catch(missingSnapshotTarget);
 	const expectedId = resolveSnapshotExpectedId(resource, snapshotValue);
 	assertSnapshotIdentityMatches("campaign", existing, expectedId);
 	if (existing && isPlainJsonRecord(existing) && snapshotKey) {
@@ -1166,7 +1166,7 @@ async function restoreCampaignSnapshot({
 			forcedSlug: campaignSlug,
 		});
 		if (merged) {
-			await storage.writeCampaign(campaignSlug, merged);
+			await aiStorage().writeCampaign(campaignSlug, merged);
 			return;
 		}
 	}
@@ -1177,7 +1177,7 @@ async function restoreCampaignSnapshot({
 		preserveExistingName = beforeName === afterName;
 	}
 	const hasSlug = Object.prototype.hasOwnProperty.call(snapshot, "slug");
-	await storage.writeCampaign(campaignSlug, {
+	await aiStorage().writeCampaign(campaignSlug, {
 		...snapshot,
 		...(hasSlug ? { slug: campaignSlug } : {}),
 		...(preserveExistingName ? { name: existing!.name } : {}),
@@ -1253,12 +1253,12 @@ async function restoreSessionSnapshot({
 	snapshotKey?: "before" | "after";
 }): Promise<void> {
 	const fileName = getSnapshotSessionFileName(resource);
-	const existing = await storage.readSession(campaignSlug, fileName).catch(missingSnapshotTarget);
+	const existing = await aiStorage().readSession(campaignSlug, fileName).catch(missingSnapshotTarget);
 	const value = resolveResourceSnapshot(resource, existing, snapshotValue, snapshotKey);
 	if (value === null) {
-		await storage.deleteSession(campaignSlug, fileName);
+		await aiStorage().deleteSession(campaignSlug, fileName);
 	} else {
-		await storage.writeSession(campaignSlug, fileName, value);
+		await aiStorage().writeSession(campaignSlug, fileName, value);
 	}
 }
 
@@ -1269,7 +1269,7 @@ function getSnapshotEntityTarget(resource: AiChangeResource): {
 	const type = String(resource.type || "");
 	const slug = path.basename(String(resource.slug || ""));
 	if (
-		(storage.ENTITY_TYPES as readonly string[]).includes(type) &&
+		(aiStorage().ENTITY_TYPES as readonly string[]).includes(type) &&
 		slug
 	) {
 		return { type, slug };
@@ -1289,12 +1289,12 @@ async function restoreEntitySnapshot({
 	snapshotKey?: "before" | "after";
 }): Promise<void> {
 	const { type, slug } = getSnapshotEntityTarget(resource);
-	const existing = await storage.readEntity(campaignSlug, type, slug).catch(missingSnapshotTarget);
+	const existing = await aiStorage().readEntity(campaignSlug, type, slug).catch(missingSnapshotTarget);
 	const value = resolveResourceSnapshot(resource, existing, snapshotValue, snapshotKey, slug);
 	if (value === null) {
-		await storage.deleteEntity(campaignSlug, type, slug);
+		await aiStorage().deleteEntity(campaignSlug, type, slug);
 	} else {
-		await storage.writeEntity(campaignSlug, type, slug, { ...value, slug });
+		await aiStorage().writeEntity(campaignSlug, type, slug, { ...value, slug });
 	}
 }
 
@@ -1407,12 +1407,12 @@ function buildPlanJournalResources(
 
 async function readPlanResource(resource: AiChangeResource): Promise<unknown> {
 	if (resource.kind === "custom-bestiary") {
-		return storage.readCustomBestiaryMonsters();
+		return aiStorage().readCustomBestiaryMonsters();
 	}
 	if (resource.kind === "custom-monster-batch") {
 		const idSet = new Set(resource.ids || []);
 		const nameSet = new Set(resource.names || []);
-		const monsters = await storage.readCustomBestiaryMonsters();
+		const monsters = await aiStorage().readCustomBestiaryMonsters();
 		return monsters
 			.filter(
 				(monster) =>
@@ -1424,7 +1424,7 @@ async function readPlanResource(resource: AiChangeResource): Promise<unknown> {
 	if (resource.kind === "custom-monster") {
 		const ids = getCustomMonsterSnapshotTargetIds(resource);
 		const names = getCustomMonsterSnapshotTargetNames(resource);
-		const monsters = await storage.readCustomBestiaryMonsters();
+		const monsters = await aiStorage().readCustomBestiaryMonsters();
 		return (
 			monsters.find((monster) =>
 				isCustomMonsterSnapshotTarget(monster, ids, names),
@@ -1434,30 +1434,30 @@ async function readPlanResource(resource: AiChangeResource): Promise<unknown> {
 	if (resource.kind === "random-table") {
 		const tableId = getRandomTableSnapshotId(resource, null);
 		if (!tableId) return null;
-		const stored = await storage.readStoredRandomTables();
+		const stored = await aiStorage().readStoredRandomTables();
 		return stored.find((entry) => entry.id === tableId) ?? null;
 	}
 	if (resource.kind === "encounter-template") {
 		const templateId = getEncounterTemplateSnapshotId(resource, null);
 		if (!templateId) return null;
-		return (await storage.readEncounterTemplate(templateId)) ?? null;
+		return (await aiStorage().readEncounterTemplate(templateId)) ?? null;
 	}
 	const campaign = requireSnapshotCampaign(resource);
 	switch (resource.kind) {
 		case "campaign":
-			return (await storage.campaignExists(campaign))
-				? storage.readCampaign(campaign)
+			return (await aiStorage().campaignExists(campaign))
+				? aiStorage().readCampaign(campaign)
 				: null;
 		case "session": {
 			const fileName = getSnapshotSessionFileName(resource);
-			return (await storage.sessionExists(campaign, fileName))
-				? storage.readSession(campaign, fileName)
+			return (await aiStorage().sessionExists(campaign, fileName))
+				? aiStorage().readSession(campaign, fileName)
 				: null;
 		}
 		case "entity": {
 			const { type, slug } = getSnapshotEntityTarget(resource);
 			try {
-				const entity = await storage.readEntity(campaign, type, slug);
+				const entity = await aiStorage().readEntity(campaign, type, slug);
 				return { ...entity, slug };
 			} catch (error) {
 				if ((error as StatusError)?.code === "ENOENT") return null;
@@ -1475,37 +1475,49 @@ async function writePlanResource(
 ): Promise<void> {
 	if (resource.kind === "custom-monster-batch") {
 		const idSet = new Set(resource.ids || []);
-		const current = await storage.readCustomBestiaryMonsters();
+		const current = await aiStorage().readCustomBestiaryMonsters();
 		const next = current.filter(
 			(monster) => !idSet.has(normalizeSnapshotIdentityPart(monster?.id)),
 		);
 		if (Array.isArray(snapshotValue)) {
 			next.push(...(snapshotValue as JsonRecord[]));
 		}
-		await storage.writeCustomBestiaryMonsters(next);
+		await aiStorage().writeCustomBestiaryMonsters(next);
 		return;
 	}
 	await writeAiResourceSnapshot(resource, snapshotValue);
 }
 
-const chatPlanJournal = createChatPlanJournal<AiChangeResource>({
-	root: path.join(storage.DATA_DIR, "_ai-plan-pending"),
-	storage,
-	readResource: readPlanResource,
-	writeResource: writePlanResource,
-	async isCommitted({ id, campaign, destination }) {
-		const entry = (await storage.getAiResponse(
-			campaign,
-			id,
-		)) as AiResponseEntry | null;
-		return entry?.applyState === getAiRestoreState(destination);
-	},
-});
+function createLibraryJournal(storage: ReturnType<typeof aiStorage>) {
+	return createChatPlanJournal<AiChangeResource>({
+		root: path.join(storage.DATA_DIR, "_ai-plan-pending"),
+		storage,
+		readResource: readPlanResource,
+		writeResource: writePlanResource,
+		async isCommitted({ id, campaign, destination }) {
+			const entry = (await storage.getAiResponse(
+				campaign,
+				id,
+			)) as AiResponseEntry | null;
+			return entry?.applyState === getAiRestoreState(destination);
+		},
+	});
+}
+const journals = new WeakMap<ReturnType<typeof aiStorage>, ReturnType<typeof createLibraryJournal>>();
+function chatPlanJournal() {
+	const storage = aiStorage();
+	let journal = journals.get(storage);
+	if (!journal) {
+		journal = createLibraryJournal(storage);
+		journals.set(storage, journal);
+	}
+	return journal;
+}
 
 function recoverPendingChatPlans(
 	onConflict?: (error: StatusError) => void,
 ): Promise<unknown> {
-	return chatPlanJournal.recoverAll((error) => {
+	return chatPlanJournal().recoverAll((error) => {
 		onConflict?.(error);
 	});
 }
@@ -1514,8 +1526,8 @@ function rejectSavedChatPlan(
 	campaignSlug: string,
 	responseId: unknown,
 ): Promise<unknown> {
-	return chatPlanJournal.afterRecovery(String(responseId), async () => {
-		const entry = (await storage.getAiResponse(
+	return chatPlanJournal().afterRecovery(String(responseId), async () => {
+		const entry = (await aiStorage().getAiResponse(
 			campaignSlug,
 			String(responseId),
 		)) as AiResponseEntry | null;
@@ -1528,7 +1540,7 @@ function rejectSavedChatPlan(
 			entry?.retryPayload?.chatPlanVersion === 1 &&
 			!entry.retryPayload.rejected
 		) {
-			await storage.updateAiResponse(campaignSlug, String(entry.id), {
+			await aiStorage().updateAiResponse(campaignSlug, String(entry.id), {
 				retryPayload: { ...entry.retryPayload, rejected: true },
 			});
 		}
@@ -1567,17 +1579,17 @@ async function readUpdatedBestiaryObject(
 			encounterTemplates?: unknown[];
 		} = {};
 		if (hasCustomMonster) {
-			result.monsters = await storage.readCustomBestiaryMonsters();
+			result.monsters = await aiStorage().readCustomBestiaryMonsters();
 		}
 		if (hasRandomTable) {
-			result.randomTables = await storage.listRandomTables();
+			result.randomTables = await aiStorage().listRandomTables();
 		}
 		if (hasEncounterTemplate) {
-			result.encounterTemplates = await storage.listEncounterTemplates();
+			result.encounterTemplates = await aiStorage().listEncounterTemplates();
 		}
 		return result;
 	}
-	return { monsters: await storage.readCustomBestiaryMonsters() };
+	return { monsters: await aiStorage().readCustomBestiaryMonsters() };
 }
 
 async function readExistingUpdatedSession(targetPath: AiResponsePath): Promise<{
@@ -1586,10 +1598,10 @@ async function readExistingUpdatedSession(targetPath: AiResponsePath): Promise<{
 }> {
 	const campaign = String(targetPath.campaign || "");
 	const sessionFile = String(targetPath.session || "");
-	if (!(await storage.sessionExists(campaign, sessionFile))) {
+	if (!(await aiStorage().sessionExists(campaign, sessionFile))) {
 		return { found: false, value: null };
 	}
-	const session = await storage.readSession(campaign, sessionFile);
+	const session = await aiStorage().readSession(campaign, sessionFile);
 	return {
 		found: true,
 		value: { ...session, fileName: sessionFile },
@@ -1600,8 +1612,8 @@ async function readUpdatedCampaignObject(
 	targetPath: AiResponsePath,
 ): Promise<JsonRecord | null> {
 	const campaign = String(targetPath.campaign || "");
-	if (await storage.campaignExists(campaign)) {
-		return storage.readCampaign(campaign);
+	if (await aiStorage().campaignExists(campaign)) {
+		return aiStorage().readCampaign(campaign);
 	}
 	return null;
 }
@@ -1847,12 +1859,12 @@ async function persistAiRestoreResult(
 	responses: unknown;
 	updated: unknown;
 }> {
-	const response = (await storage.updateAiResponse(
+	const response = (await aiStorage().updateAiResponse(
 		campaignSlug,
 		String(entry.id),
 		patch,
 	)) as AiResponseEntry | null;
-	const responses = await storage.readAiResponses(campaignSlug);
+	const responses = await aiStorage().readAiResponses(campaignSlug);
 	const updated = await readUpdatedObjectForAiResponse(response || entry);
 	return {
 		response,
@@ -1884,7 +1896,7 @@ async function assertTargetCampaignMatchesResources(
 			const targetSlug = resource.campaign ? String(resource.campaign) : entryCampaign;
 			const fileName = resource.fileName ? path.basename(String(resource.fileName)) : "";
 			if (!targetSlug || !fileName) continue;
-			const existing = await storage.readSession(targetSlug, fileName).catch(missingSnapshotTarget);
+			const existing = await aiStorage().readSession(targetSlug, fileName).catch(missingSnapshotTarget);
 			resolveResourceSnapshot(resource, existing, resource[snapshotKey] ?? null, snapshotKey);
 			continue;
 		}
@@ -1894,19 +1906,19 @@ async function assertTargetCampaignMatchesResources(
 			const entitySlug = path.basename(String(resource.slug || ""));
 			if (
 				!targetSlug ||
-				!(storage.ENTITY_TYPES as readonly string[]).includes(type) ||
+				!(aiStorage().ENTITY_TYPES as readonly string[]).includes(type) ||
 				!entitySlug
 			) {
 				continue;
 			}
-			const existing = await storage.readEntity(targetSlug, type, entitySlug).catch(missingSnapshotTarget);
+			const existing = await aiStorage().readEntity(targetSlug, type, entitySlug).catch(missingSnapshotTarget);
 			resolveResourceSnapshot(resource, existing, resource[snapshotKey] ?? null, snapshotKey, entitySlug);
 			continue;
 		}
 		if (resource.kind !== "campaign") continue;
 		const targetSlug = resource.campaign ? String(resource.campaign) : entryCampaign;
 		if (!targetSlug) continue;
-		const existing = await storage.readCampaign(targetSlug).catch(missingSnapshotTarget);
+		const existing = await aiStorage().readCampaign(targetSlug).catch(missingSnapshotTarget);
 		if (!existing) {
 			if (expectedCampaignSlug) {
 				const source = snapshotKey === "after" ? resource.before : resource.after;
@@ -1944,7 +1956,7 @@ async function readValidatedChatPlanEntry(
 	responseId: string | number,
 	snapshotKey: "before" | "after",
 ): Promise<{ entry: AiResponseEntry; alreadyInTargetState: boolean }> {
-	const current = (await storage.getAiResponse(
+	const current = (await aiStorage().getAiResponse(
 		campaignSlug,
 		responseId,
 	)) as AiResponseEntry | null;
@@ -2015,7 +2027,7 @@ async function restoreAiResponseSnapshot(
 		if (initial.alreadyInTargetState) {
 			return {
 				response: initial.entry,
-				responses: await storage.readAiResponses(campaignSlug),
+				responses: await aiStorage().readAiResponses(campaignSlug),
 				updated: await readUpdatedObjectForAiResponse(initial.entry),
 			};
 		}
@@ -2025,7 +2037,7 @@ async function restoreAiResponseSnapshot(
 			snapshotKey,
 			options.expectedCampaignSlug,
 		);
-		return (await chatPlanJournal.execute({
+		return (await chatPlanJournal().execute({
 			id: String(entry.id),
 			campaign: campaignSlug,
 			destination: snapshotKey,
@@ -2035,7 +2047,7 @@ async function restoreAiResponseSnapshot(
 				if (!latest.alreadyInTargetState) return null;
 				return {
 					response: latest.entry,
-					responses: await storage.readAiResponses(campaignSlug),
+					responses: await aiStorage().readAiResponses(campaignSlug),
 					updated: await readUpdatedObjectForAiResponse(latest.entry),
 				};
 			},
@@ -2052,7 +2064,7 @@ async function restoreAiResponseSnapshot(
 		await writeSelectedAiResourceSnapshots(selectedResources, snapshotKey);
 		return commit();
 	};
-	const db = typeof storage.getDb === "function" ? storage.getDb() : null;
+	const db = typeof aiStorage().getDb === "function" ? aiStorage().getDb() : null;
 	if (db && typeof db.asyncTransaction === "function") {
 		return (await db.asyncTransaction(executeRestore)) as {
 			response: JsonRecord | null;

@@ -1,4 +1,4 @@
-import storage from "../storage.ts";
+import { aiStorage } from "../modules/gameSystems/aiInstructions.ts";
 import { applyAiOperations } from "../aiPatchService.ts";
 import { buildCustomMonsterChangeResources } from "../aiResponseHistoryService.ts";
 
@@ -127,7 +127,7 @@ class CustomMonsterAiFlow {
 			payloadRecord,
 			aiResponsePayload,
 		);
-		await storage.writeCustomBestiaryMonsters(beforeCustomMonsters);
+		await aiStorage().writeCustomBestiaryMonsters(beforeCustomMonsters);
 		return {
 			status: 200,
 			body: {

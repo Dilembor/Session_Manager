@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import {
 	askAboutCreature, askAboutSource, createProposalCache, readCreatureChoice, resumeProposal, usesCreatureChoice,
 } from "./bestiaryClarification.ts";
@@ -1056,7 +1057,7 @@ export function createAiChatCommands({
 			if (!rawNeedle) return { suggestions: [] };
 			const cleanedNeedle = rawNeedle.replace(/\s+#?\d+$/, "").trim();
 			const editionPref =
-				effectiveContextSettings.rulesEdition === "5e" ? "MM" : "XMM";
+				assistantModule()?.preferredSource ?? (effectiveContextSettings.rulesEdition === "5e" ? "MM" : "XMM");
 			const tokens = cleanedNeedle
 				.split(/\s+/)
 				.filter((t) => t.length >= 2);
@@ -1122,7 +1123,7 @@ export function createAiChatCommands({
 				signal: signal ?? undefined,
 				onStreamEvent: streamEnabled ? onStreamEvent ?? undefined : undefined,
 				language: responseLanguage,
-				rulesEdition: String(effectiveContextSettings.rulesEdition || "5.5e"),
+				rulesEdition: assistantModule()?.preferredSource ? undefined : String(effectiveContextSettings.rulesEdition || "5.5e"),
 				suggestBestiaryMonsters,
 				async readSelectedSession(fileName) {
 					if (effectiveContextSettings.includeCurrentScene === false) {

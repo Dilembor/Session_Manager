@@ -29,9 +29,9 @@ export function getContextualChatSuggestions({
 			{
 				id: "bestiary-create",
 				command: "@bestiary",
-				label: t("@bestiary create a custom 5e creature with a stat block"),
+				label: t("@bestiary create a custom creature with a stat block"),
 				prompt: t(
-					"@bestiary create a custom 5e creature with a full stat block, traits, and actions: ",
+					"@bestiary create a custom creature with a full stat block, traits, and actions: ",
 				),
 			},
 			{

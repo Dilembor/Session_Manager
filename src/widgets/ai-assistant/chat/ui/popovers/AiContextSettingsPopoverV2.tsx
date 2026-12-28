@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { lang } from "../../../../../shared/lib/index.js";
-import { NoteViewMode } from "../../../../../shared/ui/index.js";
+import { NoteViewMode, useGameManifest } from "../../../../../shared/ui/index.js";
 import { getChatDateLocale } from "../../model/aiChatLocalization.ts";
 import type {
 	AiChatContextPreview,
@@ -62,6 +62,7 @@ export default function AiContextSettingsPopoverV2({
 	compactFeedback = null,
 }: AiContextSettingsPopoverV2Props) {
 	const ref = useRef<HTMLDivElement>(null);
+	const { fixedRuleset } = useGameManifest();
 	const [expandedSections, setExpandedSections] = useState<Set<ContextSectionKey>>(
 		() => new Set(),
 	);
@@ -518,7 +519,7 @@ export default function AiContextSettingsPopoverV2({
 				<div className="AiContextSettingsPopoverV2__section">
 					<div className="AiContextSettingsPopoverV2__sectionHeader">
 						<span className="AiContextSettingsPopoverV2__sectionHeading">{lang.t("Response style and tone")}</span>
-						<NoteViewMode<"5.5e" | "5e">
+						{fixedRuleset ? <span>{fixedRuleset}</span> : <NoteViewMode<"5.5e" | "5e">
 							value={rulesEdition}
 							onChange={setRulesEdition}
 							ariaLabel={lang.t("D&D rules edition")}
@@ -535,7 +536,7 @@ export default function AiContextSettingsPopoverV2({
 									title: lang.t("Classic D&D 5e (2014) rules"),
 								},
 							]}
-						/>
+						/>}
 					</div>
 					<div className="AiContextSettingsPopoverV2__pillGroup">
 						<button
@@ -563,7 +564,7 @@ export default function AiContextSettingsPopoverV2({
 							}`}
 							onClick={() => setResponseTone("rules_strict")}
 						>
-							{rulesEdition === "5e" ? lang.t("Strict 5e rules") : lang.t("Strict 5.5e rules")}
+							{fixedRuleset ? lang.t("Rules") + " · " + fixedRuleset : rulesEdition === "5e" ? lang.t("Strict 5e rules") : lang.t("Strict 5.5e rules")}
 						</button>
 					</div>
 				</div>

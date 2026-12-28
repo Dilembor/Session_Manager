@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import storage from "../../../storage.ts";
+import { aiStorage } from "../../gameSystems/aiInstructions.ts";
 
 const MAX_AI_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_AI_IMAGES = 4;
@@ -169,7 +169,7 @@ function getValidLocalImageLocation(
 
 function resolveLocalImageFilePath(location: LocalImageLocation): string {
 	return path.resolve(
-		storage.IMAGES_DIR,
+		aiStorage().IMAGES_DIR,
 		location.slug,
 		location.category,
 		...location.relativeParts,
@@ -177,7 +177,7 @@ function resolveLocalImageFilePath(location: LocalImageLocation): string {
 }
 
 function isWithinLocalImageRoot(filePath: string): boolean {
-	const rootPath = path.resolve(storage.IMAGES_DIR);
+	const rootPath = path.resolve(aiStorage().IMAGES_DIR);
 	return (
 		filePath === rootPath ||
 		filePath.startsWith(`${rootPath}${path.sep}`)

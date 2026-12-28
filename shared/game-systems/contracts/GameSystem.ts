@@ -6,6 +6,7 @@ export interface GameSystemManifest {
 	readonly dataVersion: number;
 	readonly databaseUpdates?: boolean;
 	readonly assistant?: boolean;
+	readonly fixedRuleset?: string;
 	readonly defaultTables?: boolean;
 	readonly presets?: readonly {id: string; name: string; column: string; rows: string[]; ends?: number[]}[];
 	readonly mediaFolders?: readonly string[];

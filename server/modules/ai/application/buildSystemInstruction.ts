@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import {
 	creatureTextInstruction,
 	nonCreatureTextInstruction,
@@ -600,6 +601,17 @@ const SYSTEM_INSTRUCTION_APPEND_POLICIES = Object.freeze([
 ]);
 
 export function buildSystemInstruction(options: SystemInstructionOptions): string {
+	const rules = assistantModule()?.generationRules;
+	if (rules) {
+		const parts = [rules, "Current task: " + options.useKey,
+			options.usesStructuredJsonContract
+				? 'Return one JSON object containing operations only. Use {"operations":[{"op":"create","entity":"npc","scope":"campaign","data":{"firstName":"Ada","occupation":"Reporter"}}]}. For updates use existing id and patch. Preserve other fields. Investigator attributes include dex, hp, san, luck and keySkills.'
+				: "Follow the requested output format."];
+		for (const append of [appendLanguageInstruction, appendPromptLanguageException, appendSimplifiedNotesContract,
+			appendMentionContract, appendSceneDataContracts, appendAdditiveGenerationContract,
+			appendSessionEntityScopeContracts, appendBasePromptInstructions]) append(parts, options);
+		return parts.join("\n\n");
+	}
 	const systemInstructionParts = [
 		systemInstructions[options.useKey] || systemInstructions.prompt,
 	];
