@@ -3,7 +3,7 @@ export const MAX_OLLAMA_CONTEXT = 262144;
 
 export function normalizeOllamaContext(value: unknown): number {
 	return typeof value === "number" && Number.isInteger(value) &&
-		value >= 2048 && value <= MAX_OLLAMA_CONTEXT
+		value >= 8192 && value <= MAX_OLLAMA_CONTEXT
 		? value : DEFAULT_OLLAMA_CONTEXT;
 }
 

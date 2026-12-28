@@ -267,8 +267,75 @@
 	border-radius: var(--radius-sm);
 }
 
-.SettingsModal__ollamaContext .Select {
-	width: min(55%, 220px);
+.SettingsModal__ollamaContextInputWrap {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.SettingsModal__ollamaContextInput {
+	width: 108px;
+	padding: var(--space-1) var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+	color: var(--text-bright);
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.SettingsModal__ollamaContextInput:focus {
+	outline: none;
+	border-color: var(--accent);
+}
+
+.SettingsModal__ollamaContextUnit {
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+
+.SettingsModal__ollamaSlider {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.SettingsModal__ollamaSlider input[type="range"] {
+	width: 100%;
+	margin: 0;
+	accent-color: var(--accent);
+	cursor: pointer;
+}
+
+.SettingsModal__ollamaTicks {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-1);
+	font-size: 0.72rem;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.SettingsModal__ollamaTicks button {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.SettingsModal__ollamaTicks button:hover:not(:disabled) {
+	color: var(--text-bright);
+}
+
+.SettingsModal__ollamaTicks button:disabled {
+	cursor: default;
+}
+
+.SettingsModal__ollamaTicks button[data-active="true"] {
+	color: var(--text-bright);
+	font-weight: 600;
 }
 
 .SettingsModal__memory {

@@ -68,7 +68,7 @@ export async function setModelOptions(id: string, body: Record<string, unknown>)
 	const options: ModelOptions = body.merge === true ? { ...existing.options } : {};
 	if (body.label) options.label = text(body.label, 160);
 	if (body.context !== undefined) {
-		if (typeof body.context !== "number" || !Number.isInteger(body.context) || body.context < 512 || body.context > 4000000) invalid();
+		if (typeof body.context !== "number" || !Number.isInteger(body.context) || body.context < 8192 || body.context > 4000000) invalid();
 		options.context = body.context;
 	}
 	for (const key of ["vision", "json", "stream"] as const) {

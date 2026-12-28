@@ -1,9 +1,30 @@
 import { useEffect, useState } from "react";
 import { lang } from "../../../shared/lib/index.js";
-import { Select } from "../../../shared/ui/index.js";
 import { settingsApi, type OllamaMemory, type OllamaModel } from "../api/settingsApi.ts";
 
-const presets = [2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144];
+const majorPresets = [8192, 16384, 32768, 65536, 131072, 262144];
+
+function buildAdaptiveSteps() {
+	const steps: number[] = [];
+	const pushRange = (start: number, end: number, step: number) => {
+		for (let value = start; value <= end; value += step) steps.push(value);
+	};
+	pushRange(8192, 32768, 2048);
+	pushRange(36864, 65536, 4096);
+	pushRange(73728, 131072, 8192);
+	pushRange(147456, 262144, 16384);
+	return steps;
+}
+
+const adaptiveSteps = buildAdaptiveSteps();
+
+function formatContextTick(tokens: number) {
+	return tokens >= 1024
+		? tokens % 1024 === 0
+			? `${tokens / 1024}K`
+			: `${(tokens / 1024).toFixed(1)}K`
+		: String(tokens);
+}
 
 function formatBytes(bytes: number) {
 	const large = bytes >= 1024 ** 3;
@@ -27,28 +48,98 @@ export default function OllamaContextSetting({ model, context, disabled, onChang
 		return () => { active = false; };
 	}, [model]);
 
-	const effective = Math.min(context, model.maxContext);
-	const options = [...new Set([...presets, context, model.maxContext])]
-		.filter((n) => n <= model.maxContext && n >= 2048)
+	const minContext = Math.min(8192, model.maxContext);
+	const effective = Math.min(Math.max(context, minContext), model.maxContext);
+	const [draft, setDraft] = useState(String(effective));
+	useEffect(() => {
+		setDraft(String(effective));
+	}, [effective]);
+
+	const options = [...new Set([...adaptiveSteps, effective, model.maxContext])]
+		.filter((n) => n <= model.maxContext && n >= minContext)
 		.sort((a, b) => a - b);
+	const quickPresets = [...new Set([...majorPresets, model.maxContext])]
+		.filter((n) => n <= model.maxContext && n >= minContext)
+		.sort((a, b) => a - b);
+	const currentIndex = Math.max(0, options.indexOf(effective));
 	const cache = memory?.cacheBytesPerToken ? effective * memory.cacheBytesPerToken : null;
 	const running = memory?.active;
+	const effectiveLabel = lang.t("{count} tokens", { count: effective.toLocaleString(lang.getLanguage()) });
+
+	const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		const raw = event.target.value;
+		setDraft(raw);
+		const parsed = Number(raw);
+		if (raw.trim() !== "" && Number.isInteger(parsed) && parsed >= minContext && parsed <= model.maxContext) {
+			onChange(parsed);
+		}
+	};
+
+	const commitDraft = () => {
+		const parsed = Number(draft);
+		if (draft.trim() !== "" && Number.isFinite(parsed)) {
+			const clamped = Math.min(Math.max(Math.round(parsed), minContext), model.maxContext);
+			setDraft(String(clamped));
+			if (clamped !== effective) onChange(clamped);
+		} else {
+			setDraft(String(effective));
+		}
+	};
+
 	return (
 		<div className="SettingsModal__ollamaContext">
 			<div className="SettingsModal__themeHeader">
 				<span className="SettingsModal__label">{lang.t("Context window")}</span>
-				<Select
+				<div className="SettingsModal__ollamaContextInputWrap">
+					<input
+						type="number"
+						className="SettingsModal__ollamaContextInput"
+						min={minContext}
+						max={model.maxContext}
+						step={1024}
+						value={draft}
+						disabled={disabled}
+						aria-label={lang.t("Context window")}
+						onChange={handleInputChange}
+						onBlur={commitDraft}
+						onKeyDown={(event) => {
+							if (event.key === "Enter") {
+								event.preventDefault();
+								commitDraft();
+							}
+						}}
+					/>
+					<span className="SettingsModal__ollamaContextUnit">{lang.t("tokens")}</span>
+				</div>
+			</div>
+			<div className="SettingsModal__ollamaSlider">
+				<input
+					type="range"
+					min={0}
+					max={Math.max(0, options.length - 1)}
+					step={1}
+					value={currentIndex}
+					disabled={disabled || options.length <= 1}
 					aria-label={lang.t("Context window")}
-					value={String(effective)}
-					disabled={disabled || !options.length}
-					onChange={(event) => onChange(Number(event.target.value))}
-				>
-					{options.map((tokens) => (
-						<option key={tokens} value={String(tokens)}>
-							{lang.t("{count} tokens", { count: tokens.toLocaleString(lang.getLanguage()) })}
-						</option>
+					aria-valuetext={effectiveLabel}
+					onChange={(event) => {
+						const next = options[Number(event.target.value)];
+						if (next !== undefined) onChange(next);
+					}}
+				/>
+				<div className="SettingsModal__ollamaTicks">
+					{quickPresets.map((tokens) => (
+						<button
+							key={tokens}
+							type="button"
+							disabled={disabled}
+							data-active={tokens === effective || undefined}
+							onClick={() => onChange(tokens)}
+						>
+							{formatContextTick(tokens)}
+						</button>
 					))}
-				</Select>
+				</div>
 			</div>
 			<div className="SettingsModal__hint">
 				{lang.t("Includes instructions, chat history and the reply.")}

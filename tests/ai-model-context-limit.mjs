@@ -19,7 +19,7 @@ test("Ollama model within configured limit returns null", () => {
 	);
 });
 
-test("Ollama exceeding 8192 with 10500 tokens suggests 16384", () => {
+test("Ollama exceeding 8192 with 10500 tokens suggests 12288", () => {
 	assert.deepEqual(
 		resolveNextModelContextLimit({
 			model: { adapter: "ollama", inputTokenLimit: 8192, maxContext: 65536 },
@@ -27,14 +27,14 @@ test("Ollama exceeding 8192 with 10500 tokens suggests 16384", () => {
 		}),
 		{
 			currentLimit: 8192,
-			nextLimit: 16384,
+			nextLimit: 12288,
 			maxLimit: 65536,
 			fitsEstimate: true,
 		},
 	);
 });
 
-test("Ollama exceeding 8192 with 20000 tokens skips 16384 and suggests 32768", () => {
+test("Ollama exceeding 8192 with 20000 tokens suggests 20480", () => {
 	assert.deepEqual(
 		resolveNextModelContextLimit({
 			model: { adapter: "ollama", inputTokenLimit: 8192, maxContext: 65536 },
@@ -42,18 +42,30 @@ test("Ollama exceeding 8192 with 20000 tokens skips 16384 and suggests 32768", (
 		}),
 		{
 			currentLimit: 8192,
-			nextLimit: 32768,
+			nextLimit: 20480,
 			maxLimit: 65536,
 			fitsEstimate: true,
 		},
 	);
 });
 
-test("Ollama with non-power-of-two maxContext 40960 and 35000 tokens suggests 40960", () => {
+test("Ollama with non-power-of-two maxContext 40960 snaps to 36864 then 40960", () => {
 	assert.deepEqual(
 		resolveNextModelContextLimit({
 			model: { adapter: "ollama", inputTokenLimit: 16384, maxContext: 40960 },
 			estimatedTokens: 35000,
+		}),
+		{
+			currentLimit: 16384,
+			nextLimit: 36864,
+			maxLimit: 40960,
+			fitsEstimate: true,
+		},
+	);
+	assert.deepEqual(
+		resolveNextModelContextLimit({
+			model: { adapter: "ollama", inputTokenLimit: 16384, maxContext: 40960 },
+			estimatedTokens: 38000,
 		}),
 		{
 			currentLimit: 16384,
@@ -97,7 +109,7 @@ test("OpenAI configured limit exceeded suggests next preset", () => {
 		}),
 		{
 			currentLimit: 8192,
-			nextLimit: 16384,
+			nextLimit: 12288,
 			maxLimit: 4000000,
 			fitsEstimate: true,
 		},

@@ -34,7 +34,7 @@ function ModelEditor({ model, connection, execute, close }: {
 					onChange={context => change({ ...options, context })} />
 			) : model.adapter === "openai" && (
 				<label>{lang.t("Context window")}
-					<TextInput type="number" min={512} max={4000000} value={options.context ?? ""}
+					<TextInput type="number" min={8192} max={4000000} value={options.context ?? ""}
 						placeholder={lang.t("Automatic")} onChange={event =>
 							change({ ...options, context: Number(event.target.value) || undefined })} />
 				</label>
