@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 const SELECTED_SCENE_DEFAULTS = Object.freeze({
 	included: true,
 	summary: true,
@@ -115,9 +116,7 @@ function characterToPromptContext(
 		id: value.id,
 		slug: value.slug,
 		name: entityContextName(value),
-		race: value.race,
-		class: value.class,
-		level: value.level,
+		...(assistantModule()?.characterRules.adapter?.read(value) ?? {race:value.race, class:value.class, level:value.level}),
 		motivation: value.motivation,
 		description: value.description,
 		trait: value.trait,
@@ -135,9 +134,7 @@ function npcToPromptContext(
 		id: value.id,
 		slug: value.slug,
 		name: entityContextName(value),
-		race: value.race,
-		class: value.class,
-		level: value.level,
+		...(assistantModule()?.characterRules.adapter?.read(value) ?? {race:value.race, class:value.class, level:value.level}),
 		description: value.description,
 		motivation: value.motivation,
 		trait: value.trait,
@@ -273,7 +270,7 @@ function projectEncounterMonster(monster: unknown): AnyRecord {
 			bestiaryRef?.name,
 			value.name,
 		]),
-		cr: firstTruthy([value.cr, value.challenge_rating]),
+		...(value.coc7 ? {coc7:value.coc7} : {cr:firstTruthy([value.cr, value.challenge_rating])}),
 	};
 }
 

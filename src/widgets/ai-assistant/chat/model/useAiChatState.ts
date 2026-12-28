@@ -56,7 +56,6 @@ const INITIAL_CONTEXT_SETTINGS: AiContextSettings = {
 	selectedBestiaryIds: null,
 	mutationPermission: "diff_only",
 	responseTone: "narrative",
-	rulesEdition: "5.5e",
 };
 
 function normalizeClientContextSettings(
@@ -92,7 +91,7 @@ function normalizeClientContextSettings(
 		rulesEdition:
 			raw.rulesEdition === "5e" || raw.rulesEdition === "5.5e"
 				? raw.rulesEdition
-				: INITIAL_CONTEXT_SETTINGS.rulesEdition,
+				: undefined,
 	};
 }
 

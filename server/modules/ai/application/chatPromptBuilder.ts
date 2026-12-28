@@ -1,10 +1,10 @@
 import { plainNoteText } from "../../../../shared/notePreview.ts";
 import { createHash } from "node:crypto";
 import type { SqliteStorage } from "../../../storage.ts";
-import { assistantName, buildChatSystemInstruction } from "../../gameSystems/aiInstructions.ts";
+import { assistantModule, assistantName, buildChatSystemInstruction } from "../../gameSystems/aiInstructions.ts";
 export { buildChatSystemInstruction };
 import { hydrateEncounterContext } from "./encounterBestiaryContext.ts";
-import { normalizeBoardState, type Board } from "../../../../shared/encounterBoard.ts";
+import { SYSTEM_PHASE_IDS, normalizeBoardState, type Board } from "../../../../shared/encounterBoard.ts";
 
 export const MAX_RECENT_CHAT_MESSAGES = 12;
 export const SUMMARY_TRIGGER_UNSUMMARIZED = 14;
@@ -53,7 +53,20 @@ function stripIgnoredNotesFromEntity<T>(entity: T): T {
 	} as unknown as T;
 }
 
+function encounterProfile(monster: AnyRecord) {
+	const data = monster.coc7 as AnyRecord | undefined;
+	if (!data) return {};
+	const actions = Array.isArray(data.actions) ? data.actions as AnyRecord[] : [];
+	return {
+		dex: (data.stats as AnyRecord | undefined)?.DEX,
+		hp: data.hp, armor: data.armor, san: data.san, db: data.db,
+		attacks: actions.map(a => [a.name, String(a.skill) + "%", a.damage,
+			a.damage && (a.addDb ? "plus DB" : "without DB")].filter(Boolean).join(" ")),
+	};
+}
+
 function compactMonsterForContext(monster: AnyRecord = {}): AnyRecord {
+	if (monster.coc7) return {id:monster.id, name:monster.name, type:monster.type, source:monster.source, coc7:monster.coc7};
 	return {
 		id: monster.id,
 		name: monster.name,
@@ -183,7 +196,8 @@ function findBestiaryIndexMonster(
 	if (!(bestiaryIndex instanceof Map)) return null;
 	const normalized = String(rawName || "").trim().toLowerCase();
 	if (!normalized) return null;
-	for (const source of ["CUSTOM", "XMM", "MM"]) {
+	const preferred = assistantModule()?.preferredSource;
+	for (const source of preferred ? ["CUSTOM", preferred] : ["CUSTOM", "XMM", "MM"]) {
 		const direct = bestiaryIndex.get(`${normalized}|${source}`) as
 			| AnyRecord
 			| undefined;
@@ -214,14 +228,14 @@ function compactEncounterForContext(encounter: AnyRecord): AnyRecord {
 			cols: board.cols,
 			rows: board.rows,
 			custom: board.custom,
-			dc: board.dc,
-			manualDC: Boolean(board.manualDC),
+			dc: assistantModule()?.preferredSource ? undefined : board.dc,
+			manualDC: assistantModule()?.preferredSource ? undefined : Boolean(board.manualDC),
 			round: board.round,
 			active: board.active,
 			locked: board.locked,
 			single: board.single,
 			sidebar: board.sidebar,
-			phases: board.phases,
+			phases: assistantModule()?.encounterRules.automatic ? board.phases.filter(p => !SYSTEM_PHASE_IDS.has(p.id)) : board.phases,
 			tiles: board.tiles.map((t) => ({
 				id: t.id,
 				kind: t.kind,
@@ -238,7 +252,7 @@ function compactEncounterForContext(encounter: AnyRecord): AnyRecord {
 					: {}),
 			})),
 			hidden: board.hidden,
-			ac: board.ac,
+			ac: assistantModule()?.preferredSource ? undefined : board.ac,
 			resources: board.resources,
 			...(board.hiddenResources && Object.keys(board.hiddenResources).length > 0
 				? { hiddenResources: board.hiddenResources }
@@ -576,11 +590,17 @@ export async function buildChatWorkspaceContext(
 					getMonsterSelectionKey,
 				)
 			: customMonsters;
+		const source = assistantModule()?.preferredSource;
+		if (source && !hasExplicitBestiary && (commands.includes("encounter") || commands.includes("bestiary"))) {
+			const index = await storage.getBestiaryIndex();
+			contextPayload.officialBestiary = [...index.values()].filter(m => m.source === source)
+				.map(m => ({name:m.name, source, dex:m.dex, hp:m.hp, ...encounterProfile(m)}));
+		}
 		contextPayload.customBestiary = {
 			monsterNames: filteredCustomMonsters.map((m) => m?.name).filter(Boolean),
 			monsterRefs: filteredCustomMonsters
 				.filter((m) => m?.name)
-				.map((m) => ({ id: m.id, name: m.name, source: "CUSTOM" })),
+				.map((m) => ({ id: m.id, name: m.name, source: "CUSTOM", ...(source && commands.includes("encounter") ? encounterProfile(m) : {}) })),
 			...(commands.includes("bestiary") || contextSettings.includeBestiary
 				? {
 						monsters: (hasExplicitBestiary
@@ -635,8 +655,8 @@ export async function buildChatWorkspaceContext(
 							(m.hp && typeof m.hp === "object" && !Array.isArray(m.hp)
 								? (m.hp as AnyRecord).average
 								: undefined),
-						ac:
-							m.armor_class ??
+						coc7: m.coc7,
+						ac: assistantModule()?.preferredSource ? undefined : m.armor_class ??
 							(Array.isArray(m.ac) && m.ac[0] && typeof m.ac[0] === "object" && !Array.isArray(m.ac[0])
 								? (m.ac[0] as AnyRecord).ac
 								: m.ac),
@@ -647,7 +667,7 @@ export async function buildChatWorkspaceContext(
 									cols: board.cols,
 									rows: board.rows,
 									custom: board.custom,
-									dc: board.dc,
+									dc: assistantModule()?.preferredSource ? undefined : board.dc,
 									phases: Array.isArray(board.phases) ? board.phases : [],
 									tiles: Array.isArray(board.tiles)
 										? (board.tiles as AnyRecord[]).map((tile) => ({
@@ -1240,14 +1260,14 @@ export async function buildChatContextPreview(
 			return {
 				id: getEntitySelectionKey(c),
 				name: resolveEntityDisplayName(c) || getEntitySelectionKey(c),
-				meta: [c?.class || c?.role, levelText].filter(Boolean).join(" · "),
+				meta: [c?.occupation || c?.class || c?.role, levelText].filter(Boolean).join(" · "),
 				tokenEstimate: estimateTokensFromText(JSON.stringify(c)),
 			};
 		}),
 		npcs: visibleNpcs.map((n) => ({
 			id: getEntitySelectionKey(n),
 			name: resolveEntityDisplayName(n) || getEntitySelectionKey(n),
-			meta: [n?.role || n?.class, n?.race].filter(Boolean).join(" · "),
+			meta: [n?.occupation || n?.role || n?.class, n?.race].filter(Boolean).join(" · "),
 			tokenEstimate: estimateTokensFromText(JSON.stringify(n)),
 		})),
 		locations: visibleLocations.map((l) => ({
@@ -1350,7 +1370,7 @@ export async function buildChatContextPreview(
 	const systemInstruction = buildChatSystemInstruction({
 		responseLanguage,
 		responseTone: (contextSettings.responseTone as string) || "narrative",
-		rulesEdition: (contextSettings.rulesEdition as string) || "5.5e",
+		rulesEdition: assistantModule()?.preferredSource ? undefined : (contextSettings.rulesEdition as string) || "5.5e",
 		commands: [],
 		workspaceViewType: viewType,
 		needsTitle,

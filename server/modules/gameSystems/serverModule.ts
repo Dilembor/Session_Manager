@@ -18,6 +18,8 @@ export interface ChatInstructionOptions {
 }
 
 export interface ServerModule {
+	normalizeCreature?(raw: Record<string, unknown>): Record<string, unknown>;
+	chatTool?(tool: import("../ai/domain/chatToolContracts.ts").ChatToolDeclaration): import("../ai/domain/chatToolContracts.ts").ChatToolDeclaration;
 	generationRules?: string;
 	preferredSource?: string;
 	chatInstructions?(options: ChatInstructionOptions): string;

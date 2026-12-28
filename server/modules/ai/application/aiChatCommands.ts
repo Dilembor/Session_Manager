@@ -982,7 +982,7 @@ export function createAiChatCommands({
 			useTools,
 			responseLanguage,
 			responseTone: effectiveContextSettings.responseTone as string | undefined,
-			rulesEdition: effectiveContextSettings.rulesEdition as string | undefined,
+			rulesEdition: assistantModule()?.preferredSource ? undefined : effectiveContextSettings.rulesEdition as string | undefined,
 			commands,
 			workspaceViewType: workspaceMeta.viewType,
 			needsTitle,

@@ -901,6 +901,7 @@ function projectMonsterCombatStats(resolved: AnyRecord | null): AnyRecord {
 		return { currentHp: 0, hit_points: 0, armor_class: 0 };
 	}
 	const hitPoints = getOfficialMonsterHp(resolved);
+	if (resolved.coc7) return {currentHp:hitPoints, hit_points:hitPoints, dex:resolved.dex, coc7:resolved.coc7};
 	return {
 		currentHp: hitPoints,
 		hit_points: hitPoints,
@@ -933,7 +934,7 @@ function buildMonsterInstance(
 	} else {
 		resolved = findBestiaryMonsterByName(bestiaryIndex, monsterName);
 	}
-	if ((monster as Record<symbol, unknown>)[TYPED_BESTIARY_SOURCE] && !resolved) {
+	if (((monster as Record<symbol, unknown>)[TYPED_BESTIARY_SOURCE] || assistantModule()?.preferredSource) && !resolved) {
 		throw new MissingBestiaryCreature(monsterName, asText(monster.source), asText(monster.bestiaryId));
 	}
 	const participant: AnyRecord = {
@@ -4338,6 +4339,10 @@ function applyMonsterUpdate(state: AnyRecord, operation: AnyRecord): void {
 	const normalized = normalizeCustomMonster({
 		...existing,
 		...patch,
+		...(existing.coc7 && patch.coc7 ? {coc7: {
+			...existing.coc7, ...patch.coc7,
+			stats: {...existing.coc7.stats, ...patch.coc7.stats},
+		}} : {}),
 		id: existing.id,
 		name: patch.name || existing.name,
 	});
@@ -5298,7 +5303,7 @@ async function resolveReferenceForTile(
 		const sourceUpper = asText(source).toUpperCase();
 		const bySource = sourceUpper
 			? exact.find((item) => asText(item?.source).toUpperCase() === sourceUpper)
-			: exact.find((item) => asText(item?.source).toUpperCase() === "XPHB") || exact[0];
+			: exact.find((item) => asText(item?.source).toUpperCase() === (assistantModule()?.preferredSource ?? "XPHB")) || exact[0];
 		const match = bySource || results[0];
 		if (!match) {
 			throw invalidAiPlan(`Spell "${referenceName}" was not found for board tile.`);

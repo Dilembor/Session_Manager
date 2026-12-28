@@ -54,7 +54,7 @@ export function getContextualChatSuggestions({
 		suggestions.push({
 			id: "bestiary-rules",
 			command: "@rules",
-			label: t("@rules explain monster abilities or legendary actions"),
+			label: t("@rules explain creature abilities and attacks"),
 			prompt: t("@rules explain how these monster abilities and mechanics work in combat: "),
 		});
 
@@ -86,7 +86,7 @@ export function getContextualChatSuggestions({
 			{
 				id: "encounter-dice",
 				command: "@dice",
-				label: t("@dice roll a group check, saving throw, or battlefield hazard"),
+				label: t("@dice roll a skill check during the encounter"),
 				prompt: t("@dice roll "),
 			},
 		];
@@ -201,7 +201,7 @@ export function getContextualChatSuggestions({
 						id: "session-scenes-encounter",
 						command: "@encounter",
 						label: t("@encounter create and balance a combat for the scene"),
-						prompt: t("@encounter balance a medium difficulty combat encounter for the party"),
+						prompt: t("@encounter plan a dangerous encounter with a way to avoid combat"),
 					},
 					{
 						id: "session-scenes-npc",
@@ -232,8 +232,8 @@ export function getContextualChatSuggestions({
 				{
 					id: "campaign-characters-encounter",
 					command: "@encounter",
-					label: t("@encounter design a combat tailored to the party's level"),
-					prompt: t("@encounter balance a medium difficulty combat encounter for the party"),
+					label: t("@encounter plan a threat suited to the group"),
+					prompt: t("@encounter plan a dangerous encounter with a way to avoid combat"),
 				},
 			];
 		case "npc":

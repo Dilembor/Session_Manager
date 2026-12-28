@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import type { AiOperation } from "./aiPayloadContracts.ts";
 import {
 	defineChatStatBlock,
@@ -1252,17 +1253,23 @@ function isGlobalOnlyAllowedTool(name: string): boolean {
 	);
 }
 
+function scopedTool<T extends ChatToolDeclaration>(tool: T): T {
+	const adapt = assistantModule()?.chatTool;
+	return adapt ? { ...tool, ...adapt(tool) } : tool;
+}
+
 export function getChatToolDeclarations(bestiaryOnly = false): ChatToolDeclaration[] {
 	return Array.from(contracts.values())
 		.filter(({ name }) => !bestiaryOnly || isGlobalOnlyAllowedTool(name))
-		.map(({ name, description, parameters }) => ({ name, description, parameters }));
+		.map(({ name, description, parameters }) => scopedTool({ name, description, parameters }));
 }
 
 export function resolveChatToolCall(
 	{ name, args }: ChatToolCall,
 	bestiaryOnly = false,
 ): ChatToolResolution {
-	const contract = contracts.get(name);
+	const entry = contracts.get(name);
+	const contract = entry && scopedTool(entry);
 	if (!contract || (bestiaryOnly && !isGlobalOnlyAllowedTool(name))) {
 		throw new Error("The tool is unavailable in this workspace.");
 	}

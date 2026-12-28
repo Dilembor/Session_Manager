@@ -38,7 +38,7 @@ function projectMonsterContext(monster: AnyRecord): AnyRecord {
 		name: monster.name,
 		source: monster.source,
 		type: monster.type,
-		cr: monster.cr,
+		...(monster.coc7 ? {coc7: monster.coc7} : {cr: monster.cr}),
 	};
 }
 

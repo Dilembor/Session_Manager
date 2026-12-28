@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { aiStorage } from "./modules/gameSystems/aiInstructions.ts";
+import { assistantModule, aiStorage } from "./modules/gameSystems/aiInstructions.ts";
 import {
 	coerceAiText as asText,
 	sanitizeAiName as sanitizeMonsterName,
@@ -390,10 +390,14 @@ const CUSTOM_MONSTER_PROJECTORS = Object.freeze([
 
 export function normalizeCustomMonster(
 	raw: unknown,
-): NormalizedCustomMonster | null {
+): NormalizedCustomMonster | (JsonRecord & {id: string; name: string; source: string}) | null {
 	if (!isCustomMonsterInput(raw)) return null;
 	const name = getCustomMonsterName(raw);
 	if (!name) return null;
+	const normalize = assistantModule()?.normalizeCreature;
+	if (normalize) return stripMentionBrackets({
+		...normalize(raw), id: getCustomMonsterId(raw), name, source: getCustomMonsterSource(),
+	});
 	const monster = createCustomMonsterBase(raw, name);
 	for (const project of CUSTOM_MONSTER_PROJECTORS) project(monster, raw);
 

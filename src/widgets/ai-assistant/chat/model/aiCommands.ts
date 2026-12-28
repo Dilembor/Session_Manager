@@ -12,7 +12,7 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 		command: "@scene",
 		name: "Scene",
 		description: "Edit descriptions, add details, discoveries, or ability checks",
-		example: "@scene add a secret passage behind a wine barrel with a DC 15 check",
+		example: "@scene add a hidden passage and a search check",
 		category: "scene",
 	},
 	{
@@ -25,15 +25,15 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 	{
 		command: "@encounter",
 		name: "Combat encounter",
-		description: "Generate or balance a combat encounter for the party level",
-		example: "@encounter generate an encounter for four level 3 players against cultists",
+		description: "Plan a combat encounter using the current rules",
+		example: "@encounter plan an ambush by cultists with an escape route",
 		category: "combat",
 	},
 	{
 		command: "@bestiary",
 		name: "Bestiary",
 		description: "Create a custom monster using the current rules or find an analog",
-		example: "@bestiary create a venomous shadow wolf CR 2",
+		example: "@bestiary create a marsh creature with a venomous bite",
 		category: "combat",
 	},
 	{
@@ -47,7 +47,7 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 		command: "@table",
 		name: "Random tables",
 		description: "Create or edit d100 and custom random tables (encounters, rumors, questions)",
-		example: "@table create a d100 table of random forest encounters for a level 3 party",
+		example: "@table create a d100 table of eerie forest encounters",
 		category: "scene",
 	},
 	{
@@ -74,7 +74,7 @@ export const AI_COMMANDS: readonly AiCommandItem[] = [
 	{
 		command: "@dice",
 		name: "Dice rolls",
-		description: "Make secret or narrative skill checks and saving throws",
+		description: "Make secret or narrative skill checks",
 		example: "@dice roll 3d6+2 for a random encounter in a night forest",
 		category: "system",
 	},

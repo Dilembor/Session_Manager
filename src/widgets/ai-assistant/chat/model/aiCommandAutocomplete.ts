@@ -18,7 +18,7 @@ const COMMAND_SET = new Set(AI_COMMANDS.map((item) => item.command.toLowerCase()
 
 const COMMAND_KEYWORDS: Record<string, readonly string[]> = {
 	"@session": ["сесія", "пригода", "ваншот", "session", "adventure", "oneshot"],
-	"@scene": ["сцена", "опис", "деталі", "перевірка", "dc", "scene", "clue"],
+	"@scene": ["сцена", "опис", "деталі", "перевірка", "підказка", "scene", "clue"],
 	"@npc": ["нпс", "ніп", "персонаж", "герой", "npc", "character"],
 	"@encounter": ["бій", "бойова", "сутичка", "енкаунтер", "баланс", "encounter", "combat", "fight"],
 	"@bestiary": ["бестіарій", "монстр", "істота", "статблок", "bestiary", "monster", "creature"],
@@ -27,7 +27,7 @@ const COMMAND_KEYWORDS: Record<string, readonly string[]> = {
 	"@image": ["image", "img", "art", "portrait", "picture", "зображення", "картинка", "арт", "портрет", "промпт", "ілюстрація"],
 	"@notes": ["нотатки", "замітки", "підсумок", "квест", "notes", "summary", "recap"],
 	"@rules": ["правила", "заклинання", "стан", "механіка", "rules", "spell", "condition"],
-	"@dice": ["дайси", "кубик", "кидок", "перевірка", "dice", "roll", "d20"],
+	"@dice": ["дайси", "кубик", "кидок", "перевірка", "dice", "roll", "d100"],
 };
 
 const ACTIVE_COMMAND_TRIGGER_REGEX = /(^|[\s,(])(@([a-zA-Zа-яА-ЯіїєґІЇЄҐ]*))$/;

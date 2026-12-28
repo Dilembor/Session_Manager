@@ -1,3 +1,4 @@
+import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import path from "node:path";
 import { createHttpError } from "../../../shared/types.ts";
 import type { SqliteStorage } from "../../../storage.ts";
@@ -128,7 +129,7 @@ function normalizeContextSettings(raw: unknown = {}) {
 		selectedBestiaryIds: normalizeOptionalIdList(source.selectedBestiaryIds),
 		mutationPermission,
 		responseTone,
-		rulesEdition,
+		...(assistantModule()?.preferredSource ? {} : { rulesEdition }),
 	};
 }
 

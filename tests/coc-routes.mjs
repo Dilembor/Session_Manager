@@ -136,6 +136,7 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			assert.deepEqual(await api(base, chats), []);
 			const chat = await api(base, chats, {});
 			assert.ok(chat.id);
+			assert.equal(chat.contextSettings.rulesEdition, base === coc ? undefined : "5.5e");
 			assert.deepEqual((await api(base, chats)).map(item => item.id), [chat.id]);
 			if (base === coc) {
 				const [other] = await api(main, chats);
