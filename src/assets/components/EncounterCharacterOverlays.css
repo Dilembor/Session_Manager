@@ -1,3 +1,21 @@
+.Modal__card.EncounterCharacterOverlays__modal {
+	width: min(560px, 92vw);
+	height: auto;
+	max-height: 90vh;
+}
+
+.Modal__card.EncounterCharacterOverlays__modal--create {
+	width: min(920px, 92vw);
+}
+
+@media (max-width: 767px) {
+	.Modal__card.EncounterCharacterOverlays__modal,
+	.Modal__card.EncounterCharacterOverlays__modal--create {
+		width: 100%;
+		max-height: 100dvh;
+	}
+}
+
 .EncounterCharacterOverlays {
 	display: flex;
 	flex-direction: column;

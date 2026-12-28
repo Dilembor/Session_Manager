@@ -54,6 +54,11 @@ function EncounterCharacterPickerOverlay(props: EncounterCharacterOverlaysProps)
 			title={
 				props.creating ? lang.t("New character") : lang.t("Choose player")
 			}
+			className={
+				props.creating
+					? "EncounterCharacterOverlays__modal EncounterCharacterOverlays__modal--create"
+					: "EncounterCharacterOverlays__modal"
+			}
 			onCancel={props.onClosePicker}
 			showFooter={false}
 			type="custom"
