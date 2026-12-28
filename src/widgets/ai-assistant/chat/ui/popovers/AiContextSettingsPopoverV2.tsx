@@ -155,13 +155,6 @@ export default function AiContextSettingsPopoverV2({
 		});
 	};
 
-	const setMutationPermission = (permission: "diff_only" | "direct_mutation") => {
-		onUpdateSettings({
-			...settings,
-			mutationPermission: permission,
-		});
-	};
-
 	const setResponseTone = (tone: "concise" | "narrative" | "rules_strict") => {
 		onUpdateSettings({
 			...settings,
@@ -495,31 +488,6 @@ export default function AiContextSettingsPopoverV2({
 								</div>
 							);
 						})}
-					</div>
-				</div>
-
-				{/* Mutation Permissions */}
-				<div className="AiContextSettingsPopoverV2__section">
-					<span className="AiContextSettingsPopoverV2__sectionHeading">{lang.t("Change permissions")}</span>
-					<div className="AiContextSettingsPopoverV2__pillGroup">
-						<button
-							type="button"
-							className={`AiContextSettingsPopoverV2__pill ${
-								settings.mutationPermission === "diff_only" ? "is-active" : ""
-							}`}
-							onClick={() => setMutationPermission("diff_only")}
-						>
-							{lang.t("Proposals only (Diff)")}
-						</button>
-						<button
-							type="button"
-							className={`AiContextSettingsPopoverV2__pill ${
-								settings.mutationPermission === "direct_mutation" ? "is-active" : ""
-							}`}
-							onClick={() => setMutationPermission("direct_mutation")}
-						>
-							{lang.t("Direct editing")}
-						</button>
 					</div>
 				</div>
 

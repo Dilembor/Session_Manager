@@ -1757,7 +1757,7 @@ export async function prepareChatActionCards(
 				permissions: FULL_PERMISSIONS,
 			});
 		const shouldAutoApply =
-			(Boolean(autoApply) || mutationPermission === "direct_mutation") &&
+			Boolean(autoApply) &&
 			!isDestructiveOperationList(generatedPayload.operations);
 		let previewBundle: unknown;
 		let applied: AnyRecord;
