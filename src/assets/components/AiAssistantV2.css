@@ -2337,8 +2337,12 @@ button.AiActionCardV2__statPill { cursor: pointer; }
 /* ==========================================================================
    Narrow Screen / Mobile Modal Host
    ========================================================================== */
-.AiAssistantModalV2__card {
-	width: min(760px, 94vw);
+.Modal__overlay.AiAssistantModalOverlayV2 {
+	align-items: center;
+}
+
+.Modal__card.AiAssistantModalV2__card {
+	width: min(460px, 94vw);
 	max-width: 94vw;
 	height: min(86dvh, 840px);
 	max-height: 90dvh;
@@ -2359,8 +2363,13 @@ button.AiActionCardV2__statPill { cursor: pointer; }
 	min-height: 0;
 }
 
-@media (max-width: 767px) {
-	.AiAssistantModalV2__card {
+.AiAssistantModalV2__card .AiAssistantPanelV2 {
+	width: 100%;
+	min-width: 0;
+}
+
+@media (max-width: 480px) {
+	.Modal__card.AiAssistantModalV2__card {
 		width: 100vw;
 		min-width: 0;
 		max-width: 100vw;
