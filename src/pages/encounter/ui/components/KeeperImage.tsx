@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { lang } from "../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../shared/ui/index.js";
 
 import { readZoom, translation, fromTranslation, type Frame, type Zoom } from "../../model/boardZoom.ts";
 
@@ -102,8 +103,13 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 		};
 	}, [fitChart,initialScale,cx,cy]);
 
-	return <div ref={viewport} className="EncounterBoard__keeperImage"
-		title={lang.getLanguage()==="uk" ? "Колесо — масштаб · Перетягування — рух · Подвійний клік — скинути" : "Scroll to zoom · Drag to pan · Double-click to reset"}>
-		<div ref={image} className="EncounterBoard__zoomContent">{children}</div>
-	</div>;
+	return <Tooltip
+		className="EncounterBoard__keeperImageTrigger"
+		delay={800}
+		content={lang.getLanguage()==="uk" ? "Колесо — масштаб · Перетягування — рух · Подвійний клік — скинути" : "Scroll to zoom · Drag to pan · Double-click to reset"}
+	>
+		<div ref={viewport} className="EncounterBoard__keeperImage">
+			<div ref={image} className="EncounterBoard__zoomContent">{children}</div>
+		</div>
+	</Tooltip>;
 }

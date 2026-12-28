@@ -1,7 +1,7 @@
 import { type ChangeEvent, type RefObject, useRef, useState } from "react";
 
 import { formatBytes, lang } from "../../../shared/lib/index.js";
-import { Button, Icon } from "../../../shared/ui/index.js";
+import { Button, Icon, Tooltip } from "../../../shared/ui/index.js";
 import {
 	AI_FILE_ACCEPT,
 	AI_IMAGE_ACCEPT,
@@ -109,7 +109,9 @@ function AttachedImageList({
 						src={image.previewUrl || image.url}
 						alt={image.name || lang.t("Attached image")}
 					/>
-					<span title={image.name || image.url}>{image.name || image.url}</span>
+					<Tooltip content={image.name || image.url} delay={500}>
+						<span>{image.name || image.url}</span>
+					</Tooltip>
 					<Button
 						variant="danger"
 						size={Button.SIZES.SMALL}
@@ -144,10 +146,12 @@ function AttachedFileList({
 					<div className="AiAttachmentControls__file_icon">
 						<Icon name="file" size={22} />
 					</div>
-					<span title={file.name}>
-						{file.name}
-						{file.sizeBytes ? ` (${formatBytes(file.sizeBytes)})` : ""}
-					</span>
+					<Tooltip content={file.name} delay={500}>
+						<span>
+							{file.name}
+							{file.sizeBytes ? ` (${formatBytes(file.sizeBytes)})` : ""}
+						</span>
+					</Tooltip>
 					<Button
 						variant="danger"
 						size={Button.SIZES.SMALL}

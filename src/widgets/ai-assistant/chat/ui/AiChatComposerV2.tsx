@@ -16,6 +16,7 @@ import {
 } from "../../../../features/ai/index.js";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import { formatEntityMention, lang } from "../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../shared/ui/index.js";
 import type {
 	AiChatAttachment,
 	AiContextAnchor,
@@ -558,26 +559,27 @@ export default function AiChatComposerV2({
 								@image
 							</button>
 						</div>
-						<button
-							type="button"
-							className="AiChatComposerV2__imageModeClose"
-							onClick={onExitImageMode}
-							disabled={isSending}
-							title={lang.t("Exit image mode")}
-							aria-label={lang.t("Exit image mode")}
-						>
-							<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2.2"
+						<Tooltip content={lang.t("Exit image mode")} delay={500}>
+							<button
+								type="button"
+								className="AiChatComposerV2__imageModeClose"
+								onClick={onExitImageMode}
+								disabled={isSending}
+								aria-label={lang.t("Exit image mode")}
 							>
-								<line x1="18" y1="6" x2="6" y2="18" />
-								<line x1="6" y1="6" x2="18" y2="18" />
-							</svg>
-						</button>
+								<svg
+									width="13"
+									height="13"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2.2"
+								>
+									<line x1="18" y1="6" x2="6" y2="18" />
+									<line x1="6" y1="6" x2="18" y2="18" />
+								</svg>
+							</button>
+						</Tooltip>
 					</div>
 				</div>
 			)}
@@ -614,9 +616,11 @@ export default function AiChatComposerV2({
 									</svg>
 								)}
 							</span>
-							<span className="AiChatComposerV2__attachmentName" title={att.name}>
-								{att.name}
-							</span>
+							<Tooltip content={att.name} delay={500}>
+								<span className="AiChatComposerV2__attachmentName">
+									{att.name}
+								</span>
+							</Tooltip>
 							<button
 								type="button"
 								className="AiChatComposerV2__attachmentRemove"
@@ -711,65 +715,110 @@ export default function AiChatComposerV2({
 					disabled={disabled || isSending}
 				/>
 				<div className="AiChatComposerV2__toolsLeft">
-					<button
-						type="button"
-						className={`AiChatComposerV2__iconBtn AiChatComposerV2__attachBtn ${
-							isAttachMenuOpen ? "is-active" : ""
-						}`}
-						onClick={onToggleAttachMenu}
-						disabled={disabled || isSending}
-						title={lang.t("Attach image or document")}
-						aria-label={lang.t("Attach file")}
-						aria-expanded={isAttachMenuOpen}
-						aria-haspopup="menu"
-					>
-						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-							<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-						</svg>
-					</button>
-
-					{onToggleImageMode && (
+					<Tooltip content={lang.t("Attach image or document")} delay={500}>
 						<button
 							type="button"
-							className={`AiChatComposerV2__iconBtn AiChatComposerV2__imageBtn ${
-								isImageMode ? "is-mode-active" : ""
+							className={`AiChatComposerV2__iconBtn AiChatComposerV2__attachBtn ${
+								isAttachMenuOpen ? "is-active" : ""
 							}`}
-							onClick={onToggleImageMode}
+							onClick={onToggleAttachMenu}
 							disabled={disabled || isSending}
-							title={isImageMode ? lang.t("Exit image mode") : lang.t("Image mode")}
-							aria-label={lang.t("Image mode")}
-							aria-pressed={isImageMode}
+							aria-label={lang.t("Attach file")}
+							aria-expanded={isAttachMenuOpen}
+							aria-haspopup="menu"
 						>
 							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-								<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-								<circle cx="8.5" cy="8.5" r="1.5" />
-								<polyline points="21 15 16 10 5 21" />
+								<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
 							</svg>
 						</button>
+					</Tooltip>
+
+					{onToggleImageMode && (
+						<Tooltip content={isImageMode ? lang.t("Exit image mode") : lang.t("Image mode")} delay={500}>
+							<button
+								type="button"
+								className={`AiChatComposerV2__iconBtn AiChatComposerV2__imageBtn ${
+									isImageMode ? "is-mode-active" : ""
+								}`}
+								onClick={onToggleImageMode}
+								disabled={disabled || isSending}
+								aria-label={lang.t("Image mode")}
+								aria-pressed={isImageMode}
+							>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+									<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+									<circle cx="8.5" cy="8.5" r="1.5" />
+									<polyline points="21 15 16 10 5 21" />
+								</svg>
+							</button>
+						</Tooltip>
 					)}
 
 					{!isImageMode && (
 						<>
-							<button
-								type="button"
-								className={`AiChatComposerV2__iconBtn AiChatComposerV2__infoBtn ${isCommandsInfoOpen ? "is-active" : ""}`}
-								onClick={onToggleCommandsInfo}
-								title={lang.t("Quick commands guide (@scene, @npc, @encounter...)")}
-								aria-label={lang.t("Commands guide")}
-								aria-expanded={isCommandsInfoOpen}
-							>
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-									<circle cx="12" cy="12" r="9.5" />
-									<line x1="12" y1="11.5" x2="12" y2="16.5" />
-									<circle cx="12" cy="8" r="1.15" fill="currentColor" stroke="none" />
-								</svg>
-							</button>
+							<Tooltip content={lang.t("Quick commands guide (@scene, @npc, @encounter...)")} delay={500}>
+								<button
+									type="button"
+									className={`AiChatComposerV2__iconBtn AiChatComposerV2__infoBtn ${isCommandsInfoOpen ? "is-active" : ""}`}
+									onClick={onToggleCommandsInfo}
+									aria-label={lang.t("Commands guide")}
+									aria-expanded={isCommandsInfoOpen}
+								>
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+										<circle cx="12" cy="12" r="9.5" />
+										<line x1="12" y1="11.5" x2="12" y2="16.5" />
+										<circle cx="12" cy="8" r="1.15" fill="currentColor" stroke="none" />
+									</svg>
+								</button>
+							</Tooltip>
 
+							<Tooltip content={lang.t("Change AI model")} delay={500}>
+								<button
+									type="button"
+									className={`AiChatComposerV2__modelPill ${isModelPickerOpen ? "is-active" : ""}`}
+									onClick={onToggleModelPicker}
+									aria-expanded={isModelPickerOpen}
+									disabled={isSending}
+								>
+									<span className="AiChatComposerV2__modelSparkle">✦</span>
+									<span className="AiChatComposerV2__modelName">
+										{modelPillLabel}
+									</span>
+									<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+										<polyline points="6 9 12 15 18 9" />
+									</svg>
+								</button>
+							</Tooltip>
+
+							<Tooltip content={lang.t("Automatically apply safe AI suggestions (except deletions) without extra confirmation")}>
+								<label className="AiChatComposerV2__autoApply">
+									<input
+										type="checkbox"
+										checked={autoApply}
+										onChange={(e) => onToggleAutoApply(e.target.checked)}
+										disabled={isSending}
+									/>
+									<span>{lang.t("Auto-apply")}</span>
+								</label>
+							</Tooltip>
+						</>
+					)}
+				</div>
+
+				<div className="AiChatComposerV2__toolsRight">
+					{isImageMode && (
+						<Tooltip
+							delay={500}
+							content={
+								isGenerateImageAction
+									? lang.t("Change image model")
+									: lang.t("Change AI model")
+							}
+						>
 							<button
 								type="button"
 								className={`AiChatComposerV2__modelPill ${isModelPickerOpen ? "is-active" : ""}`}
 								onClick={onToggleModelPicker}
-								title={lang.t("Change AI model")}
 								aria-expanded={isModelPickerOpen}
 								disabled={isSending}
 							>
@@ -781,101 +830,69 @@ export default function AiChatComposerV2({
 									<polyline points="6 9 12 15 18 9" />
 								</svg>
 							</button>
-
-							<label
-								className="AiChatComposerV2__autoApply"
-								title={lang.t("Automatically apply safe AI suggestions (except deletions) without extra confirmation")}
-							>
-								<input
-									type="checkbox"
-									checked={autoApply}
-									onChange={(e) => onToggleAutoApply(e.target.checked)}
-									disabled={isSending}
-								/>
-								<span>{lang.t("Auto-apply")}</span>
-							</label>
-						</>
-					)}
-				</div>
-
-				<div className="AiChatComposerV2__toolsRight">
-					{isImageMode && (
-						<button
-							type="button"
-							className={`AiChatComposerV2__modelPill ${isModelPickerOpen ? "is-active" : ""}`}
-							onClick={onToggleModelPicker}
-							title={
-								isGenerateImageAction
-									? lang.t("Change image model")
-									: lang.t("Change AI model")
-							}
-							aria-expanded={isModelPickerOpen}
-							disabled={isSending}
-						>
-							<span className="AiChatComposerV2__modelSparkle">✦</span>
-							<span className="AiChatComposerV2__modelName">
-								{modelPillLabel}
-							</span>
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-								<polyline points="6 9 12 15 18 9" />
-							</svg>
-						</button>
+						</Tooltip>
 					)}
 
 					{isSending ? (
-						<button
-							type="button"
-							className="AiChatComposerV2__stopBtn"
-							onClick={onCancelSend}
-							title={lang.t("Stop generation")}
-							aria-label={lang.t("Stop generation")}
-						>
-							<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-								<rect x="4" y="4" width="16" height="16" rx="2" />
-							</svg>
-						</button>
+						<Tooltip content={lang.t("Stop generation")} delay={500}>
+							<button
+								type="button"
+								className="AiChatComposerV2__stopBtn"
+								onClick={onCancelSend}
+								aria-label={lang.t("Stop generation")}
+							>
+								<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+									<rect x="4" y="4" width="16" height="16" rx="2" />
+								</svg>
+							</button>
+						</Tooltip>
 					) : isImageMode ? (
-						<button
-							type="button"
-							className={`AiChatComposerV2__generateBtn ${canSend ? "is-ready" : ""}`}
-							onClick={onSend}
-							disabled={!canSend}
-							title={
+						<Tooltip
+							delay={500}
+							content={
 								isGenerateImageAction
 									? lang.t("Generate image (Enter)")
 									: lang.t("Compose image prompt (Enter)")
 							}
 						>
-							<span>
-								{isGenerateImageAction ? lang.t("Generate") : lang.t("Compose")}
-							</span>
-							<svg
-								width="13"
-								height="13"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2.4"
-								aria-hidden="true"
+							<button
+								type="button"
+								className={`AiChatComposerV2__generateBtn ${canSend ? "is-ready" : ""}`}
+								onClick={onSend}
+								disabled={!canSend}
 							>
-								<line x1="12" y1="19" x2="12" y2="5" />
-								<polyline points="5 12 12 5 19 12" />
-							</svg>
-						</button>
+								<span>
+									{isGenerateImageAction ? lang.t("Generate") : lang.t("Compose")}
+								</span>
+								<svg
+									width="13"
+									height="13"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2.4"
+									aria-hidden="true"
+								>
+									<line x1="12" y1="19" x2="12" y2="5" />
+									<polyline points="5 12 12 5 19 12" />
+								</svg>
+							</button>
+						</Tooltip>
 					) : (
-						<button
-							type="button"
-							className={`AiChatComposerV2__sendBtn ${canSend ? "is-ready" : ""}`}
-							onClick={onSend}
-							disabled={!canSend}
-							title={lang.t("Send message (Enter)")}
-							aria-label={lang.t("Send message")}
-						>
-							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-								<line x1="12" y1="19" x2="12" y2="5" />
-								<polyline points="5 12 12 5 19 12" />
-							</svg>
-						</button>
+						<Tooltip content={lang.t("Send message (Enter)")} delay={500}>
+							<button
+								type="button"
+								className={`AiChatComposerV2__sendBtn ${canSend ? "is-ready" : ""}`}
+								onClick={onSend}
+								disabled={!canSend}
+								aria-label={lang.t("Send message")}
+							>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+									<line x1="12" y1="19" x2="12" y2="5" />
+									<polyline points="5 12 12 5 19 12" />
+								</svg>
+							</button>
+						</Tooltip>
 					)}
 				</div>
 			</div>

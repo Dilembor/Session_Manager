@@ -5,7 +5,7 @@ import type {
 	MonsterSpellcasting,
 } from "../../../entities/bestiary/index.js";
 import { lang } from "../../../shared/lib/index.js";
-import { Button, Select, TextInput } from "../../../shared/ui/index.js";
+import { Button, Select, TextInput, Tooltip } from "../../../shared/ui/index.js";
 import {
 	MONSTER_SPELLCASTING_BUCKET_KEYS,
 	addMonsterSpellcastingBlock,
@@ -245,13 +245,13 @@ function SpellItemList({
 							>
 								<div className="MonsterFieldEditModal__spell_item_body">
 									{isEditableText ? (
-										<textarea
-											className="Input Input__textarea MonsterFieldEditModal__spell_textarea"
-											rows={2}
-											value={text}
-											data-parser-target={targetId}
-											title={lang.t("Ctrl+K — Insert parsed content")}
-											onChange={(event) =>
+										<Tooltip content={lang.t("Ctrl+K — Insert parsed content")} delay={600}>
+											<textarea
+												className="Input Input__textarea MonsterFieldEditModal__spell_textarea"
+												rows={2}
+												value={text}
+												data-parser-target={targetId}
+												onChange={(event) =>
 												onChange(
 													updateMonsterSpellcastingItemText(
 														draft,
@@ -281,6 +281,7 @@ function SpellItemList({
 												)
 											}
 										/>
+										</Tooltip>
 									) : (
 										<MonsterJsonValueInput
 											ariaLabel={lang.t("Structured spell entry")}

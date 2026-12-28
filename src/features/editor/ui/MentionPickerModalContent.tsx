@@ -116,9 +116,11 @@ function BestiaryMentionListItem({
 						<Icon name="skull" size={20} />
 					</span>
 					<div className="Bestiary__item_info">
-						<div className="ListCard__title" title={monster.name}>
-							{highlightText(monster.name, search)}
-						</div>
+						<Tooltip content={monster.name} delay={500}>
+							<div className="ListCard__title">
+								{highlightText(monster.name, search)}
+							</div>
+						</Tooltip>
 						<div className="ListCard__meta">
 							{highlightText(getMonsterSizeText(monster), search)}{" "}
 							{highlightText(getMonsterTypeString(monster.type), search)}{" "}
@@ -277,18 +279,22 @@ export default function MentionPickerModalContent({
 									group.items.map((entity) => {
 										const ambiguous = duplicateNames.has(String(entity.name || "").trim().toLowerCase());
 										return (
-										<button
+										<Tooltip
 											key={`${entity.type}-${entity.scope || "campaign"}-${entity.id}-${entity.name}`}
-											type="button"
-											className="MentionPickerModalContent__item"
-											disabled={ambiguous}
-											title={ambiguous ? lang.t("Rename duplicate entities to create a link.") : undefined}
-											onClick={() => onSelect(String(entity.name || ""), label || undefined)}
+											content={ambiguous ? lang.t("Rename duplicate entities to create a link.") : undefined}
+											disabled={!ambiguous}
 										>
-											<span className="MentionPickerModalContent__itemName">{entity.name}</span>
-											{entity.scope === "session" && <span className="MentionPickerModalContent__scope">{lang.t("Session")}</span>}
-											{ambiguous && <span className="MentionPickerModalContent__duplicate">{lang.t("Duplicate name")}</span>}
-										</button>
+											<button
+												type="button"
+												className="MentionPickerModalContent__item"
+												disabled={ambiguous}
+												onClick={() => onSelect(String(entity.name || ""), label || undefined)}
+											>
+												<span className="MentionPickerModalContent__itemName">{entity.name}</span>
+												{entity.scope === "session" && <span className="MentionPickerModalContent__scope">{lang.t("Session")}</span>}
+												{ambiguous && <span className="MentionPickerModalContent__duplicate">{lang.t("Duplicate name")}</span>}
+											</button>
+										</Tooltip>
 										);
 									})
 								) : (

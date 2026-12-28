@@ -1,5 +1,5 @@
 import { useContentSlots } from "../../../shared/ui/index.js";
-import { Icon } from "../../../shared/ui/index.js";
+import { Icon, Tooltip } from "../../../shared/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { RollDice } from "../../../features/dice/index.js";
 import { creatureStats } from "../../../entities/bestiary/index.js";
@@ -24,7 +24,9 @@ export function CocStats({data}:{data:unknown}) {
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="shield" size={16}/>{uk?"Броня":"Armor"}:</strong> {m.armor}</div>
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="boot" size={16}/>{lang.t("Speed")}:</strong> {m.mov}{m.swim>0 && " / "+m.swim+(uk?" у воді":" swim")}</div>
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="swords" size={16}/>{uk?"Атак за раунд":"Attacks / round"}:</strong> {m.atk}</div>
-			<div className="MonsterStatBlock__statItem" title={uk?"Бонус шкоди":"Damage bonus"}><strong><Icon name="dice" size={16}/>DB:</strong> {/^\d/.test(db)&&db!=="0"?"+":""}{db}</div>
+			<Tooltip content={uk?"Бонус шкоди":"Damage bonus"}>
+				<div className="MonsterStatBlock__statItem"><strong><Icon name="dice" size={16}/>DB:</strong> {/^\d/.test(db)&&db!=="0"?"+":""}{db}</div>
+			</Tooltip>
 		</div>
 		<div className="MonsterStatBlock__properties">
 			<div className="MonsterStatBlock__propertyItem"><strong>{lang.t("Actions")}:</strong></div>

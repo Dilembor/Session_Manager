@@ -7,7 +7,7 @@ import { createRichContentRenderers } from "../../../features/rich-content/index
 import { createRulesLinkComponent } from "../../../features/rules-reference/index.js";
 import { Input } from "../../../features/editor/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
-import { Button, highlightText, useRevealSelectedTab } from "../../../shared/ui/index.js";
+import { Button, highlightText, Tooltip, useRevealSelectedTab } from "../../../shared/ui/index.js";
 import { getCreatureReferenceName, getReferenceItemKey, getSpellReferenceName, type ReferenceItem, type ReferenceTabId, type ReferenceTabPolicy } from "../model.js";
 import type { SpellRecord } from "../../../entities/spell/index.js";
 import type { RulesReferenceModalCompositionSlots } from "./rulesReferenceModalComposition.ts";
@@ -139,15 +139,15 @@ function ReferenceDetailsHeader({
 								const verSource = String(ver.source || "");
 								const isActive = verSource.toUpperCase() === selectedSource?.toUpperCase();
 								return (
-									<button
-										key={verSource}
-										type="button"
-										className={`RulesReferenceModalContent__source-pill ${isActive ? "RulesReferenceModalContent__source-pill--active" : ""}`}
-										onClick={() => onSelectSource(verSource)}
-										title={getSourceFullName(verSource)}
-									>
-										{formatSourceLabel(verSource)}
-									</button>
+									<Tooltip key={verSource} content={getSourceFullName(verSource)}>
+										<button
+											type="button"
+											className={`RulesReferenceModalContent__source-pill ${isActive ? "RulesReferenceModalContent__source-pill--active" : ""}`}
+											onClick={() => onSelectSource(verSource)}
+										>
+											{formatSourceLabel(verSource)}
+										</button>
+									</Tooltip>
 								);
 							})}
 						</div>

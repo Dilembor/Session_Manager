@@ -17,15 +17,16 @@ export default function SidebarResources({
 		<div className="Sidebar__section Sidebar__section__resources">
 			<h2 className="Sidebar__sectionTitle">
 				<span>{lang.t("Useful resources")}</span>
-				<button
-					type="button"
-					className="Sidebar__manageResources"
-					aria-label={lang.t("Manage links")}
-					title={lang.t("Manage links")}
-					onClick={onManage}
-				>
-					<Icon name="edit" size={14} />
-				</button>
+				<Tooltip content={lang.t("Manage links")} delay={500}>
+					<button
+						type="button"
+						className="Sidebar__manageResources"
+						aria-label={lang.t("Manage links")}
+						onClick={onManage}
+					>
+						<Icon name="edit" size={14} />
+					</button>
+				</Tooltip>
 			</h2>
 			<div className="Sidebar__resource_list">
 				<Tooltip delay={1200} content={SIDEBAR_SHORTCUT_LABELS.playerQuestions}>

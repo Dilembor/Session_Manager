@@ -1,5 +1,6 @@
 import { RollDice } from "../../../features/dice/index.js";
 import { lang } from "../../../shared/lib/index.js";
+import { Tooltip } from "../../../shared/ui/index.js";
 
 type Weapon = {name:string;title?:string;short?:string;en:string;uk:string};
 const weapons = [
@@ -49,8 +50,8 @@ export default function WeaponTable({profiles}:{profiles:Weapon[]}) {
 			</tbody>
 			{profiles.length>0 && <tbody>
 				<tr><th colSpan={2}>{uk?"Нотатки Ведучого та домашні правила":"Keeper notes and house rules"}</th></tr>
-				{profiles.map(r=><tr key={r.name} title={uk?r.uk:r.en}>
-					<td>{uk?r.title||r.name:r.name}</td>
+				{profiles.map(r=><tr key={r.name}>
+					<td><Tooltip content={uk?r.uk:r.en} delay={400}>{uk?r.title||r.name:r.name}</Tooltip></td>
 					<td>{damage(r.short?.split(" · ").pop() || (uk?r.uk:r.en),uk)}
 						{r.name==="Shotgun" && (uk?" (близько / середньо / далеко)":" (close / medium / far)")}
 					</td>

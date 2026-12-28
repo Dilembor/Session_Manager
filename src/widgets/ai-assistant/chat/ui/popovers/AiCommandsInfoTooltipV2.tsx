@@ -1,5 +1,6 @@
 import { Fragment, useRef } from "react";
 import { lang } from "../../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../../shared/ui/index.js";
 import { AI_COMMANDS } from "../../model/aiCommands.ts";
 import type { AiCommandItem } from "../../model/aiChatTypes.ts";
 import { useDismissablePopover } from "./useDismissablePopover.ts";
@@ -70,19 +71,23 @@ export default function AiCommandsInfoTooltipV2({
 
 				<div className="AiCommandsInfoTooltipV2__list">
 					{AI_COMMANDS.map((item: AiCommandItem) => (
-						<button
+						<Tooltip
 							key={item.command}
-							type="button"
-							className="AiCommandsInfoTooltipV2__item"
-							onClick={() => onSelectCommand(item.command)}
-							title={lang.t("Example: {example}", { example: lang.t(item.example) })}
+							delay={500}
+							content={lang.t("Example: {example}", { example: lang.t(item.example) })}
 						>
-							<div className="AiCommandsInfoTooltipV2__itemHeader">
-								<span className="AiCommandsInfoTooltipV2__badge">{item.command}</span>
-								<span className="AiCommandsInfoTooltipV2__name">{lang.t(item.name)}</span>
-							</div>
-							<div className="AiCommandsInfoTooltipV2__desc">{lang.t(item.description)}</div>
-						</button>
+							<button
+								type="button"
+								className="AiCommandsInfoTooltipV2__item"
+								onClick={() => onSelectCommand(item.command)}
+							>
+								<div className="AiCommandsInfoTooltipV2__itemHeader">
+									<span className="AiCommandsInfoTooltipV2__badge">{item.command}</span>
+									<span className="AiCommandsInfoTooltipV2__name">{lang.t(item.name)}</span>
+								</div>
+								<div className="AiCommandsInfoTooltipV2__desc">{lang.t(item.description)}</div>
+							</button>
+						</Tooltip>
 					))}
 				</div>
 

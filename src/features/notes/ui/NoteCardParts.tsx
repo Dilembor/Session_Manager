@@ -220,9 +220,11 @@ function NoteCardImageItem({
 	if (hasError) {
 		return (
 			<div className="NoteCard__imageItem NoteCard__imageMissing">
-				<span className="NoteCard__imageMissingTitle" title={url}>
-					{lang.t("Image not found")}
-				</span>
+				<Tooltip content={url} delay={500}>
+					<span className="NoteCard__imageMissingTitle">
+						{lang.t("Image not found")}
+					</span>
+				</Tooltip>
 				{canEditImages && (
 					<div className="NoteCard__imageMissingActions">
 						<Button

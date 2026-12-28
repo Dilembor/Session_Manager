@@ -1,5 +1,5 @@
 import { type ChangeEvent, type KeyboardEvent, useEffect, useMemo, useState } from "react";
-import { Icon } from "../../../shared/ui/index.js";
+import { Icon, Tooltip } from "../../../shared/ui/index.js";
 import type { IconName } from "../../../shared/ui/index.js";
 import "../../../assets/components/ImageTargetSettings.css";
 import { classNames } from "../../../shared/lib/index.js";
@@ -203,14 +203,16 @@ function ImageTargetPathBar({
 							</button>
 						</>
 					) : (
-						<button
-							type="button"
-							className="ImageTargetSettings__newSubBtn"
-							onClick={onStartCreate}
-							title={lang.t("Create subfolder")}
-						>
-							<Icon name="plus" size={14} />
-						</button>
+						<Tooltip content={lang.t("Create subfolder")} delay={500}>
+							<button
+								type="button"
+								className="ImageTargetSettings__newSubBtn"
+								aria-label={lang.t("Create subfolder")}
+								onClick={onStartCreate}
+							>
+								<Icon name="plus" size={14} />
+							</button>
+						</Tooltip>
 					)}
 				</div>
 			)}

@@ -270,19 +270,22 @@ export function Phases({
 					<b>
 						{lang.t("Round")} {b.round}
 					</b>
-					<button title={lang.t("Previous phase")} onClick={() => patch(step(b, -1, skip))}>
-						{lang.t("‹ Prev")}
-					</button>
+					<Tooltip content={lang.t("Previous phase")} delay={500}>
+						<button onClick={() => patch(step(b, -1, skip))}>
+							{lang.t("‹ Prev")}
+						</button>
+					</Tooltip>
 					<button className="EncounterBoard__active" onClick={() => begin(step(b, 1, skip))}>
 						{lang.t("Next phase ›")}
 					</button>
-					<button
-						aria-label={lang.t("Reset to round 1")}
-						title={lang.t("Reset to round 1")}
-						onClick={() => patch({ round: 1, active: skip === "p1" ? "p2" : "p1" })}
-					>
-						↺
-					</button>
+					<Tooltip content={lang.t("Reset to round 1")} delay={500}>
+						<button
+							aria-label={lang.t("Reset to round 1")}
+							onClick={() => patch({ round: 1, active: skip === "p1" ? "p2" : "p1" })}
+						>
+							↺
+						</button>
+					</Tooltip>
 				</div>
 				<span className="EncounterBoard__divider" aria-hidden="true" />
 				<div ref={stripRef} className="EncounterBoard__phaseStrip">
@@ -387,10 +390,11 @@ export function Phases({
 										<button
 											className="EncounterBoard__phaseEdit"
 											aria-label={lang.t("Edit phase")}
-											title={lang.t("Edit phase")}
 											onClick={() => setEdit({ p, index: realIndex })}
 										>
-											✎
+											<Tooltip content={lang.t("Edit phase")} delay={500}>
+												✎
+											</Tooltip>
 										</button>
 									</>
 								)}
@@ -400,10 +404,11 @@ export function Phases({
 					<button
 						className="EncounterBoard__phaseAdd"
 						aria-label={lang.t("Insert phase")}
-						title={lang.t("Insert phase")}
 						onClick={() => insert(b.phases.length)}
 					>
-						+
+						<Tooltip content={lang.t("Insert phase")} delay={500}>
+							+
+						</Tooltip>
 					</button>
 					{!!unassigned.length && (
 						<Tooltip content={unassigned.map((m) => m.name).join(", ")}>
@@ -604,20 +609,20 @@ export function Trackers({
 		>
 			{list.map((r, i) => (
 				<div className="EncounterBoard__line" key={i}>
-					<button
-						className="EncounterBoard__label"
-						title={lang.t("Edit tracker")}
-						onClick={() => open(i)}
-					>
-						{r.custom ? r.name : lang.t(r.name)}
-					</button>
-					{r.reset === "Recharge" && (
-						<span
-							className="EncounterBoard__rechargeTag"
-							title={lang.t("Recharge at turn start")}
+					<Tooltip content={lang.t("Edit tracker")} delay={500}>
+						<button
+							className="EncounterBoard__label"
+							onClick={() => open(i)}
 						>
-							⚄ {r.threshold ?? 6}+
-						</span>
+							{r.custom ? r.name : lang.t(r.name)}
+						</button>
+					</Tooltip>
+					{r.reset === "Recharge" && (
+						<Tooltip content={lang.t("Recharge at turn start")}>
+							<span className="EncounterBoard__rechargeTag">
+								⚄ {r.threshold ?? 6}+
+							</span>
+						</Tooltip>
 					)}
 					{r.result && <span className="EncounterBoard__rechargeResult">d6·{r.result}</span>}
 					<div className="EncounterBoard__stepper">

@@ -1,6 +1,6 @@
 import { lang } from "../../../shared/lib/index.js";
 import type { Check } from "../../../../shared/game-systems/mechanics/percentile.ts";
-import { useDiceRules } from "../../../shared/ui/index.js";
+import { Tooltip, useDiceRules } from "../../../shared/ui/index.js";
 import "./Percentile.css";
 
 const labels = {
@@ -50,8 +50,8 @@ export function CheckInputs({value,modifier,change,roll}:{
 			onChange={e=>{if (/^\d{0,3}$/.test(e.target.value)) change(e.target.value,modifier);}}/></label>
 		{[-2,-1,0,1,2].map(n=>{
 			const hint = n<0 ? (uk?"Штрафні кубики":"Penalty dice") : n>0 ? (uk?"Бонусні кубики":"Bonus dice") : (uk?"Звичайний кидок":"Normal roll");
-			return <button type="button" key={n} aria-pressed={modifier===n} title={hint}
-				aria-label={hint+" "+Math.abs(n)} onClick={()=>change(value,n)}>{signed(n)}</button>;
+			return <Tooltip key={n} content={hint} delay={500}><button type="button" aria-pressed={modifier===n}
+				aria-label={hint+" "+Math.abs(n)} onClick={()=>change(value,n)}>{signed(n)}</button></Tooltip>;
 		})}
 	</div>;
 }

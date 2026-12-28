@@ -566,16 +566,17 @@ export default function Sidebar({
 				<button
 					type="button"
 					className="Sidebar__expand"
-					title={lang.t("Expand campaigns")}
 					aria-label={lang.t("Expand campaigns")}
 					onClick={() => setCampaignsCollapsed(false)}
 				>
-					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-						<polyline points="15 18 9 12 15 6" />
-					</svg>
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-						<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" />
-					</svg>
+					<Tooltip content={lang.t("Expand campaigns")} delay={1200}>
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+							<polyline points="15 18 9 12 15 6" />
+						</svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+							<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" />
+						</svg>
+					</Tooltip>
 				</button>
 			)}
 			<aside

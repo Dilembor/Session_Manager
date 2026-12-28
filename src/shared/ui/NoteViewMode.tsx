@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { classNames, lang } from "../lib/index.js";
 import Icon, { type IconName } from "./Icon.tsx";
+import Tooltip from "./Tooltip.tsx";
 import "../../assets/components/NoteViewMode.css";
 
 export interface NoteViewModeOption<Value extends string | boolean = boolean> {
@@ -40,16 +41,20 @@ export default function NoteViewMode<Value extends string | boolean = boolean>({
 			aria-label={ariaLabel}
 		>
 			{resolvedOptions.map((option) => (
-				<button
+				<Tooltip
 					key={String(option.value)}
-					type="button"
-					aria-pressed={value === option.value}
-					onClick={() => onChange(option.value)}
-					title={option.title}
+					content={option.title}
+					disabled={!option.title}
 				>
-					{option.icon && <Icon name={option.icon} size={14} />}
-					{option.label}
-				</button>
+					<button
+						type="button"
+						aria-pressed={value === option.value}
+						onClick={() => onChange(option.value)}
+					>
+						{option.icon && <Icon name={option.icon} size={14} />}
+						{option.label}
+					</button>
+				</Tooltip>
 			))}
 		</div>
 	);

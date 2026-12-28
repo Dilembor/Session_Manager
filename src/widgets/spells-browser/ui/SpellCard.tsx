@@ -5,7 +5,7 @@ import { RollDice } from "../../../features/dice/index.js";
 import { createRichContentRenderers, type RichContentRenderOptions } from "../../../features/rich-content/index.js";
 import { createRulesLinkComponent } from "../../../features/rules-reference/index.js";
 import { lang } from "../../../shared/lib/index.js";
-import { highlightText } from "../../../shared/ui/index.js";
+import { highlightText, Tooltip } from "../../../shared/ui/index.js";
 import { getSourcePriority } from "../model/spellsBrowser.ts";
 import "../../../assets/components/SpellCard.css";
 
@@ -115,15 +115,15 @@ export default function SpellCard({ spell, searchHighlight = "", renderOptions =
 							const verSource = ver.source || "";
 							const isActive = verSource.toUpperCase() === String(spell.source || "").toUpperCase();
 							return (
-								<button
-									key={verSource}
-									type="button"
-									className={`SpellCard__source-pill ${isActive ? "SpellCard__source-pill--active" : ""}`}
-									onClick={() => setSelectedSource(verSource)}
-									title={getSourceFullName(verSource)}
-								>
-									{formatSourceLabel(verSource)}
-								</button>
+								<Tooltip key={verSource} content={getSourceFullName(verSource)}>
+									<button
+										type="button"
+										className={`SpellCard__source-pill ${isActive ? "SpellCard__source-pill--active" : ""}`}
+										onClick={() => setSelectedSource(verSource)}
+									>
+										{formatSourceLabel(verSource)}
+									</button>
+								</Tooltip>
 							);
 						})}
 					</div>

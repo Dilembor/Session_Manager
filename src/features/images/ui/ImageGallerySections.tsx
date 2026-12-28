@@ -584,16 +584,17 @@ export function ImageGalleryFooter({
 				<label className="ImageGallery__sizeLabel" htmlFor={sliderId}>
 					{lang.t("Item size")}
 				</label>
-				<button
-					type="button"
-					className="ImageGallery__sizeStepBtn"
-					aria-label={lang.t("Decrease item size")}
-					title={lang.t("Decrease item size")}
-					disabled={itemSize <= GALLERY_ITEM_SIZE_MIN}
-					onClick={() => onStep(-1)}
-				>
-					<Icon name="image" size={14} />
-				</button>
+				<Tooltip content={lang.t("Decrease item size")} delay={500}>
+					<button
+						type="button"
+						className="ImageGallery__sizeStepBtn"
+						aria-label={lang.t("Decrease item size")}
+						disabled={itemSize <= GALLERY_ITEM_SIZE_MIN}
+						onClick={() => onStep(-1)}
+					>
+						<Icon name="image" size={14} />
+					</button>
+				</Tooltip>
 				<input
 					id={sliderId}
 					type="range"
@@ -611,16 +612,17 @@ export function ImageGalleryFooter({
 						} as CSSProperties & Record<"--gallery-slider-progress", string>
 					}
 				/>
-				<button
-					type="button"
-					className="ImageGallery__sizeStepBtn"
-					aria-label={lang.t("Increase item size")}
-					title={lang.t("Increase item size")}
-					disabled={itemSize >= GALLERY_ITEM_SIZE_MAX}
-					onClick={() => onStep(1)}
-				>
-					<Icon name="image" size={18} />
-				</button>
+				<Tooltip content={lang.t("Increase item size")} delay={500}>
+					<button
+						type="button"
+						className="ImageGallery__sizeStepBtn"
+						aria-label={lang.t("Increase item size")}
+						disabled={itemSize >= GALLERY_ITEM_SIZE_MAX}
+						onClick={() => onStep(1)}
+					>
+						<Icon name="image" size={18} />
+					</button>
+				</Tooltip>
 				<span className="ImageGallery__sizeValue">{scalePercent}%</span>
 				<Button
 					variant="ghost"
@@ -734,7 +736,6 @@ export function ImageGalleryDialogs({
 								type="button"
 								className="ImageGallery__previewNav is_prev"
 								aria-label={lang.t("Previous image")}
-								title={lang.t("Previous image")}
 								disabled={!navigation.canNavigatePrev}
 								onClick={(event) => {
 									event.stopPropagation();
@@ -745,7 +746,9 @@ export function ImageGalleryDialogs({
 									}
 								}}
 							>
-								<Icon name="back" size={24} />
+								<Tooltip content={lang.t("Previous image")} delay={500}>
+									<Icon name="back" size={24} />
+								</Tooltip>
 							</button>
 						)}
 						<img
@@ -759,7 +762,6 @@ export function ImageGalleryDialogs({
 								type="button"
 								className="ImageGallery__previewNav is_next"
 								aria-label={lang.t("Next image")}
-								title={lang.t("Next image")}
 								disabled={!navigation.canNavigateNext}
 								onClick={(event) => {
 									event.stopPropagation();
@@ -770,7 +772,9 @@ export function ImageGalleryDialogs({
 									}
 								}}
 							>
-								<Icon name="forward" size={24} />
+								<Tooltip content={lang.t("Next image")} delay={500}>
+									<Icon name="forward" size={24} />
+								</Tooltip>
 							</button>
 						)}
 					</div>

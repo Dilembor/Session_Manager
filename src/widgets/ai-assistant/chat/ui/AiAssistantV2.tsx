@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { lang } from "../../../../shared/lib/index.js";
-import { Notification } from "../../../../shared/ui/index.js";
+import { Notification, Tooltip } from "../../../../shared/ui/index.js";
 import { getLocalizedChatTitle } from "../model/aiChatLocalization.ts";
 import "../../../../assets/components/AiAssistantV2.css";
 import type { AiResponseModalComponent } from "../../../../features/ai/ui/index.js";
@@ -74,15 +74,16 @@ export default function AiAssistantV2({
 							type="button"
 							className="AiAssistantEdgeExpandV2"
 							onClick={expandDesktop}
-							title={lang.t("Expand AI chat (Ctrl+J)")}
 							aria-label={lang.t("Expand AI chat")}
 						>
-							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-								<polyline points="15 18 9 12 15 6" />
-							</svg>
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-								<path d="M12 2.5 14.4 9.6 21.5 12 14.4 14.4 12 21.5 9.6 14.4 2.5 12 9.6 9.6 12 2.5Z" />
-							</svg>
+							<Tooltip content={lang.t("Expand AI chat (Ctrl+J)")} delay={1200}>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+									<polyline points="15 18 9 12 15 6" />
+								</svg>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M12 2.5 14.4 9.6 21.5 12 14.4 14.4 12 21.5 9.6 14.4 2.5 12 9.6 9.6 12 2.5Z" />
+								</svg>
+							</Tooltip>
 							{chatState.runningCount > 0 ? (
 								<span className="AiAssistantEdgeExpandV2__status" role="status">⏳{chatState.runningCount}</span>
 							) : null}

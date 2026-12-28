@@ -770,6 +770,13 @@
 	transition: width var(--anim-duration-normal) var(--anim-ease-standard);
 }
 
+.SettingsModal__storageSegmentTrigger,
+.SettingsModal__storageSegmentHit {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 .SettingsModal__storageSegment--images {
 	background: var(--accent);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { lang } from "../../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../../shared/ui/index.js";
 import type { RankedAiCommandItem } from "../../model/aiCommandAutocomplete.ts";
 import { useDismissablePopover } from "./useDismissablePopover.ts";
 
@@ -93,9 +94,11 @@ export default function AiCommandAutocompleteV2({
 
 			{activeEntry && (
 				<div className="AiCommandAutocompleteV2__footer">
-					<span className="AiCommandAutocompleteV2__example" title={activeEntry.item.example}>
-						{lang.t("Example: {example}", { example: activeEntry.item.example })}
-					</span>
+					<Tooltip content={activeEntry.item.example} delay={500}>
+						<span className="AiCommandAutocompleteV2__example">
+							{lang.t("Example: {example}", { example: activeEntry.item.example })}
+						</span>
+					</Tooltip>
 					<span className="AiCommandAutocompleteV2__shortcutHint">{activeShortcutHint}</span>
 				</div>
 			)}

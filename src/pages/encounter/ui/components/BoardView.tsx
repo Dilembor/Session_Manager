@@ -29,7 +29,7 @@ import {
 	CharacterCard,
 	LocationCard,
 } from "../../../../widgets/campaign-entity-card/index.js";
-import { Icon, Modal } from "../../../../shared/ui/index.js";
+import { Icon, Modal, Tooltip } from "../../../../shared/ui/index.js";
 import { PanelSearch } from "./PanelSearch.tsx";
 import { PanelScroll } from "./PanelScroll.tsx";
 import {
@@ -658,7 +658,6 @@ export default function BoardView({
 												"EncounterBoard__empty" + (isDropTarget ? " is_dropTarget" : "")
 											}
 											aria-label={lang.t("Add panel")}
-											title={lang.t("Add panel")}
 											onClick={() => setCell({ x, y })}
 											onDragOver={(event) => {
 												if (b.locked) return;
@@ -678,7 +677,7 @@ export default function BoardView({
 											}}
 											onDrop={(event) => void handleCellDrop(event, { x, y })}
 										>
-											+
+											<Tooltip content={lang.t("Add panel")} delay={500}>+</Tooltip>
 										</button>
 									);
 								}
@@ -709,27 +708,30 @@ export default function BoardView({
 												<>
 													<button
 														aria-label={lang.t("Move panel")}
-														title={lang.t("Move panel")}
 														className="EncounterBoard__move"
 														onPointerDown={(event) => drag(event, t, false)}
 													>
-														{"\u2725"}
+														<Tooltip content={lang.t("Move panel")} delay={500}>
+															{"\u2725"}
+														</Tooltip>
 													</button>
 													<button
 														aria-label={lang.t("Resize panel")}
-														title={lang.t("Resize panel")}
 														className="EncounterBoard__resize"
 														onPointerDown={(event) => drag(event, t, true)}
 													>
-														{"\u2922"}
+														<Tooltip content={lang.t("Resize panel")} delay={500}>
+															{"\u2922"}
+														</Tooltip>
 													</button>
 													<button
 														className="EncounterBoard__close"
 														aria-label={lang.t("Close panel")}
-														title={lang.t("Close panel")}
 														onClick={() => remove(t)}
 													>
-														×
+														<Tooltip content={lang.t("Close panel")} delay={500}>
+															×
+														</Tooltip>
 													</button>
 												</>
 											)}
@@ -744,10 +746,11 @@ export default function BoardView({
 									type="button"
 									className="EncounterBoard__edgeAdd EncounterBoard__edgeAdd_column"
 									aria-label={lang.t("Add column")}
-									title={lang.t("Add column")}
 									onClick={() => resize(b.cols + 1, b.rows)}
 								>
-									<Icon name="plus" size={14} />
+									<Tooltip content={lang.t("Add column")} delay={500}>
+										<Icon name="plus" size={14} />
+									</Tooltip>
 								</button>
 							)}
 							{canAddRow && (
@@ -755,10 +758,11 @@ export default function BoardView({
 									type="button"
 									className="EncounterBoard__edgeAdd EncounterBoard__edgeAdd_row"
 									aria-label={lang.t("Add row")}
-									title={lang.t("Add row")}
 									onClick={() => resize(b.cols, b.rows + 1)}
 								>
-									<Icon name="plus" size={14} />
+									<Tooltip content={lang.t("Add row")} delay={500}>
+										<Icon name="plus" size={14} />
+									</Tooltip>
 								</button>
 							)}
 						</div>

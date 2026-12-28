@@ -2,7 +2,7 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 
 import type { MonsterData } from "../../../entities/bestiary/index.js";
 import { lang } from "../../../shared/lib/index.js";
-import { Button, TextInput } from "../../../shared/ui/index.js";
+import { Button, TextInput, Tooltip } from "../../../shared/ui/index.js";
 import {
 	actionEntriesToText,
 	CREATURE_ACTION_SECTIONS,
@@ -106,6 +106,7 @@ export default function MonsterActionSections({
 											<span className="MonsterFieldEditModal__field_label">
 												{lang.t("Text")}
 											</span>
+											<Tooltip content={lang.t("Ctrl+K — Insert parsed content")} delay={600}>
 											<textarea
 												className="Input Input__textarea MonsterFieldEditModal__textarea"
 												rows={4}
@@ -116,9 +117,9 @@ export default function MonsterActionSections({
 												onKeyDown={(event) =>
 													onActionTextKeyDown(event, section.key, index)
 												}
-												title={lang.t("Ctrl+K — Insert parsed content")}
 												data-parser-target={`action-${section.key}-${index}-text`}
 											/>
+											</Tooltip>
 										</label>
 									</div>
 								))}

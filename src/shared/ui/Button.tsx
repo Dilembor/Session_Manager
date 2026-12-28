@@ -62,7 +62,11 @@ function ButtonContent({ children }: { children?: ReactNode }) {
 
 function withOptionalTooltip(button: ReactNode, title?: ReactNode) {
 	if (!title) return button;
-	return <Tooltip content={title}>{button}</Tooltip>;
+	return (
+		<Tooltip content={title} delay={500}>
+			{button}
+		</Tooltip>
+	);
 }
 
 /**

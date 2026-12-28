@@ -1,5 +1,5 @@
 import { lang } from "../../../shared/lib/index.js";
-import { Button } from "../../../shared/ui/index.js";
+import { Button, Tooltip } from "../../../shared/ui/index.js";
 import { getAiPromptTokenVisibility } from "./presentationModel.ts";
 import type {
 	AiPromptComposerComponent,
@@ -49,26 +49,28 @@ function AiPromptComposer({
 						}
 						disabled={isLoading}
 					/>
-					<div
-						className="AiAssistantPanel__token_estimate"
-						title={lang.t(
+					<Tooltip
+						delay={500}
+						content={lang.t(
 							"Approximate estimate. Actual token usage may differ.",
 						)}
 					>
-						<span>
-							{lang.t("Estimated request")}: {" "}
-							<strong>{formattedTokenEstimate}</strong> {lang.t("tokens")}
-						</span>
-						<span>
-							{lang.t("Text")}: {formattedTextTokenEstimate}
-							{showImageTokens
-								? `; ${lang.t("Images")}: ${formattedImageTokenEstimate}`
-								: ""}
-							{showFileTokens
-								? `; ${lang.t("Files")}: ${formattedFileTokenEstimate}`
-								: ""}
-						</span>
-					</div>
+						<div className="AiAssistantPanel__token_estimate">
+							<span>
+								{lang.t("Estimated request")}: {" "}
+								<strong>{formattedTokenEstimate}</strong> {lang.t("tokens")}
+							</span>
+							<span>
+								{lang.t("Text")}: {formattedTextTokenEstimate}
+								{showImageTokens
+									? `; ${lang.t("Images")}: ${formattedImageTokenEstimate}`
+									: ""}
+								{showFileTokens
+									? `; ${lang.t("Files")}: ${formattedFileTokenEstimate}`
+									: ""}
+							</span>
+						</div>
+					</Tooltip>
 					<Button
 						variant="create"
 						className="AiAssistantPanel__generate_btn"

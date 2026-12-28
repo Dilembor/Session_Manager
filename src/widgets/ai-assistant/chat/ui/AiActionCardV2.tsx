@@ -149,19 +149,20 @@ export default function AiActionCardV2({
 				</div>
 
 				{canApply && onReject && (
-					<button
-						type="button"
-						className="AiActionCardV2__dismissBtn"
-						disabled={isBusy}
-						onClick={() => onReject(card.id)}
-						title={lang.t("Dismiss suggestion")}
-						aria-label={lang.t("Dismiss suggestion")}
-					>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-							<line x1="18" y1="6" x2="6" y2="18" />
-							<line x1="6" y1="6" x2="18" y2="18" />
-						</svg>
-					</button>
+					<Tooltip content={lang.t("Dismiss suggestion")} delay={500}>
+						<button
+							type="button"
+							className="AiActionCardV2__dismissBtn"
+							disabled={isBusy}
+							onClick={() => onReject(card.id)}
+							aria-label={lang.t("Dismiss suggestion")}
+						>
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+								<line x1="18" y1="6" x2="6" y2="18" />
+								<line x1="6" y1="6" x2="18" y2="18" />
+							</svg>
+						</button>
+					</Tooltip>
 				)}
 			</div>
 
@@ -190,15 +191,16 @@ export default function AiActionCardV2({
 						</div>
 						<div className="AiActionCardV2__appliedBtns">
 							{hasDiffPreview && (
-								<button
-									type="button"
-									className="AiActionCardV2__btn AiActionCardV2__btn--ghost"
-									disabled={isBusy}
-									onClick={() => onOpenDiff(card)}
-									title={lang.t("View details / card")}
-								>
-									{lang.t("Details")}
-								</button>
+								<Tooltip content={lang.t("View details / card")} delay={500}>
+									<button
+										type="button"
+										className="AiActionCardV2__btn AiActionCardV2__btn--ghost"
+										disabled={isBusy}
+										onClick={() => onOpenDiff(card)}
+									>
+										{lang.t("Details")}
+									</button>
+								</Tooltip>
 							)}
 							{card.aiResponseId && onUndo && (
 								<Button

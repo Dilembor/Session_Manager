@@ -58,7 +58,7 @@ export default function EncounterConditions({ monster, instanceId, view, onAdd }
 				const shortLabel = formatConditionShortLabel(parsed.value) || label;
 				return (
 					<ConditionPreview type={parsed.type} name={parsed.value} previewOnly key={`${condition}-${index}`}>
-						<span className="EncounterMonsterRow__condition" title={label}>
+						<span className="EncounterMonsterRow__condition">
 							<span>{shortLabel}</span>
 							<button type="button" aria-label={lang.t("Remove condition: {condition}", { condition: label })} onClick={() => view.updateMonsterConditions(instanceId, conditions.filter((_, itemIndex) => itemIndex !== index))}>×</button>
 						</span>

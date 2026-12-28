@@ -287,9 +287,11 @@ function MonsterListItemContent({
 			/>
 			<span className="Bestiary__item_tokenFallback" aria-hidden="true"><Icon name="skull" size={20} /></span>
 			<div className="Bestiary__item_info">
-				<div className="ListCard__title" title={monster.name}>
-					{highlightText(monster.name, search)}
-				</div>
+				<Tooltip content={monster.name} delay={500}>
+					<div className="ListCard__title">
+						{highlightText(monster.name, search)}
+					</div>
+				</Tooltip>
 				<div className="ListCard__meta">
 					{highlightText(getMonsterSizeText(monster), search)}{" "}
 					{highlightText(getMonsterTypeString(monster.type), search)}{" "}

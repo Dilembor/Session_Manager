@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { lang } from "../../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../../shared/ui/index.js";
 import {
 	formatChatRequestCount,
 	getChatDateLocale,
@@ -107,12 +108,14 @@ export default function AiChatHistoryDropdownV2({
 										onClose();
 									}}
 								>
-									<div className="AiChatHistoryDropdownV2__itemTitle" title={displayTitle}>
-										<span>{displayTitle}</span>
-										{session.isLegacyArchive && (
-											<span className="AiChatHistoryDropdownV2__archiveBadge">{lang.t("Archive")}</span>
-										)}
-									</div>
+									<Tooltip content={displayTitle} delay={500}>
+										<div className="AiChatHistoryDropdownV2__itemTitle">
+											<span>{displayTitle}</span>
+											{session.isLegacyArchive && (
+												<span className="AiChatHistoryDropdownV2__archiveBadge">{lang.t("Archive")}</span>
+											)}
+										</div>
+									</Tooltip>
 									<div className="AiChatHistoryDropdownV2__itemMeta">
 										<span>{formatSessionDate(session.updatedAt || session.createdAt)}</span>
 										<span>·</span>
@@ -120,22 +123,23 @@ export default function AiChatHistoryDropdownV2({
 									</div>
 								</button>
 
-								<button
-									type="button"
-									disabled={busy}
-									className="AiChatHistoryDropdownV2__deleteBtn"
-									onClick={(e) => {
-										e.stopPropagation();
-										onDeleteSession(session.id);
-									}}
-									title={lang.t("Delete conversation")}
-									aria-label={lang.t("Delete conversation {title}", { title: displayTitle })}
-								>
-									<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-										<line x1="18" y1="6" x2="6" y2="18" />
-										<line x1="6" y1="6" x2="18" y2="18" />
-									</svg>
-								</button>
+								<Tooltip content={lang.t("Delete conversation")} delay={500}>
+									<button
+										type="button"
+										disabled={busy}
+										className="AiChatHistoryDropdownV2__deleteBtn"
+										onClick={(e) => {
+											e.stopPropagation();
+											onDeleteSession(session.id);
+										}}
+										aria-label={lang.t("Delete conversation {title}", { title: displayTitle })}
+									>
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+											<line x1="18" y1="6" x2="6" y2="18" />
+											<line x1="6" y1="6" x2="18" y2="18" />
+										</svg>
+									</button>
+								</Tooltip>
 							</div>
 						);
 					})

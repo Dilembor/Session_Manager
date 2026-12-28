@@ -84,27 +84,28 @@ function EncounterInitiativeInput({
 					</button>
 				</Tooltip>
 			)}
-			<input
-				type="number"
-				aria-label={rules.initiativeLabel ?? lang.t("Initiative")}
-				readOnly={rules.readOnly(monster)}
-				placeholder={rules.initiativeLabel ? "—" : lang.t("Init")}
-				title={rules.initiativeLabel ?? lang.t("Initiative")}
-				className="EncounterMonsterRow__initInput"
-				value={monster.initiative ?? ""}
-				onChange={(event) => {
-					const val = event.target.value.trim();
-					view.updateMonsterInitiative(instanceId, val === "" ? null : Number(val));
-				}}
-				onClick={(event) => {
-					event.stopPropagation();
-					event.currentTarget.select();
-				}}
-				onFocus={(event) => event.currentTarget.select()}
-				onKeyDown={(event) => {
-					if (event.key === "Enter") event.currentTarget.blur();
-				}}
-			/>
+			<Tooltip content={rules.initiativeLabel ?? lang.t("Initiative")} delay={500}>
+				<input
+					type="number"
+					aria-label={rules.initiativeLabel ?? lang.t("Initiative")}
+					readOnly={rules.readOnly(monster)}
+					placeholder={rules.initiativeLabel ? "—" : lang.t("Init")}
+					className="EncounterMonsterRow__initInput"
+					value={monster.initiative ?? ""}
+					onChange={(event) => {
+						const val = event.target.value.trim();
+						view.updateMonsterInitiative(instanceId, val === "" ? null : Number(val));
+					}}
+					onClick={(event) => {
+						event.stopPropagation();
+						event.currentTarget.select();
+					}}
+					onFocus={(event) => event.currentTarget.select()}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") event.currentTarget.blur();
+					}}
+				/>
+			</Tooltip>
 		</div>
 	);
 }
@@ -140,22 +141,24 @@ function EncounterMonsterCombatStats({
 					)}
 				/>
 			</div>
-			<div className="EncounterMonsterRow__ac" title={lang.t(rules.defenseLabel)}>
-				<Icon name="shield" size={12} className="EncounterMonsterRow__statIcon" />
-				{changeAc ? (
-					<input
-						aria-label={lang.t(rules.defenseLabel)}
-						type="number"
-						min={0}
-						placeholder={String(rules.protection?.(monster) ?? rowStats.ac)}
-						value={ac ?? ""}
-						onClick={(e) => e.stopPropagation()}
-						onChange={(e) => changeAc?.(e.target.value === "" ? -1 : Math.max(0, +e.target.value))}
-					/>
-				) : (
-					rules.protection?.(monster, ac) ?? rowStats.ac
-				)}
-			</div>
+			<Tooltip content={lang.t(rules.defenseLabel)}>
+				<div className="EncounterMonsterRow__ac">
+					<Icon name="shield" size={12} className="EncounterMonsterRow__statIcon" />
+					{changeAc ? (
+						<input
+							aria-label={lang.t(rules.defenseLabel)}
+							type="number"
+							min={0}
+							placeholder={String(rules.protection?.(monster) ?? rowStats.ac)}
+							value={ac ?? ""}
+							onClick={(e) => e.stopPropagation()}
+							onChange={(e) => changeAc?.(e.target.value === "" ? -1 : Math.max(0, +e.target.value))}
+						/>
+					) : (
+						rules.protection?.(monster, ac) ?? rowStats.ac
+					)}
+				</div>
+			</Tooltip>
 		</>
 	);
 }
@@ -274,9 +277,10 @@ function EncounterMonsterRowActions({
 			<summary
 				className="EncounterMonsterRow__action EncounterMonsterRow__actionsToggle"
 				aria-label={lang.t("Actions")}
-				title={lang.t("Actions")}
 			>
-				<Icon name="dots-vertical" size={14} />
+				<Tooltip content={lang.t("Actions")} delay={500}>
+					<Icon name="dots-vertical" size={14} />
+				</Tooltip>
 			</summary>
 			<div className="EncounterMonsterRow__menu">
 				{!isCharacter && hasMonsterHpFormula(monster) && (
@@ -448,18 +452,17 @@ export default function EncounterMonsterRow({
 						isCharacter={isCharacter}
 						view={view}
 					/>
-					{firearm && isCharacter && <button type="button" role="switch"
+					{firearm && isCharacter && <Tooltip delay={500} content={lang.getLanguage()==="uk"?"Готова зброя • +50 DEX до черговості пострілу":"Readied firearm • +50 DEX for firing order"}><button type="button" role="switch"
 						className="CocFirearm"
 						aria-checked={!!monster.cocFirearmReady}
 						aria-label={lang.getLanguage()==="uk"?"Готова вогнепальна зброя":"Readied firearm"}
-						title={lang.getLanguage()==="uk"?"Готова зброя • +50 DEX до черговості пострілу":"Readied firearm • +50 DEX for firing order"}
 						onPointerDown={e=>e.stopPropagation()}
 						onClick={e=>{
 							e.stopPropagation();
 							view.updateMonsterInitiative(instanceId,monster.initiative ?? null,!monster.cocFirearmReady);
 						}}>
 						{lang.getLanguage()==="uk"?"Зброя":"Firearm"} {monster.cocFirearmReady && firearm.priority(monster)!=null ? "→ "+firearm.priority(monster) : "+" + firearm.bonus}
-					</button>}
+					</button></Tooltip>}
 				</div>
 				{(markers || hasReference) && <EncounterConditions
 					monster={monster}

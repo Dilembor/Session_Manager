@@ -37,9 +37,11 @@ function SpellListItem({ spell, selected, search, onSelect, onInsert }: SpellLis
 				selectionState={presentation.active}
 				onClick={() => onSelect(presentation.nextSelection)}
 			>
-				<div className="ListCard__title" title={presentation.displayName}>
-					{highlightText(presentation.displayName, search)}
-				</div>
+				<Tooltip content={presentation.displayName} delay={500}>
+					<div className="ListCard__title">
+						{highlightText(presentation.displayName, search)}
+					</div>
+				</Tooltip>
 				<div className="ListCard__meta">
 					{highlightText(presentation.levelLabel, search)}
 					<SpellSchoolMeta presentation={presentation} search={search} />

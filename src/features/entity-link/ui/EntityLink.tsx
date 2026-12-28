@@ -9,6 +9,7 @@ import {
 
 import "../../../assets/components/EntityLink.css";
 
+import { Tooltip } from "../../../shared/ui/index.js";
 import {
 	classNames,
 	normalizeExternalUrl,
@@ -76,17 +77,18 @@ export default function EntityLink({
 
 	if (externalUrl) {
 		return (
-			<a
-				href={externalUrl}
-				target="_blank"
-				rel="noopener noreferrer"
-				className={classNames("EntityLink", "EntityLink--external", className)}
-				aria-label={ariaLabel}
-				title={externalUrl}
-				onClick={(event) => event.stopPropagation()}
-			>
-				{children || name}
-			</a>
+			<Tooltip content={externalUrl} delay={400}>
+				<a
+					href={externalUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+					className={classNames("EntityLink", "EntityLink--external", className)}
+					aria-label={ariaLabel}
+					onClick={(event) => event.stopPropagation()}
+				>
+					{children || name}
+				</a>
+			</Tooltip>
 		);
 	}
 

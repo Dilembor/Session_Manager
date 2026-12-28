@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { lang } from "../../../../../shared/lib/index.js";
-import { NoteViewMode, useGameManifest } from "../../../../../shared/ui/index.js";
+import { NoteViewMode, Tooltip, useGameManifest } from "../../../../../shared/ui/index.js";
 import { getChatDateLocale } from "../../model/aiChatLocalization.ts";
 import type {
 	AiChatContextPreview,
@@ -245,25 +245,29 @@ export default function AiContextSettingsPopoverV2({
 						</div>
 					)}
 					<div className="AiContextSettingsPopoverV2__compactRow">
-						<button
-							type="button"
-							className="AiContextSettingsPopoverV2__compactBtn"
-							onClick={onCompactContext}
-							disabled={!canCompact || isCompacting}
-							title={
+						<Tooltip
+							delay={500}
+							content={
 								canCompact
 									? lang.t("Summarize earlier chat messages into a compact summary to save tokens")
 									: lang.t("No uncompacted messages in this chat")
 							}
 						>
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-								<polyline points="4 14 10 14 10 20" />
-								<polyline points="20 10 14 10 14 4" />
-								<line x1="14" y1="10" x2="21" y2="3" />
-								<line x1="3" y1="21" x2="10" y2="14" />
-							</svg>
-							<span>{isCompacting ? lang.t("Compacting...") : lang.t("Compact context")}</span>
-						</button>
+							<button
+								type="button"
+								className="AiContextSettingsPopoverV2__compactBtn"
+								onClick={onCompactContext}
+								disabled={!canCompact || isCompacting}
+							>
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+									<polyline points="4 14 10 14 10 20" />
+									<polyline points="20 10 14 10 14 4" />
+									<line x1="14" y1="10" x2="21" y2="3" />
+									<line x1="3" y1="21" x2="10" y2="14" />
+								</svg>
+								<span>{isCompacting ? lang.t("Compacting...") : lang.t("Compact context")}</span>
+							</button>
+						</Tooltip>
 						<span className="AiContextSettingsPopoverV2__compactStatus">
 							{compactStatusText}
 						</span>
@@ -345,50 +349,55 @@ export default function AiContextSettingsPopoverV2({
 													onUpdateSettings(toggleContextSection(section.key, settings))
 												}
 											/>
-											<span className="AiContextSourceV2__name" title={section.label}>
-												{section.label}
-											</span>
+											<Tooltip content={section.label} delay={500}>
+												<span className="AiContextSourceV2__name">
+													{section.label}
+												</span>
+											</Tooltip>
 										</label>
 
 										<span className="AiContextSourceV2__countBadge">{countLabel}</span>
 
 										{contextPreview && (
-											<span
-												className="AiContextSourceV2__tokens"
-												title={lang.t("Estimated tokens for this section")}
-											>
-												{formatTokenBadge(sectionTokens)}
-											</span>
+											<Tooltip content={lang.t("Estimated tokens for this section")}>
+												<span className="AiContextSourceV2__tokens">
+													{formatTokenBadge(sectionTokens)}
+												</span>
+											</Tooltip>
 										)}
 
 										{canExpand && (
-											<button
-												type="button"
-												className={`AiContextSourceV2__expandBtn ${isExpanded ? "is-open" : ""}`}
-												onClick={() => toggleExpanded(section.key)}
-												aria-expanded={isExpanded}
-												aria-label={
-													isExpanded
-														? lang.t("Collapse {section}", { section: section.label })
-														: lang.t("Expand {section}", { section: section.label })
-												}
-												title={
+											<Tooltip
+												delay={500}
+												content={
 													isExpanded
 														? lang.t("Collapse list")
 														: lang.t("Select specific items")
 												}
 											>
-												<svg
-													width="13"
-													height="13"
-													viewBox="0 0 24 24"
-													fill="none"
-													stroke="currentColor"
-													strokeWidth="2.4"
+												<button
+													type="button"
+													className={`AiContextSourceV2__expandBtn ${isExpanded ? "is-open" : ""}`}
+													onClick={() => toggleExpanded(section.key)}
+													aria-expanded={isExpanded}
+													aria-label={
+														isExpanded
+															? lang.t("Collapse {section}", { section: section.label })
+															: lang.t("Expand {section}", { section: section.label })
+													}
 												>
-													<polyline points="6 9 12 15 18 9" />
-												</svg>
-											</button>
+													<svg
+														width="13"
+														height="13"
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														strokeWidth="2.4"
+													>
+														<polyline points="6 9 12 15 18 9" />
+													</svg>
+												</button>
+											</Tooltip>
 										)}
 									</div>
 
@@ -464,12 +473,11 @@ export default function AiContextSettingsPopoverV2({
 																	)
 																}
 															/>
-															<span
-																className="AiContextSourceV2__itemName"
-																title={item.name}
-															>
-																{item.name}
-															</span>
+															<Tooltip content={item.name} delay={500}>
+																<span className="AiContextSourceV2__itemName">
+																	{item.name}
+																</span>
+															</Tooltip>
 															{item.meta && (
 																<span className="AiContextSourceV2__itemMeta">
 																	{item.meta}

@@ -66,9 +66,11 @@ function ImageAssetMissingContent({
 			<div className="ImageAssetField__missingTitle">
 				{lang.t("Image not found")}
 			</div>
-			<div className="ImageAssetField__missingUrl" title={imageUrl}>
-				{imageUrl}
-			</div>
+			<Tooltip content={imageUrl} delay={500}>
+				<div className="ImageAssetField__missingUrl">
+					{imageUrl}
+				</div>
+			</Tooltip>
 			<div className="ImageAssetField__missingActions">
 				<Button
 					variant="danger"

@@ -17,7 +17,7 @@ import {
 	type AiHistoryResource,
 } from "../../../../features/ai/index.js";
 import { lang } from "../../../../shared/lib/index.js";
-import { Button } from "../../../../shared/ui/index.js";
+import { Button, Tooltip } from "../../../../shared/ui/index.js";
 import EncounterCatalogOverlays, {
 	EncounterCatalogActionsContext,
 } from "./EncounterCatalogOverlays.tsx";
@@ -237,7 +237,9 @@ export default function EncounterPageContent({ controller }: Props) {
 							</button>
 						</div>
 						<span className="EncounterBoard__divider" aria-hidden="true" />
-						<b title={turnLabel}>{turnLabel}</b>
+						<Tooltip content={turnLabel} disabled={!turnLabel} delay={500}>
+							<b>{turnLabel}</b>
+						</Tooltip>
 					</div>
 				}
 				participants={(board, patch, tracker) => (

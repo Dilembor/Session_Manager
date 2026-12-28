@@ -1,7 +1,7 @@
 import { memo, type CSSProperties } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
-import { Icon, type IconName } from "../../../../shared/ui/index.js";
+import { Icon, Tooltip, type IconName } from "../../../../shared/ui/index.js";
 import { getCampaignGraphNodeCardPresentation } from "../../model/campaignGraphPresentation.ts";
 import type { CampaignGraphNode } from "../../graph.js";
 import {
@@ -79,7 +79,9 @@ export const CampaignGraphNodeCard = memo(function CampaignGraphNodeCard({
 			</span>
 			<span className="CampaignNotesGraph__nodeContent">
 				<span className="CampaignNotesGraph__nodeType">{data.typeLabel}</span>
-				<strong title={graphNode.label}>{graphNode.label}</strong>
+				<Tooltip content={graphNode.label} delay={500}>
+					<strong>{graphNode.label}</strong>
+				</Tooltip>
 				{presentation.showSummary && (
 					<span className="CampaignNotesGraph__nodeSummary">
 						{graphNode.summary}
@@ -87,43 +89,44 @@ export const CampaignGraphNodeCard = memo(function CampaignGraphNodeCard({
 				)}
 			</span>
 			{presentation.showDegree && (
-				<span
-					className="CampaignNotesGraph__nodeDegree"
-					title={data.connectionsLabel}
-				>
-					{graphNode.degree}
-				</span>
+				<Tooltip content={data.connectionsLabel}>
+					<span className="CampaignNotesGraph__nodeDegree">
+						{graphNode.degree}
+					</span>
+				</Tooltip>
 			)}
 			{(showCenterAction || presentation.showOpen) && (
 				<span className="CampaignNotesGraph__nodeActions nodrag nopan">
 					{showCenterAction && (
-						<button
-							type="button"
-							className="CampaignNotesGraph__nodeCenter nodrag nopan"
-							onClick={(event) => {
-								event.stopPropagation();
-								data.onCenter?.(graphNode.id);
-							}}
-							aria-pressed={Boolean(data.isCenter)}
-							title={data.centerLabel}
-							aria-label={data.centerLabel}
-						>
-							<Icon name="orbit" size={14} />
-						</button>
+						<Tooltip content={data.centerLabel} disabled={!data.centerLabel} delay={500}>
+							<button
+								type="button"
+								className="CampaignNotesGraph__nodeCenter nodrag nopan"
+								onClick={(event) => {
+									event.stopPropagation();
+									data.onCenter?.(graphNode.id);
+								}}
+								aria-pressed={Boolean(data.isCenter)}
+								aria-label={data.centerLabel}
+							>
+								<Icon name="orbit" size={14} />
+							</button>
+						</Tooltip>
 					)}
 					{presentation.showOpen && (
-						<button
-							type="button"
-							className="CampaignNotesGraph__nodeOpen nodrag nopan"
-							onClick={(event) => {
-								event.stopPropagation();
-								data.onOpen(graphNode);
-							}}
-							title={data.openLabel}
-							aria-label={data.openLabel}
-						>
-							<Icon name="forward" size={14} />
-						</button>
+						<Tooltip content={data.openLabel} disabled={!data.openLabel} delay={500}>
+							<button
+								type="button"
+								className="CampaignNotesGraph__nodeOpen nodrag nopan"
+								onClick={(event) => {
+									event.stopPropagation();
+									data.onOpen(graphNode);
+								}}
+								aria-label={data.openLabel}
+							>
+								<Icon name="forward" size={14} />
+							</button>
+						</Tooltip>
 					)}
 				</span>
 			)}

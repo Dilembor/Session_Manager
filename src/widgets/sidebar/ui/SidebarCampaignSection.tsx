@@ -97,12 +97,11 @@ export default function SidebarCampaignSection({
 						className={`Sidebar__campaignStatusDot${campaign.completed ? " Sidebar__campaignStatusDot__done" : ""}`}
 					/>
 				</div>
-				<div
-					className="ListCard__title Sidebar__campaignTitle"
-					title={campaign.name}
-				>
-					{campaign.name}
-				</div>
+				<Tooltip content={campaign.name} delay={500}>
+					<div className="ListCard__title Sidebar__campaignTitle">
+						{campaign.name}
+					</div>
+				</Tooltip>
 			</div>
 		</ListCard>
 	);
