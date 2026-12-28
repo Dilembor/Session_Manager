@@ -1,28 +1,14 @@
 import "./loadEnv.ts";
-import { mountCocCatalog, initializeCocCatalog } from "./modules/gameSystems/catalog.ts";
-import { guardLibraryWrites } from "./modules/backups/libraryGate.ts";
-import { backupLibrary, drive } from "./modules/backups/runtime.ts";
+import { mountLibrary } from "./mountLibrary.ts";
+import { systemContexts } from "./modules/gameSystems/databases.ts";
+
 import express, { type NextFunction, type Request, type Response } from "express";
 import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { recoverPendingChatPlans } from "./aiResponseHistoryService.ts";
-import { historyTrackingMiddleware } from "./modules/history/http/historyTrackingMiddleware.ts";
-import { realtimeMiddleware, setupRealtime } from "./realtime.ts";
-import aiRouter from "./routes/ai.ts";
-import assetsRouter from "./routes/assets.ts";
-import backupsRouter from "./routes/backups.ts";
-import bestiaryRouter from "./routes/bestiary.ts";
-import campaignsRouter from "./routes/campaigns.ts";
-import encounterTemplatesRouter from "./routes/encounterTemplates.ts";
-import historyRouter from "./routes/history.ts";
-import imagesRouter from "./routes/images.ts";
-import randomTablesRouter from "./routes/randomTables.ts";
-import sessionsRouter from "./routes/sessions.ts";
-import settingsRouter from "./routes/settings.ts";
-import spellsRouter from "./routes/spells.ts";
-import storage from "./storage.ts";
+
 import { coc, mountSystems, notifyReady } from "./modules/gameSystems/runtime.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -40,64 +26,9 @@ const DIST_DIR = path.join(currentDir, "..", "dist");
 app.use(express.json({ limit: "64mb" }));
 app.use(express.urlencoded({ extended: true }));
 mountSystems(app, PORT);
-mountCocCatalog(app);
-app.use("/api/drive", drive.router);
-app.use("/api", drive.waitForSync);
-app.use("/api", guardLibraryWrites);
-app.use(realtimeMiddleware);
-// Acquire before history tracking so the before/after snapshots see the same image tree.
-function guardArchiveMutation(_req: Request, res: Response, next: NextFunction): void {
-	void storage.withArchiveLock(async () => {
-		if (res.destroyed || res.writableEnded) return;
-		await new Promise<void>((resolve) => {
-			const release = () => {
-				res.off("finish", release);
-				res.off("close", release);
-				resolve();
-			};
-			res.once("finish", release);
-			res.once("close", release);
-			next();
-		});
-	}).catch(next);
-}
-
-app.post([
-	"/api/campaigns",
-	"/api/campaigns/reorder",
-	"/api/campaigns/:slug/images/*",
-	"/api/images/move",
-	"/api/images/delete",
-	"/api/history/undo",
-	"/api/history/redo",
-], guardArchiveMutation);
-app.patch(["/api/campaigns/:slug", "/api/campaigns/:slug/images/*"], guardArchiveMutation);
-app.delete("/api/campaigns/:slug", guardArchiveMutation);
-app.use(historyTrackingMiddleware);
-
-app.get("/api/health", async (_req, res) => {
-	res.json({ ok: true });
-});
-
-app.use(assetsRouter);
-app.use("/api", historyRouter);
-app.use("/api", backupsRouter);
-app.use("/api/settings", settingsRouter);
-app.use("/api", imagesRouter);
-app.use("/api/campaigns", campaignsRouter);
-app.use(
-	"/api/campaigns/:slug/sessions",
-	(req: Request, _res: Response, next: NextFunction) => {
-		req.campaignSlug = req.params.slug as string;
-		next();
-	},
-	sessionsRouter,
-);
-app.use("/api/bestiary", bestiaryRouter);
-app.use("/api/random-tables", randomTablesRouter);
-app.use("/api/encounter-templates", encounterTemplatesRouter);
-app.use("/api/spells", spellsRouter);
-app.use("/api/ai", aiRouter);
+const context = await systemContexts.open(coc ? "coc7" : "dnd55");
+mountLibrary(app, context);
+const { drive, backupLibrary, realtime } = context;
 
 app.use(express.static(DIST_DIR));
 
@@ -140,17 +71,14 @@ app.use((err: HttpError, _req: Request, res: Response, _next: NextFunction) => {
 
 import { modelLibrary } from "./modules/ai/application/modelLibraryCommands.ts";
 
-storage
-	.initializeStorage()
-	.then(initializeCocCatalog)
-	.then(() => storage.ensureDir(storage.IMAGES_DIR))
+Promise.resolve()
 	.then(() =>
 		coc ? undefined : recoverPendingChatPlans((error) => console.error(error.message)),
 	)
 	.then(() => {
 		if (!coc) modelLibrary();
 		const server = http.createServer(app);
-		setupRealtime(server, (coc || PORT === 5000) ? drive : undefined);
+		realtime.setupRealtime(server, (coc || PORT === 5000) ? drive : undefined);
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
 			notifyReady(PORT);

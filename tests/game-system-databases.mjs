@@ -1,15 +1,20 @@
+import http from "node:http";
+import { once } from "node:events";
+import express from "express";
+import { mountLibrary } from "../server/mountLibrary.ts";
+import { parseArchivePayload } from "../server/modules/backups/application/backupCommands.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { createSqliteStorage } from "../server/storage.ts";
-import { createSystemDatabases } from "../server/modules/gameSystems/databases.ts";
+import { createSystemContexts } from "../server/modules/gameSystems/databases.ts";
 
 test("system databases isolate campaigns, sessions, previews and restarts", async () => {
 	const dataDir = await mkdtemp(path.join(os.tmpdir(), "prm-systems-"));
 	const storage = createSqliteStorage({ dataDir });
-	const registry = createSystemDatabases(storage);
+	const registry = createSystemContexts(storage);
 	try {
 		await assert.rejects(registry.open("../dnd55"), /Unknown game system/);
 		const [coc, same] = await Promise.all([registry.open("coc7"), registry.open("coc7")]);
@@ -56,6 +61,69 @@ test("system databases isolate campaigns, sessions, previews and restarts", asyn
 		assert.deepEqual(await reopened.sessions.list({ campaignSlug: slug }), []);
 		assert.equal((await storage.readCampaign(slug)).description, "Dragon");
 	} finally {
+		await registry.close();
+		storage.close();
+		await rm(dataDir, { recursive: true, force: true });
+	}
+});
+
+test("same process isolates HTTP, locks, realtime, prompts and restores", { timeout: 20000 }, async () => {
+	const dataDir = await mkdtemp(path.join(os.tmpdir(), "prm-context-"));
+	const storage = createSqliteStorage({ dataDir });
+	const registry = createSystemContexts(storage);
+	const servers = [], sockets = [];
+	try {
+		const contexts = await Promise.all(["dnd55", "coc7"].map(registry.open));
+		const [dnd, coc] = contexts;
+		const [first, second] = await Promise.all(contexts.map(async context => {
+			const app = express();
+			app.use(express.json());
+			mountLibrary(app, context);
+			const server = http.createServer(app);
+			servers.push(server);
+			context.realtime.setupRealtime(server);
+			server.listen(0, "127.0.0.1");
+			await once(server, "listening");
+			const host = "127.0.0.1:" + server.address().port;
+			const socket = new WebSocket("ws://" + host + "/api/sync?client=same");
+			sockets.push(socket);
+			await once(socket, "message");
+			const events = [];
+			socket.onmessage = e => events.push(JSON.parse(e.data));
+			const campaign = await context.campaigns.create({ payload: { name: "Arkham", description: context.systemId } });
+			await context.storage.writeCampaign(campaign.slug, { ...campaign, id: "same" });
+			const get = async () => {
+				const result = await fetch("http://" + host + "/api/campaigns");
+				assert.equal(result.status, 200);
+				return (await result.json())[0];
+			};
+			return { get, events };
+		}));
+		assert.deepEqual((await Promise.all([first.get(), second.get()])).map(c => [c.id, c.description]),
+			[["same", "dnd55"], ["same", "coc7"]]);
+		await dnd.settingsRepository.update({ campaignAiBasePrompts: { same: "dragon" } });
+		await coc.settingsRepository.update({ theme: "dark", campaignAiBasePrompts: { same: "deep" } });
+		assert.equal((await dnd.settingsRepository.read()).theme, "dark");
+		assert.equal((await dnd.settingsRepository.read()).campaignAiBasePrompts.same, "dragon");
+		assert.equal((await coc.settingsRepository.read()).campaignAiBasePrompts.same, "deep");
+		const snapshot = await coc.backupCommands.exportAllArchive();
+		const payload = parseArchivePayload(snapshot.buffer);
+		assert.equal(payload.gameSystem, "coc7");
+		await coc.campaigns.update({ slug: "arkham", patch: { description: "changed" } });
+		await dnd.libraryGate.exclusive(async () => {
+			await coc.libraryGate.exclusive(async () => {
+				const preview = await coc.reviewBackup(snapshot.buffer, payload);
+				await coc.reviewBackup(snapshot.buffer, payload, preview.token);
+				coc.realtime.notifyLibraryReplacement();
+			});
+		});
+		assert.equal((await second.get()).description, "coc7");
+		assert.equal((await first.get()).description, "dnd55");
+		assert.equal(first.events.length, 0);
+		assert.equal(second.events.length, 1);
+	} finally {
+		for (const socket of sockets) socket.close();
+		for (const server of servers) server.close();
 		await registry.close();
 		storage.close();
 		await rm(dataDir, { recursive: true, force: true });

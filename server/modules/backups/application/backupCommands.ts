@@ -19,16 +19,16 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 		: "append";
 }
 
-const coc = workerData?.system === "coc7";
+export const defaultSystem: string = workerData?.system ?? "dnd55";
 
-export function tagJsonBundle<T>(bundle: T) {
-	return coc ? { ...bundle, gameSystem: "coc7" } : bundle;
+export function tagJsonBundle<T>(bundle: T, systemId = defaultSystem) {
+	return systemId !== "dnd55" ? { ...bundle, gameSystem: systemId } : bundle;
 }
 
-export function checkArchiveSystem(payload: Record<string,unknown>, trustedLocal = false) {
+export function checkArchiveSystem(payload: Record<string,unknown>, trustedLocal = false, systemId = defaultSystem) {
 	// Before system tags, only D&D used Drive. Keep old local copies in their own library usable.
 	if (trustedLocal && !payload?.gameSystem) return payload;
-	if ((payload?.gameSystem ?? "dnd55") !== (coc ? "coc7" : "dnd55")) {
+	if ((payload?.gameSystem ?? "dnd55") !== systemId) {
 		throw Object.assign(new Error("This archive belongs to another game system or lacks a system tag."), {status:400});
 	}
 	return payload;
@@ -68,7 +68,6 @@ function buildArchivePayload(
 ) {
 	return {
 		version: 3,
-		...(coc ? {gameSystem:"coc7"} : {}),
 		scope,
 		exportedAt: exportedAt.toISOString(),
 		campaigns,
@@ -76,8 +75,8 @@ function buildArchivePayload(
 	};
 }
 
-export function createDownload(payload: unknown, filename: string) {
-	const raw = Buffer.from(JSON.stringify(coc && payload && typeof payload === "object" && !Array.isArray(payload) ? {...payload, gameSystem:"coc7"} : payload), "utf8");
+export function createDownload(payload: unknown, filename: string, systemId = defaultSystem) {
+	const raw = Buffer.from(JSON.stringify(systemId !== "dnd55" && payload && typeof payload === "object" && !Array.isArray(payload) ? {...payload, gameSystem:systemId} : payload), "utf8");
 	checkArchiveSize(raw);
 	return {
 		buffer: zlib.gzipSync(raw),
@@ -143,8 +142,9 @@ function prevalidateCampaignBundles(entries: unknown[]): void {
 
 export function createBackupCommands(
 	repository: BackupRepository,
-	{ now = () => new Date() }: { now?: () => Date } = {},
+	{ systemId = defaultSystem, now = () => new Date() }: { systemId?: string; now?: () => Date } = {},
 ) {
+	const download = (payload: unknown, name: string) => createDownload(payload, name, systemId);
 	const date = () => now().toISOString().slice(0, 10);
 	const snapshot = <T>(read: () => Promise<T>) =>
 		repository.withArchiveSnapshot ? repository.withArchiveSnapshot(read) : read();
@@ -253,17 +253,17 @@ export function createBackupCommands(
 		},
 		exportSyncPayload: allPayload,
 		async exportAllArchive() {
-			return createDownload(await allPayload(), `prm-full-backup-${date()}.prma.gz`);
+			return download(await allPayload(), `prm-full-backup-${date()}.prma.gz`);
 		},
 		async exportCampaignArchive({ slug }: { slug: string }) {
 			const campaign = await snapshot(() => repository.exportCampaignArchiveBundle(slug));
-			return createDownload(
+			return download(
 				buildArchivePayload("campaign", [campaign], now()),
 				`campaign-${slug}-${date()}.prma.gz`,
 			);
 		},
 		async exportPartialArchive({ slug, sections }: { slug: string; sections?: unknown }) {
-			return createDownload(
+			return download(
 				await snapshot(() => repository.exportCampaignPartialArchiveBundle(slug, parseList(sections))),
 				`campaign-${slug}-partial-${date()}.prma.gz`,
 			);

@@ -177,6 +177,7 @@ function campaignBundlesFromEnvelope(value: unknown): unknown[] {
 export function validateCampaignBundleCollection(
 	value: unknown,
 	path = "body",
+	systemId?: string,
 ): ValidationIssue[] {
 	const bundles = Array.isArray(value) ? value : [value];
 	if (bundles.length === 0) {
@@ -194,7 +195,7 @@ export function validateCampaignBundleCollection(
 			Array.isArray(value) ? `${path}[${index}]` : path,
 		);
 		if (!issues.length) {
-			try { checkArchiveSystem(bundle); } catch {
+			try { checkArchiveSystem(bundle, false, systemId); } catch {
 				issues.push(validationIssue(path, "Incompatible game system.", "invalid_value"));
 			}
 		}

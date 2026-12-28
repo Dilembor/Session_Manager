@@ -14,88 +14,91 @@ import {
 import storage from "../storage.ts";
 import type { StoredRandomTable } from "../storage/randomTables.ts";
 
-const router = express.Router();
-const commands = createRandomTableCommands(storage);
+const defaults = { storage };
+export function createRandomTablesRouter({ storage }: typeof defaults) {
+	const router = express.Router();
+	const commands = createRandomTableCommands(storage);
 
-function readLangParam(query: express.Request["query"]): string | undefined {
-	const raw = query?.lang;
-	return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
-}
-
-router.get("/", async (req, res, next) => {
-	try {
-		res.json(await commands.list(readLangParam(req.query)));
-	} catch (error) {
-		next(error);
+	function readLangParam(query: express.Request["query"]): string | undefined {
+		const raw = query?.lang;
+		return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
 	}
-});
 
-router.post(
-	"/",
-	validateBody(validateRandomTableCreate),
-	async (req, res, next) => {
+	router.get("/", async (req, res, next) => {
 		try {
-			const payload = req.validatedBody as unknown as CreateRandomTableInput;
-			res.status(201).json(await commands.create(payload, readLangParam(req.query)));
+			res.json(await commands.list(readLangParam(req.query)));
 		} catch (error) {
 			next(error);
 		}
-	},
-);
+	});
 
-router.put(
-	"/reorder",
-	validateBody(validateRandomTableReorder),
-	async (req, res, next) => {
-		try {
-			const payload = req.validatedBody as { ids: string[] };
-			res.json(await commands.reorder(payload.ids, readLangParam(req.query)));
-		} catch (error) {
-			next(error);
-		}
-	},
-);
+	router.post(
+		"/",
+		validateBody(validateRandomTableCreate),
+		async (req, res, next) => {
+			try {
+				const payload = req.validatedBody as unknown as CreateRandomTableInput;
+				res.status(201).json(await commands.create(payload, readLangParam(req.query)));
+			} catch (error) {
+				next(error);
+			}
+		},
+	);
 
-router.put(
-	"/snapshot",
-	validateBody(validateRandomTableReplaceAll),
-	async (req, res, next) => {
-		try {
-			const payload = req.validatedBody as { tables: StoredRandomTable[] };
-			res.json(await commands.replaceAll(payload.tables, readLangParam(req.query)));
-		} catch (error) {
-			next(error);
-		}
-	},
-);
+	router.put(
+		"/reorder",
+		validateBody(validateRandomTableReorder),
+		async (req, res, next) => {
+			try {
+				const payload = req.validatedBody as { ids: string[] };
+				res.json(await commands.reorder(payload.ids, readLangParam(req.query)));
+			} catch (error) {
+				next(error);
+			}
+		},
+	);
 
-router.patch(
-	"/:id",
-	validateBody(validateRandomTableUpdate),
-	async (req, res, next) => {
+	router.put(
+		"/snapshot",
+		validateBody(validateRandomTableReplaceAll),
+		async (req, res, next) => {
+			try {
+				const payload = req.validatedBody as { tables: StoredRandomTable[] };
+				res.json(await commands.replaceAll(payload.tables, readLangParam(req.query)));
+			} catch (error) {
+				next(error);
+			}
+		},
+	);
+
+	router.patch(
+		"/:id",
+		validateBody(validateRandomTableUpdate),
+		async (req, res, next) => {
+			try {
+				const payload = req.validatedBody as unknown as UpdateRandomTableInput;
+				res.json(
+					await commands.update(
+						String(req.params.id),
+						payload,
+						readLangParam(req.query),
+					),
+				);
+			} catch (error) {
+				next(error);
+			}
+		},
+	);
+
+	router.delete("/:id", async (req, res, next) => {
 		try {
-			const payload = req.validatedBody as unknown as UpdateRandomTableInput;
 			res.json(
-				await commands.update(
-					String(req.params.id),
-					payload,
-					readLangParam(req.query),
-				),
+				await commands.remove(String(req.params.id), readLangParam(req.query)),
 			);
 		} catch (error) {
 			next(error);
 		}
-	},
-);
-
-router.delete("/:id", async (req, res, next) => {
-	try {
-		res.json(
-			await commands.remove(String(req.params.id), readLangParam(req.query)),
-		);
-	} catch (error) {
-		next(error);
-	}
-});
-
-export default router;
+	});
+	return router;
+}
+export default createRandomTablesRouter(defaults);

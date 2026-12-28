@@ -1,4 +1,4 @@
-import { checkArchiveSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
+import { defaultSystem, checkArchiveSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import { libraryGate } from "../modules/backups/libraryGate.ts";
 import { backupCommands, backupLibrary, reviewBackup } from "../modules/backups/runtime.ts";
 import express, { type Request, type Response, type Router } from "express";
@@ -27,13 +27,16 @@ const archiveUpload = multer({
 	limits: { fileSize: 200 * 1024 * 1024 },
 });
 
+const defaults = { storage, backupCommands, backupLibrary, reviewBackup, libraryGate, systemId: defaultSystem };
 interface BackupsRouterOptions {
+	context?: typeof defaults;
 	historyService?: typeof historyService;
 }
 
 function createBackupsRouter({
-	historyService: activeHistoryService = historyService,
+	historyService: activeHistoryService = historyService, context = defaults,
 }: BackupsRouterOptions = {}): Router {
+	const { storage, backupCommands, backupLibrary, reviewBackup, libraryGate, systemId } = context;
 	const router = express.Router();
 
 	function asciiFallbackFilename(filename: string): string {
@@ -89,7 +92,7 @@ function createBackupsRouter({
 				"Invalid archive file.",
 			);
 		}
-		return checkArchiveSystem(payload);
+		return checkArchiveSystem(payload, false, systemId);
 	}
 
 	function campaignBundlesFromImportPayload(payload: unknown): Record<string, unknown>[] {
@@ -163,7 +166,7 @@ function createBackupsRouter({
 			} else if (action === "preview" || action === "restore") {
 				const bytes = req.file?.buffer ?? (await backupLibrary.read(id, cloud)).bytes;
 				const payload = assertValidRequest<Record<string, unknown>>(
-					checkArchiveSystem(parseArchivePayload(bytes), !cloud && !req.file),
+					checkArchiveSystem(parseArchivePayload(bytes), !cloud && !req.file, systemId),
 					validateCampaignArchiveEnvelope,
 					"archive",
 				);
@@ -194,7 +197,7 @@ function createBackupsRouter({
 	});
 	router.get("/export-all", async (_req, res, next) => {
 		try {
-			res.json((await backupCommands.exportAll()).map(tagJsonBundle));
+			res.json((await backupCommands.exportAll()).map(bundle => tagJsonBundle(bundle, systemId)));
 		} catch (error) {
 			next(error);
 		}
@@ -267,7 +270,7 @@ function createBackupsRouter({
 		},
 	);
 
-	router.post("/import-all", validateBody(validateCampaignBundleCollection), async (req, res, next) => {
+	router.post("/import-all", validateBody(value => validateCampaignBundleCollection(value, "body", systemId)), async (req, res, next) => {
 		try {
 			const strategy = normalizeImportStrategy(req.query.strategy);
 			const result = await libraryGate.exclusive(async () => {

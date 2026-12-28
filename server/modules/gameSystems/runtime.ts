@@ -1,7 +1,7 @@
-import { internalHost } from "./internalHost.ts";
+import { systemDirectory } from "./databases.ts";
 import { Worker, workerData, parentPort } from "node:worker_threads";
 import type { Express } from "express";
-import path from "node:path";
+
 import storage from "../../storage.ts";
 
 export const coc = workerData?.system === "coc7";
@@ -14,8 +14,8 @@ export function mountSystems(app: Express, port: number) {
 		const worker = new Worker(new URL("../../server.ts", import.meta.url), {
 			workerData: { system: "coc7", mainPort: port, accountRoot: process.env.LOCALAPPDATA },
 			env: { ...process.env, PORT: String(Number(process.env.PRM_COC_PORT) || (port > 65000 ? port - 100 : port + 100)),
-				LOCALAPPDATA: path.join(storage.DATA_DIR, "systems", "coc7"),
-				PRM_DATA_DIR: path.join(storage.DATA_DIR, "systems", "coc7") },
+				LOCALAPPDATA: systemDirectory(storage.DATA_DIR, "coc7"),
+				PRM_DATA_DIR: systemDirectory(storage.DATA_DIR, "coc7") },
 		});
 		return new Promise<number>((resolve, reject) => {
 			worker.once("message", resolve);
@@ -31,26 +31,7 @@ export function mountSystems(app: Express, port: number) {
 			else res.json({ id: "dnd55" });
 		} catch (err) { next(err); }
 	});
-	if (!coc) return;
-	// An empty reference library is valid. Never run the D&D installer here.
-	app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: [{source:"COC7",name:"Call of Cthulhu 7e"}] }); });
-	app.use("/api/settings/database/update", (_req, res) => { res.sendStatus(403); });
-	app.use("/api/ai", (_req, res) => { res.sendStatus(403); });
-	app.all("/api/settings", async (req, res, next) => {
-		if (req.method !== "GET" && req.method !== "PATCH") return next();
-		try {
-			const host = internalHost();
-			const patch = { ...req.body };
-			delete patch.campaignAiBasePrompts;
-			delete patch.campaignImagePromptBasePrompts;
-			const result = await fetch("http://" + host + ":" + workerData.mainPort + "/api/settings", {
-				method: req.method, headers: { "Content-Type": "application/json" },
-				body: req.method === "PATCH" ? JSON.stringify(patch) : undefined,
-			});
-			const settings = await result.json() as Record<string, unknown>;
-			res.status(result.status).json({ ...settings, campaignAiBasePrompts: {}, campaignImagePromptBasePrompts: {} });
-		} catch (err) { next(err); }
-	});
+
 }
 
 export function notifyReady(port: number) {

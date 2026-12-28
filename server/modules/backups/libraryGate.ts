@@ -26,7 +26,7 @@ export function createLibraryGate() {
 
 export const libraryGate = createLibraryGate();
 
-export const guardLibraryWrites: RequestHandler = (req, res, next) => {
+export const createWriteGuard = (libraryGate: ReturnType<typeof createLibraryGate>): RequestHandler => (req, res, next) => {
 	if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
 	// Import handlers own their exclusive section until persistence completes,
 	// even if the client disconnects before the response is sent.
@@ -52,3 +52,5 @@ export const guardLibraryWrites: RequestHandler = (req, res, next) => {
 		)
 		.catch(next);
 };
+
+export const guardLibraryWrites = createWriteGuard(libraryGate);
