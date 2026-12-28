@@ -9104,6 +9104,7 @@ await run(
 			"selectedMeta",
 			"canInsertReference",
 			"selectionActionLabel",
+			"tabsPrefix",
 			"listRef",
 			"renderReferenceItem",
 			"onNavigateHistory",

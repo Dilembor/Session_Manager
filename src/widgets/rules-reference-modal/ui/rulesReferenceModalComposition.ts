@@ -17,6 +17,7 @@ export interface RulesReferenceModalContentProps {
 	selectableTab?: ReferenceTabId;
 	selectableTabs?: ReferenceTabId[];
 	selectionActionLabel?: string;
+	tabsPrefix?: ReactNode;
 }
 
 export type RulesReferenceModalContentComponent =

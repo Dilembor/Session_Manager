@@ -195,6 +195,7 @@ export default function RulesReferenceModalContent({
 	selectableTab,
 	selectableTabs,
 	selectionActionLabel,
+	tabsPrefix,
 	BestiaryBrowser,
 	MonsterStatBlock,
 	SpellsBrowser,
@@ -574,6 +575,7 @@ export default function RulesReferenceModalContent({
 			selectedMeta={selectedMeta}
 			canInsertReference={Boolean(onSelectReference) && (!allowedSelectableTabs || allowedSelectableTabs.has(activeTab.id))}
 			selectionActionLabel={selectionActionLabel}
+			tabsPrefix={tabsPrefix}
 			listRef={listRef}
 			renderReferenceItem={renderReferenceItem}
 			onNavigateHistory={navigateHistory}

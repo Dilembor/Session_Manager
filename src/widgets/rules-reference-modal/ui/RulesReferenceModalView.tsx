@@ -41,6 +41,7 @@ export interface RulesReferenceModalViewProps
 	selectedMeta: string;
 	canInsertReference: boolean;
 	selectionActionLabel?: string;
+	tabsPrefix?: ReactNode;
 	listRef: React.RefObject<ReactList>;
 	renderReferenceItem: (index: number) => ReactNode;
 	onNavigateHistory: (direction: -1 | 1) => void;
@@ -339,10 +340,18 @@ function StandardReferenceLayout(props: Pick<RulesReferenceModalViewProps, "acti
 
 export default function RulesReferenceModalView(props: RulesReferenceModalViewProps) {
 	const tabsId = useId();
-	const { activeTab, tabs, query, isDetailedSearch, activeSelectedName, tabsWithSearchMatches, canNavigateBack, canNavigateForward, isLoading, normalizedQuery, filteredItems, selectedItem, selectedMeta, canInsertReference, selectionActionLabel, listRef, renderReferenceItem, onNavigateHistory, onQueryChange, onToggleDetailedSearch, onSelectTab, onEmbeddedSelection, onSelectBestiary, onSelectSpell, onInsertReference, BestiaryBrowser, MonsterStatBlock, SpellsBrowser } = props;
+	const { activeTab, tabs, query, isDetailedSearch, activeSelectedName, tabsWithSearchMatches, canNavigateBack, canNavigateForward, isLoading, normalizedQuery, filteredItems, selectedItem, selectedMeta, canInsertReference, selectionActionLabel, tabsPrefix, listRef, renderReferenceItem, onNavigateHistory, onQueryChange, onToggleDetailedSearch, onSelectTab, onEmbeddedSelection, onSelectBestiary, onSelectSpell, onInsertReference, BestiaryBrowser, MonsterStatBlock, SpellsBrowser } = props;
+	const tabsEl = <ReferenceTabs idPrefix={tabsId} tabs={tabs} activeTab={activeTab} tabsWithSearchMatches={tabsWithSearchMatches} onSelectTab={onSelectTab} />;
 	return (
 		<div className="RulesReferenceModalContent RulesReferenceModalContent__withTabs">
-			<ReferenceTabs idPrefix={tabsId} tabs={tabs} activeTab={activeTab} tabsWithSearchMatches={tabsWithSearchMatches} onSelectTab={onSelectTab} />
+			{tabsPrefix ? (
+				<div className="RulesReferenceModalContent__tabsRow">
+					{tabsPrefix}
+					{tabsEl}
+				</div>
+			) : (
+				tabsEl
+			)}
 			<ReferenceSearch {...{ query, isDetailedSearch, canNavigateBack, canNavigateForward, onNavigateHistory, onQueryChange, onToggleDetailedSearch }} />
 			<div className="RulesReferenceModalContent__panel" role="tabpanel" data-reference-tab={activeTab.id} id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-tab-${activeTab.id}`}>
 			{activeTab.id === "bestiary" ? (

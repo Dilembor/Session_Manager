@@ -818,15 +818,18 @@ export default function BoardView({
 								);
 							})}
 						</div>
-					) : category ? (<>
-						<div className="EncounterBoard__line"><button onClick={() => setCategory("")}>← {lang.t("Back")}</button></div>
-						{panels ? <panels.Picker tab={panels.categories[category]} add={add}/> : <EncounterRulesReferenceContent
+					) : category ? (() => {
+						const backButton = (
+							<div className="EncounterBoard__line"><button onClick={() => setCategory("")}>← {lang.t("Back")}</button></div>
+						);
+						return panels ? <panels.Picker tab={panels.categories[category]} add={add} tabsPrefix={backButton} /> : <EncounterRulesReferenceContent
 							forceTab
 							initialTab={tabs?.[category]}
 							onSelectReference={(s) => add(s.tabId, s.name, s.item)}
 							selectionActionLabel={lang.t("Add panel")}
-						/>}</>
-					) : (
+							tabsPrefix={backButton}
+						/>;
+					})() : (
 						<div className="EncounterBoard__form">
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
 							<div className="EncounterBoard__groupTitle">{lang.t("Encounter")}</div>

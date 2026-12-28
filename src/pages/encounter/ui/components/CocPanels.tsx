@@ -63,10 +63,10 @@ function rulePanel(r:Row,uk:boolean):Item {
 	};
 }
 
-const KeeperPanelReference: PanelCatalog["Picker"] = ({tab,add}) => {
+const KeeperPanelReference: PanelCatalog["Picker"] = ({tab,add,tabsPrefix}) => {
 	const uk = lang.getLanguage()==="uk";
 	const insert = (item:Item) => add(item.kind,item.name,item.data);
-	return <KeeperReference initialTab={tab} BestiaryBrowser={EncounterBestiary}
+	return <KeeperReference initialTab={tab} tabsPrefix={tabsPrefix} BestiaryBrowser={EncounterBestiary}
 		panelActions={{
 			rule: row => insert(rulePanel(row,uk)),
 			group: id => {

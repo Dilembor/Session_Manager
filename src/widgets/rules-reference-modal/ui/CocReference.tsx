@@ -12,7 +12,7 @@ import { referenceTable } from "../model/referenceTable.ts";
 import { conditions } from "../model/cocConditions.ts";
 import { ConditionForm } from "./CocConditions.tsx";
 import CocFlowcharts from "./CocFlowcharts";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, type ReactNode } from "react";
 import { RollDice } from "../../../features/dice/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { Button, useRevealSelectedTab } from "../../../shared/ui/index.js";
@@ -74,6 +74,7 @@ function QuickNote({value,save}:{value:string;save:(text:string)=>void}) {
 
 type KeeperReferenceProps = Pick<RulesReferenceModalContentInternalProps,"BestiaryBrowser"|"initialName"> & {
 	initialTab?: string;
+	tabsPrefix?: ReactNode;
 	panelActions?: {
 		rule(row:Rule):void;
 		group(id:string):void;
@@ -81,7 +82,7 @@ type KeeperReferenceProps = Pick<RulesReferenceModalContentInternalProps,"Bestia
 	};
 };
 
-export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser,panelActions}:KeeperReferenceProps) {
+export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser,panelActions,tabsPrefix}:KeeperReferenceProps) {
 	const {navigationRequest, setModalOpen} = useRulesReferenceModalRuntime();
 	const uk = lang.getLanguage() === "uk";
 	const label = (r:Rule) => r.icon ? r.icon+" "+(uk && r.title ? r.title : r.name) : uk && r.title ? r.title : r.tab==="quick" ? r.name :
@@ -185,6 +186,13 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	const addLabel = lang.t("Add panel");
 	const diagram = name==="damage" ? "Damage & Healing" : "Combat Flow";
 	const empty = <p className="muted">{error?lang.t("Error"):!rows.length?lang.t("Loading..."):lang.t("No results")}</p>;
+	const tabsEl = (
+		<div ref={tabsRef} className={prefix+"tabs"} role="tablist" aria-label="CoC 7e">
+			{ids.map(id=><button key={id} role="tab" aria-selected={tab===id}
+				className={prefix+"tab"+(tab===id?" "+prefix+"tab__active":"")+(q&&matches.some(r=>r.tab===id)?" "+prefix+"tab__hasMatches":"")}
+				onClick={()=>navigate(id)}>{lang.t(keeperTabs[id] ?? "Bestiary")}</button>)}
+		</div>
+	);
 	return <TermContext.Provider value={{split,open:(tabId,item)=>{
 		search("");filter("");
 		// Keep the actual displayed article in history even when it was selected by a search.
@@ -193,11 +201,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		setHistory([...previous,{tab:tabId,name:item}]);
 		seek(pos+1);
 	}}}><div className="RulesReferenceModalContent RulesReferenceModalContent__withTabs CoCRef">
-		<div ref={tabsRef} className={prefix+"tabs"} role="tablist" aria-label="CoC 7e">
-			{ids.map(id=><button key={id} role="tab" aria-selected={tab===id}
-				className={prefix+"tab"+(tab===id?" "+prefix+"tab__active":"")+(q&&matches.some(r=>r.tab===id)?" "+prefix+"tab__hasMatches":"")}
-				onClick={()=>navigate(id)}>{lang.t(keeperTabs[id] ?? "Bestiary")}</button>)}
-		</div>
+		{tabsPrefix ? <div className={prefix+"tabsRow"}>{tabsPrefix}{tabsEl}</div> : tabsEl}
 		<div className={prefix+"search"}>
 			{([-1,1] as const).map(d=><Button key={d} variant="ghost" icon={d<0?"back":"forward"} aria-label={lang.t(d<0?"Back":"Forward")} disabled={!history[pos+d]} onClick={()=>{search("");filter("");seek(pos+d);}}/>)}
 			{tab==="flowcharts" ? <>
