@@ -142,6 +142,10 @@ export interface ParsedNavigationRoute {
 	session: SessionFileName | null;
 	encounter: string | null;
 }
+export function stripSessionExtension(fileName: SessionFileName): string;
+export function normalizeSessionFileName(
+	session: SessionFileName,
+): SessionFileName;
 export function parseUrl(pathname?: string | null): ParsedNavigationRoute;
 export function buildNavigationUrl(
 	slug: CampaignSlug | null | undefined,

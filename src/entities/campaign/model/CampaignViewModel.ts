@@ -1,4 +1,7 @@
-import type { SharedNote } from "../../../shared/lib/index.js";
+import {
+	buildNavigationUrl,
+	type SharedNote,
+} from "../../../shared/lib/index.js";
 
 export interface CampaignData extends Record<string, unknown> {
 	slug?: string;
@@ -35,6 +38,6 @@ export default class CampaignViewModel {
 	}
 
 	buildSessionHref(fileName: string): string {
-		return `/campaign/${encodeURIComponent(String(this.campaign.slug))}/session/${encodeURIComponent(fileName)}`;
+		return buildNavigationUrl(String(this.campaign.slug), fileName);
 	}
 }

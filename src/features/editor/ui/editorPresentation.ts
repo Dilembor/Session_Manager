@@ -42,7 +42,7 @@ export type EditableClickPlan<Mention> =
 	  };
 
 export interface MentionEntityGroup {
-	key: "characters" | "npc" | "locations";
+	key: "characters" | "npc" | "locations" | "sessions";
 	label: string;
 	items: EditorMentionEntity[];
 }
@@ -110,6 +110,11 @@ export function groupMentionEntities(
 			key: "locations",
 			label: "Locations/Factions",
 			items: entities.filter((entity) => entity.type === "locations"),
+		},
+		{
+			key: "sessions",
+			label: "Sessions",
+			items: entities.filter((entity) => entity.type === "sessions"),
 		},
 	];
 }

@@ -19,8 +19,10 @@ export { makeDomId, scrollToHashTarget } from "./domNavigation.js";
 export { rankSearchResultsByName } from "./searchRanking.ts";
 export {
 	buildNavigationUrl,
+	normalizeSessionFileName,
 	parseUrl,
 	shouldOpenInNewTabFromEvent,
+	stripSessionExtension,
 } from "./navigation.ts";
 export {
 	addUndoSnapshot,

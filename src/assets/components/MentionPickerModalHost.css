@@ -3,11 +3,11 @@
 }
 
 .MentionPickerModalHost__modal {
-	width: min(96vw, 1040px);
+	width: min(96vw, 1180px);
 }
 
 .MentionPickerModalHost__modal:has(.MentionPickerModalContent__columns.has-bestiary) {
-	width: min(96vw, 1320px);
+	width: min(96vw, 1440px);
 }
 
 .MentionPickerModalHost__modal:has(.MentionPickerModalContent__columns.only-bestiary) {

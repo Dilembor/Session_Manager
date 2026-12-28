@@ -26,7 +26,7 @@
 
 .MentionPickerModalContent__columns {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: var(--space-3);
 	max-height: min(56vh, 460px);
 	overflow-y: auto;
@@ -34,7 +34,7 @@
 }
 
 .MentionPickerModalContent__columns.has-bestiary {
-	grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(330px, 1.45fr);
+	grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(300px, 1.4fr);
 	overflow: hidden;
 }
 
@@ -180,6 +180,14 @@
 .MentionPickerModalContent__actions {
 	display: flex;
 	justify-content: flex-end;
+}
+
+@media (max-width: 1024px) {
+	.MentionPickerModalContent__columns,
+	.MentionPickerModalContent__columns.has-bestiary:not(.only-bestiary) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		overflow-y: auto;
+	}
 }
 
 @media (max-width: 767px) {

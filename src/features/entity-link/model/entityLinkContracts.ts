@@ -27,4 +27,9 @@ export interface EntityLinkResolver {
 		modalState: EntityLinkModalState,
 		onClose: () => void,
 	) => ReactNode;
+	navigateToSession?: (
+		campaignSlug: string,
+		sessionFileName: string,
+		options?: { openInNewTab?: boolean },
+	) => void;
 }

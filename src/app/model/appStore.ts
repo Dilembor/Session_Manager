@@ -7,7 +7,11 @@ import {
 	setNavigationAction,
 } from "../../shared/model/index.js";
 import { reduceAppState } from "./appStateReducer.ts";
-import { buildNavigationUrl, parseUrl } from "../../shared/lib/navigation.ts";
+import {
+	buildNavigationUrl,
+	normalizeSessionFileName,
+	parseUrl,
+} from "../../shared/lib/navigation.ts";
 import { lang } from "../../shared/lib/localization.js";
 import type {
 	AppAction,
@@ -219,7 +223,9 @@ export function navigateTo(
 	appStore.dispatch(
 		setNavigationAction({
 			activeCampaignSlug: slug || null,
-			activeSessionFileName: fileName || null,
+			activeSessionFileName: fileName
+				? normalizeSessionFileName(fileName)
+				: null,
 			activeEncounterId:
 				encounterId === null ||
 				encounterId === undefined ||

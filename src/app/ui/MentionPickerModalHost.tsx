@@ -285,10 +285,11 @@ async function loadMentionPickerEntities(
 	sessionFileName: string | null,
 ): Promise<AppMentionEntityOption[]> {
 	if (!campaignSlug) return [];
-	const [characters, npcs, locations] = await Promise.all([
+	const [characters, npcs, locations, sessions] = await Promise.all([
 		campaignApi.getEntities(campaignSlug, "characters"),
 		campaignApi.getEntities(campaignSlug, "npc").catch(() => []),
 		campaignApi.getEntities(campaignSlug, "locations").catch(() => []),
+		sessionApi.listSessions(campaignSlug).catch(() => []),
 	]);
 	const session = sessionFileName ? await sessionApi.getSession(campaignSlug, sessionFileName) : null;
 	const data = session?.data && typeof session.data === "object" ? session.data as Record<string, unknown> : {};
@@ -297,6 +298,7 @@ async function loadMentionPickerEntities(
 			characters: characters || [],
 			npc: [...(npcs || []), ...(Array.isArray(data.npcs) ? data.npcs.map((entity) => ({ ...entity, _mentionScope: "session" })) : [])],
 			locations: [...(locations || []), ...(Array.isArray(data.locations) ? data.locations.map((entity) => ({ ...entity, _mentionScope: "session" })) : [])],
+			sessions: sessions || [],
 		},
 		currentLanguage,
 	);

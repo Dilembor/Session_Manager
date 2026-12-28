@@ -1,4 +1,5 @@
 import { resolveEntityByName } from "../../../entities/campaign/index.js";
+import { sessionApi } from "../../../entities/session/index.js";
 import {
 	type EntityIdentity,
 	type EntityLinkModalState,
@@ -14,8 +15,24 @@ export interface OpenEntityLinkModalOptions {
 	errorMessage: string;
 	modalState: EntityLinkModalState | null;
 	name: string;
+	openInNewTab?: boolean;
 	scopedEntityLinks?: EntityLinkResolver | null;
 	setModalState: (value: EntityLinkModalState) => void;
+}
+
+async function resolveSessionByName(
+	campaignSlug: string,
+	name: string,
+): Promise<EntityLinkModalState | null> {
+	const searchName = String(name || "").trim().toLowerCase();
+	if (!searchName) return null;
+	const sessions = await sessionApi.listSessions(campaignSlug).catch(() => []);
+	const match = (Array.isArray(sessions) ? sessions : []).find(
+		(session) =>
+			String(session?.name || "").trim().toLowerCase() === searchName &&
+			Boolean(String(session?.fileName || "").trim()),
+	);
+	return match ? { entity: match, type: "sessions" } : null;
 }
 
 async function resolveEntityLinkModalTarget(
@@ -25,7 +42,9 @@ async function resolveEntityLinkModalTarget(
 ): Promise<EntityLinkModalState | null | undefined> {
 	const scopedTarget = await scopedEntityLinks?.resolveEntityByName?.(name);
 	if (scopedTarget || campaignSlug === "bestiary") return scopedTarget;
-	return resolveEntityByName(campaignSlug, name);
+	const entityTarget = await resolveEntityByName(campaignSlug, name);
+	if (entityTarget) return entityTarget;
+	return resolveSessionByName(campaignSlug, name);
 }
 
 export type EntityModalTitleKind = "character" | "location" | "npc";
@@ -59,6 +78,7 @@ export async function openEntityLinkModal({
 	errorMessage,
 	modalState,
 	name,
+	openInNewTab = false,
 	scopedEntityLinks,
 	setModalState,
 }: OpenEntityLinkModalOptions): Promise<void> {
@@ -70,6 +90,15 @@ export async function openEntityLinkModal({
 			name,
 			scopedEntityLinks,
 		);
+		if (found?.type === "sessions") {
+			const fileName = String(found.entity?.fileName || "").trim();
+			if (fileName) {
+				scopedEntityLinks?.navigateToSession?.(campaignSlug, fileName, {
+					openInNewTab: Boolean(openInNewTab),
+				});
+			}
+			return;
+		}
 		const plan = buildEntityLinkModalTargetPlan({
 			found,
 			currentEntityIdentity,

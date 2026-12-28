@@ -1,7 +1,7 @@
 import { ContentSlotsProvider } from "./shared/ui/index.js";
 import { ImageDropzone } from "./features/images/index.js";
 import { useGameSystem } from "./app/game-systems/GameSystemProvider.tsx";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { campaignApi } from "./entities/campaign/index.js";
 import { backupApi } from "./features/backup/index.js";
@@ -41,6 +41,7 @@ import {
 	EntityLinkResolverContext,
 	EntityModal,
 	openEntityLinkModal,
+	type EntityLinkResolver,
 } from "./features/entity-link/index.js";
 import {
 	useCampaignCreationModal,
@@ -103,6 +104,20 @@ export default function App() {
 	const { isOpen: isGalleryOpen, setOpen: setGalleryOpen } = useGalleryModal();
 	const { isOpen: isDmScreenOpen, setOpen: setDmScreenOpen } = useDmScreenModal();
 	const isCTRLPressed = useAppModifierKey();
+	const rootEntityLinkResolver = useMemo<EntityLinkResolver>(
+		() => ({
+			navigateToSession: (campaignSlug, sessionFileName, options) => {
+				navigateTo(
+					campaignSlug,
+					sessionFileName,
+					false,
+					null,
+					Boolean(options?.openInNewTab),
+				);
+			},
+		}),
+		[],
+	);
 	const {
 		dispatch,
 		modalState,
@@ -200,6 +215,7 @@ export default function App() {
 							runtime={APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME}
 					>
 						<div className="App" data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
+					<EntityLinkResolverContext.Provider value={rootEntityLinkResolver}>
 					<CampaignEntityModalProvider
 						CharacterCard={CharacterCard}
 						LocationCard={LocationCard}
@@ -290,6 +306,7 @@ export default function App() {
 						</BestiaryBrowserRuntimeHost>
 						</AiAssistantRuntimeHost>
 					</CampaignEntityModalProvider>
+					</EntityLinkResolverContext.Provider>
 						</div>
 						</EditableFieldEntityLinkProvider>
 					</SimplifiedNotesProvider>

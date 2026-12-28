@@ -6,7 +6,7 @@ import type { UiSettingsInput } from "../../shared/model/index.js";
 
 export interface AppMentionEntityOption extends Record<string, unknown> {
 	id: string | number;
-	type: "characters" | "npc" | "locations";
+	type: "characters" | "npc" | "locations" | "sessions";
 	name: string;
 	firstName: string;
 	lastName: string;
@@ -82,6 +82,7 @@ export function buildAppMentionOptions(
 		characters: readonly CampaignEntityRecord[];
 		npc: readonly CampaignEntityRecord[];
 		locations: readonly CampaignEntityRecord[];
+		sessions?: readonly CampaignEntityRecord[];
 	},
 	locale: string,
 ): AppMentionEntityOption[] {
@@ -90,6 +91,7 @@ export function buildAppMentionOptions(
 			...mapMentionEntities(collections.characters, "characters"),
 			...mapMentionEntities(collections.npc, "npc"),
 			...mapMentionEntities(collections.locations, "locations"),
+			...mapMentionEntities(collections.sessions ?? [], "sessions"),
 		] as AppMentionEntityOption[]
 	).sort((left, right) => left.name.localeCompare(right.name, locale));
 }
@@ -114,7 +116,11 @@ export function toAppMentionOption(
 	const name = fullName || fallbackName;
 	if (!name) return null;
 	return {
-		id: readEntityId(entity.id) ?? readEntityId(entity.slug) ?? name,
+		id:
+			readEntityId(entity.id) ??
+			readEntityId(entity.slug) ??
+			readEntityId(entity.fileName) ??
+			name,
 		type,
 		name,
 		firstName,

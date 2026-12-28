@@ -13,6 +13,16 @@ export interface NavigationModifierEvent {
 	metaKey?: boolean;
 }
 
+export function stripSessionExtension(fileName: SessionFileName): string {
+	return fileName.replace(/\.json$/i, "") || fileName;
+}
+
+export function normalizeSessionFileName(
+	session: SessionFileName,
+): SessionFileName {
+	return /\.json$/i.test(session) ? session : `${session}.json`;
+}
+
 // Get navigation state from URL.
 export const parseUrl = (pathname: string | null = null): ParsedNavigationRoute => {
 	const path =
@@ -26,7 +36,7 @@ export const parseUrl = (pathname: string | null = null): ParsedNavigationRoute 
 	if (parts[0] === "campaign" && parts[1]) {
 		campaign = decodeURIComponent(parts[1]);
 		if (parts[2] === "session" && parts[3]) {
-			session = decodeURIComponent(parts[3]);
+			session = normalizeSessionFileName(decodeURIComponent(parts[3]));
 			if (parts[4] === "encounter" && parts[5]) {
 				encounter = decodeURIComponent(parts[5]);
 			}
@@ -43,7 +53,7 @@ export function buildNavigationUrl(
 	if (!slug) return "/";
 	let url = `/campaign/${encodeURIComponent(slug)}`;
 	if (fileName) {
-		url += `/session/${encodeURIComponent(fileName)}`;
+		url += `/session/${encodeURIComponent(stripSessionExtension(fileName))}`;
 		if (
 			encounterId !== null &&
 			encounterId !== undefined &&

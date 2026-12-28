@@ -9,7 +9,12 @@ import {
 
 import "../../../assets/components/EntityLink.css";
 
-import { classNames, normalizeExternalUrl, parseUrl } from "../../../shared/lib/index.js";
+import {
+	classNames,
+	normalizeExternalUrl,
+	parseUrl,
+	shouldOpenInNewTabFromEvent,
+} from "../../../shared/lib/index.js";
 import {
 	EntityLinkContext,
 	EntityLinkResolverContext,
@@ -55,6 +60,7 @@ export default function EntityLink({
 				errorMessage: "Failed to open entity link modal",
 				modalState,
 				name,
+				openInNewTab: shouldOpenInNewTabFromEvent(event),
 				scopedEntityLinks,
 				setModalState,
 			});

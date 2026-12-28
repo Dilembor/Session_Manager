@@ -30,6 +30,11 @@ export interface EditableFieldEntityLinkResolver {
 		modalState: EditableFieldEntityModalState,
 		onClose: () => void,
 	) => ReactNode;
+	navigateToSession?: (
+		campaignSlug: string,
+		sessionFileName: string,
+		options?: { openInNewTab?: boolean },
+	) => void;
 }
 
 export interface EditableFieldEntityModalProps {
@@ -47,6 +52,7 @@ export interface EditableFieldOpenEntityLinkModalOptions {
 	errorMessage: string;
 	modalState: EditableFieldEntityModalState | null;
 	name: string;
+	openInNewTab?: boolean;
 	scopedEntityLinks?: EditableFieldEntityLinkResolver | null;
 	setModalState: (value: EditableFieldEntityModalState) => void;
 }

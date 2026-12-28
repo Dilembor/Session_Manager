@@ -121,6 +121,7 @@ function useSessionScopedEntityLinks(
 	return useMemo(() => {
 		const scopedEntities = getSessionScopedEntityLinks(view);
 		return {
+			...(parentEntityLinks || {}),
 			resolveEntityByName(name: string) {
 				return findEntityByName(scopedEntities, name) ||
 					parentEntityLinks?.resolveEntityByName?.(name) ||

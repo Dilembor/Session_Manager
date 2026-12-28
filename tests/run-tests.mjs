@@ -15688,14 +15688,16 @@ await run(
 		assertSourceTokensInOrder(
 			loaderSource,
 			[
-				"const [characters, npcs, locations] = await Promise.all([",
+				"const [characters, npcs, locations, sessions] = await Promise.all([",
 				'campaignApi.getEntities(campaignSlug, "characters"),',
 				'campaignApi.getEntities(campaignSlug, "npc").catch(() => []),',
 				'campaignApi.getEntities(campaignSlug, "locations").catch(() => []),',
+				"sessionApi.listSessions(campaignSlug).catch(() => []),",
 				"return buildAppMentionOptions(",
 				"characters: characters || [],",
 				"npc: [...(npcs || []),",
 				"locations: [...(locations || []),",
+				"sessions: sessions || [],",
 				"currentLanguage,",
 			],
 			"mention picker entity loading",
@@ -21373,6 +21375,7 @@ await run("editor presentation preserves mention grouping and cursor mapping", (
 			["characters", 1],
 			["npc", 1],
 			["locations", 1],
+			["sessions", 0],
 		],
 	);
 	assert.equal(resolveInitialCursorPosition(99, "abc"), 3);
@@ -26392,7 +26395,15 @@ await run(
 			global.window = { location: { pathname: "/campaign/test-c/session/s1" } };
 			assert.deepEqual(parseUrl(), {
 				campaign: "test-c",
-				session: "s1",
+				session: "s1.json",
+				encounter: null,
+			});
+			global.window = {
+				location: { pathname: "/campaign/test-c/session/s1.json" },
+			};
+			assert.deepEqual(parseUrl(), {
+				campaign: "test-c",
+				session: "s1.json",
 				encounter: null,
 			});
 			global.window = {
@@ -26400,7 +26411,7 @@ await run(
 			};
 			assert.deepEqual(parseUrl(), {
 				campaign: "test-c",
-				session: "s1",
+				session: "s1.json",
 				encounter: "e1",
 			});
 			global.window = { location: { pathname: "/bestiary" } };
@@ -26447,6 +26458,14 @@ await run(
 			buildNavigationUrl("camp", "sess 1", "enc-1"),
 			"/campaign/camp/session/sess%201/encounter/enc-1",
 		);
+		assert.equal(
+			buildNavigationUrl("camp", "sess 1.json"),
+			"/campaign/camp/session/sess%201",
+		);
+		assert.equal(
+			buildNavigationUrl("camp", "sess 1.json", "enc-1"),
+			"/campaign/camp/session/sess%201/encounter/enc-1",
+		);
 	},
 );
 
@@ -26476,6 +26495,7 @@ await run("app shell policies normalize settings, mentions, and campaign complet
 				characters: [{ id: 2, firstName: " Ірина ", lastName: " Світанок " }],
 				npc: [{ slug: "zhrec", name: "Жрець" }, { name: " " }],
 				locations: [{ id: "kyiv", title: "Київ" }],
+				sessions: [{ id: "s1", name: "Сесія 1", fileName: "session-1.json" }],
 			},
 			"uk",
 		).map(({ id, type, name }) => ({ id, type, name })),
@@ -26483,6 +26503,7 @@ await run("app shell policies normalize settings, mentions, and campaign complet
 			{ id: "zhrec", type: "npc", name: "Жрець" },
 			{ id: 2, type: "characters", name: "Ірина Світанок" },
 			{ id: "kyiv", type: "locations", name: "Київ" },
+			{ id: "s1", type: "sessions", name: "Сесія 1" },
 		],
 	);
 	const [sessionOption] = buildAppMentionOptions(
@@ -27251,7 +27272,7 @@ await run("CampaignViewModel formats links and creation date", () => {
 	assert.equal(model.name, "My Campaign");
 	assert.equal(
 		model.buildSessionHref("session 1.json"),
-		"/campaign/my-campaign/session/session%201.json",
+		"/campaign/my-campaign/session/session%201",
 	);
 	assert.notEqual(model.createdAtLabel, "-");
 });
@@ -47339,6 +47360,35 @@ await run("entity link modal helper resolves scoped identity and avoids recursio
 		},
 	});
 	assert.equal(resolverCalled, false);
+
+	let navigatedSession = null;
+	modalState = null;
+	await openEntityLinkModal({
+		campaignSlug: "campaign",
+		currentEntityIdentity: null,
+		errorMessage: "test",
+		modalState: null,
+		name: "Сесія 1",
+		openInNewTab: true,
+		scopedEntityLinks: {
+			resolveEntityByName: async () => ({
+				entity: { id: "s1", name: "Сесія 1", fileName: "session-1.json" },
+				type: "sessions",
+			}),
+			navigateToSession: (campaignSlug, sessionFileName, options) => {
+				navigatedSession = { campaignSlug, sessionFileName, options };
+			},
+		},
+		setModalState: (value) => {
+			modalState = value;
+		},
+	});
+	assert.equal(modalState, null);
+	assert.deepEqual(navigatedSession, {
+		campaignSlug: "campaign",
+		sessionFileName: "session-1.json",
+		options: { openInNewTab: true },
+	});
 });
 
 await run("MonsterStatBlockModel formats mixed tags and respects hidden prefixes", () => {
