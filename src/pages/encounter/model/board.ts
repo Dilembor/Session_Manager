@@ -7,6 +7,7 @@ export {
 	available,
 	convertResourcesForInitiativeMode,
 	emptyPlayerPhase,
+	findFreeCell,
 	fits,
 	importBoard,
 	initial,

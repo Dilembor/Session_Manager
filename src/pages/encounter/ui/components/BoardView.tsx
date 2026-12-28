@@ -29,7 +29,7 @@ import {
 	CharacterCard,
 	LocationCard,
 } from "../../../../widgets/campaign-entity-card/index.js";
-import { Modal } from "../../../../shared/ui/index.js";
+import { Icon, Modal } from "../../../../shared/ui/index.js";
 import { PanelSearch } from "./PanelSearch.tsx";
 import { PanelScroll } from "./PanelScroll.tsx";
 import {
@@ -51,6 +51,9 @@ import {
 import type { EncounterViewParticipant as Monster } from "../../model/contracts.ts";
 import type { useEncounterPageController } from "../../model/useEncounterPageController.ts";
 import {
+	MAX_BOARD_COLS,
+	MAX_BOARD_ROWS,
+	findFreeCell,
 	normalizeBoardState,
 	resizeBoard,
 	fits,
@@ -141,6 +144,9 @@ export default function BoardView({
 	const [notice, warn] = useState("");
 	const patch: Patch = (values, delay) => view.updateBoard({ ...b, ...values }, delay);
 	const single = b.single;
+	const isGridFull = !single && !findFreeCell(b, 1, 1);
+	const canAddColumn = isGridFull && !b.locked && b.cols < MAX_BOARD_COLS;
+	const canAddRow = isGridFull && !b.locked && b.rows < MAX_BOARD_ROWS;
 	const phaseLinks = usePhaseTileLinks({
 		board: b,
 		boardRef,
@@ -602,12 +608,19 @@ export default function BoardView({
 						detail("single", gridMonsters, 1)
 					) : (
 						<div
-							className="EncounterBoard__grid"
-							style={{
-								gridTemplateColumns: "repeat(" + b.cols + ",minmax(220px,1fr))",
-								gridTemplateRows: "repeat(" + b.rows + ",minmax(150px,1fr))",
-							}}
+							className={
+								"EncounterBoard__gridFrame" +
+								(canAddColumn ? " has_addColumn" : "") +
+								(canAddRow ? " has_addRow" : "")
+							}
 						>
+							<div
+								className="EncounterBoard__grid"
+								style={{
+									gridTemplateColumns: "repeat(" + b.cols + ",minmax(220px,1fr))",
+									gridTemplateRows: "repeat(" + b.rows + ",minmax(150px,1fr))",
+								}}
+							>
 							{preview?.preview.map((t) => (
 								<div
 									key={"preview-" + t.id}
@@ -725,6 +738,29 @@ export default function BoardView({
 									</section>
 								);
 							})}
+							</div>
+							{canAddColumn && (
+								<button
+									type="button"
+									className="EncounterBoard__edgeAdd EncounterBoard__edgeAdd_column"
+									aria-label={lang.t("Add column")}
+									title={lang.t("Add column")}
+									onClick={() => resize(b.cols + 1, b.rows)}
+								>
+									<Icon name="plus" size={14} />
+								</button>
+							)}
+							{canAddRow && (
+								<button
+									type="button"
+									className="EncounterBoard__edgeAdd EncounterBoard__edgeAdd_row"
+									aria-label={lang.t("Add row")}
+									title={lang.t("Add row")}
+									onClick={() => resize(b.cols, b.rows + 1)}
+								>
+									<Icon name="plus" size={14} />
+								</button>
+							)}
 						</div>
 					)}
 				</div>

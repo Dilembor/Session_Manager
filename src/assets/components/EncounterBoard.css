@@ -282,12 +282,76 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.EncounterBoard__gridFrame {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+}
+
 .EncounterBoard__grid {
 	flex: 1;
 	min-width: 0;
 	display: grid;
 	overflow: auto;
 	gap: var(--space-1-5);
+}
+
+.EncounterBoard__edgeAdd {
+	position: absolute;
+	z-index: 6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	border: 1px dashed var(--border);
+	border-radius: var(--radius-md);
+	background: var(--panel);
+	color: var(--muted);
+	cursor: pointer;
+	opacity: 0.2;
+	transition:
+		opacity var(--anim-duration-fast) var(--anim-ease-standard),
+		color var(--anim-duration-fast) var(--anim-ease-standard),
+		border-color var(--anim-duration-fast) var(--anim-ease-standard),
+		background-color var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.EncounterBoard__edgeAdd:hover,
+.EncounterBoard__edgeAdd:focus-visible {
+	opacity: 1;
+	color: var(--accent);
+	border-color: var(--accent);
+	background: var(--panel-2);
+}
+
+.EncounterBoard__edgeAdd:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.EncounterBoard__edgeAdd_column {
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 30px;
+}
+
+.EncounterBoard__edgeAdd_row {
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 30px;
+}
+
+.EncounterBoard__gridFrame.has_addRow .EncounterBoard__edgeAdd_column {
+	bottom: 32px;
+}
+
+.EncounterBoard__gridFrame.has_addColumn .EncounterBoard__edgeAdd_row {
+	right: 32px;
 }
 
 .EncounterBoard__tile,
