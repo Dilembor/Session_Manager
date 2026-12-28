@@ -46282,10 +46282,18 @@ await run("encounter page composition plans preserve selection, deduplication, a
 		},
 	);
 	executeEncounterParticipantSelection(
-		getEncounterParticipantSelectionPlan(participants[2], "герой-1", "single"),
+		getEncounterParticipantSelectionPlan(participants[2], undefined, "grid"),
 		{
 			onOpenCharacter: (character) => selectionEvents.push(["open", character.firstName]),
 			onSelect: () => selectionEvents.push("unexpected-select"),
+			onFocus: () => selectionEvents.push("unexpected-focus"),
+		},
+	);
+	executeEncounterParticipantSelection(
+		getEncounterParticipantSelectionPlan(participants[2], "герой-1", "single"),
+		{
+			onOpenCharacter: () => selectionEvents.push("unexpected-open"),
+			onSelect: (participant) => selectionEvents.push(["select", participant.instanceId]),
 			onFocus: () => selectionEvents.push("unexpected-focus"),
 		},
 	);
@@ -46293,6 +46301,7 @@ await run("encounter page composition plans preserve selection, deduplication, a
 		["select", "вовк-1"],
 		["focus", "вовк-1"],
 		["open", "Олена"],
+		["select", "герой-1"],
 	]);
 	const shortcutEvents = [];
 	executeEncounterNavigationAction("close-bestiary", {

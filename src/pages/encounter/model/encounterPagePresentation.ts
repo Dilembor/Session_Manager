@@ -400,11 +400,11 @@ function isCharacterAvailable(
 
 export function getEncounterParticipantSelectionPlan(
 	participant: EncounterViewParticipant,
-	selectedInstanceId: string | undefined,
+	_selectedInstanceId: string | undefined,
 	displayMode: "grid" | "single",
 ): EncounterParticipantSelectionPlan {
 	if (isEncounterCharacterParticipant(participant)) {
-		return getCharacterSelectionPlan(participant, selectedInstanceId);
+		return getCharacterSelectionPlan(participant, displayMode);
 	}
 	return {
 		kind: "select",
@@ -417,9 +417,9 @@ export function getEncounterParticipantSelectionPlan(
 
 function getCharacterSelectionPlan(
 	character: EncounterViewParticipant,
-	selectedInstanceId: string | undefined,
+	displayMode: "grid" | "single",
 ): EncounterParticipantSelectionPlan {
-	return selectedInstanceId === character.instanceId
+	return displayMode === "grid"
 		? { kind: "open-character", character }
 		: { kind: "select", participant: character, focusInstanceId: null };
 }
