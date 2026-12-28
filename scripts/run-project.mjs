@@ -79,6 +79,9 @@ async function needsBuild() {
 		return true;
 	}
 
+	// Restored or copied builds can be newer than the source files.
+	const html = await fs.readFile(distIndexPath, "utf8");
+	if (!html.includes('name="prm-api" content="system-routes-v1"')) return true;
 	const distIndexStats = await fs.stat(distIndexPath);
 	for (const entry of sourceEntries) {
 		const entryPath = path.join(rootDir, entry);

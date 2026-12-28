@@ -42,6 +42,9 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.deepEqual((await api(origin, "api/systems")).map(s => s.id), ["dnd55", "coc7"]);
 		assert.equal((await fetch(origin + "/api/systems/unknown/campaigns")).status, 404);
 		assert.equal((await api(origin, "api/game-system")).id, "dnd55");
+		const oldClient = await fetch(origin + "/api/game-system?open=coc7");
+		assert.equal(oldClient.status, 404, "legacy CoC clients must stop before redirecting");
+		assert.equal(oldClient.headers.get("cache-control"), "no-store");
 		const drive = async (base,action,body={}) => {
 			const res = await fetch(base+"/drive/"+action,{method:"POST",headers:{
 				Origin:origin,"X-DnD":"1","Content-Type":"application/json",

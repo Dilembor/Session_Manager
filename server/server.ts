@@ -35,7 +35,13 @@ const libraries = new Map(contexts.map(context => {
 	return [context.systemId, library] as const;
 }));
 app.get("/api/systems", (_req, res) => { res.set("Cache-Control", "no-store").json(manifests); });
-app.get("/api/game-system", (_req, res) => { res.json({ id: manifests[0].id }); });
+app.get("/api/game-system", (req, res) => {
+	res.set("Cache-Control", "no-store");
+	// Old clients redirect to the same URL forever when a successful open
+	// response has no port. Their 404 handler stops and offers a retry.
+	if (req.query.open !== undefined) return res.sendStatus(404);
+	res.json({ id: manifests[0].id });
+});
 app.use("/api/systems/:systemId", (req, res, next) => {
 	const library = libraries.get(req.params.systemId);
 	if (!library) return res.sendStatus(404);
