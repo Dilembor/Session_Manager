@@ -1,5 +1,5 @@
 import type { CharacterSectionProps } from "./CharacterCard.tsx";
-import { EditableField } from "../../../features/editor/ui/index.js";
+import { EditableField, Input } from "../../../features/editor/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import { getCampaignEntityFieldClass } from "../model/campaignEntityCard.ts";
 import { characters } from "../../../../shared/game-systems/systems/coc7/characters.ts";
@@ -21,9 +21,9 @@ function InvestigatorFields({ character, updateField, enableHistory }: Pick<Char
 				{text ? <EditableField type="text" aria-label={label} data-history-field={key}
 					enableHistory={enableHistory} value={value} placeholder={key === "keySkills" ? "Spot Hidden 60%, Dodge 40%" : label}
 					onChange={event => updateField(key, event.target.value)} /> :
-					<input type="number" min={0} step={1} aria-label={label} data-history-field={key}
+					<Input type="number" min={0} step={1} aria-label={label} data-history-field={key}
 						value={value} placeholder="—" onChange={event => {
-							const input = event.currentTarget;
+							const input = event.currentTarget as HTMLInputElement;
 							if (!input.value || input.validity.valid) updateField(key, input.value ? input.valueAsNumber : null);
 						}} />}
 			</div>;
