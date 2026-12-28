@@ -54,6 +54,13 @@ export {
 } from "./model/apiKeyWorkflow.ts";
 export { loadAiModelOptions } from "./model/aiModels.ts";
 export {
+	MAX_OPENAI_CONTEXT,
+	OLLAMA_CONTEXT_PRESETS,
+	OPENAI_CONTEXT_PRESETS,
+	resolveNextModelContextLimit,
+	type ModelContextIncreaseSuggestion,
+} from "./model/modelContextLimit.ts";
+export {
 	buildAiHistoryRetryPlan,
 	buildRetryPayloadFromHistoryEntry,
 	createAiHistoryWorkflow,
@@ -76,6 +83,7 @@ export {
 	buildAiTokenEstimateContext,
 	buildAiTokenEstimate,
 	estimateAiAttachmentTokens,
+	estimateTextTokens,
 	type AiAttachmentTokenEstimate,
 	type AiTokenEstimate,
 	type AiTokenEstimateContext,

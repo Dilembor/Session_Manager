@@ -2386,5 +2386,10 @@
 	"Create or edit d100 and custom random tables (encounters, rumors, questions)": "Створення й редагування d100 та власних таблиць випадковостей (енкаунтери, чутки, питання)",
 	"@table create a d100 table of eerie forest encounters": "@table створи таблицю моторошних зустрічей у лісі на d100",
 	"Random table not found.": "Таблицю не знайдено.",
-	"Only built-in tables can be reset.": "Скинути до стандартних можна лише вбудовані таблиці."
+	"Only built-in tables can be reset.": "Скинути до стандартних можна лише вбудовані таблиці.",
+	"Context exceeds model limit": "Контекст перевищує ліміт моделі",
+	"The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to {next} tokens?": "Поточний контекст (~{tokens} токенів) перевищує налаштований ліміт обраної моделі ({current} токенів). Збільшити розмір контексту моделі до {next} токенів?",
+	"The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to the maximum supported {next} tokens?": "Поточний контекст (~{tokens} токенів) перевищує налаштований ліміт обраної моделі ({current} токенів). Збільшити розмір контексту моделі до максимально підтримуваних {next} токенів?",
+	"Increase to {count}": "Збільшити до {count}",
+	"Failed to update model context limit.": "Не вдалося оновити розмір контексту моделі."
 }

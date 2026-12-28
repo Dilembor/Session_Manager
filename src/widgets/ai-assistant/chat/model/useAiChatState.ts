@@ -5,11 +5,14 @@ import {
 	MAX_AI_FILE_BYTES,
 	MAX_AI_IMAGE_BYTES,
 	aiApi,
+	estimateAiAttachmentTokens,
+	estimateTextTokens,
 	getAttachedFileKey,
 	getAttachedImageKey,
 	getSupportedAiFileMimeType,
 	getSupportedAiImageMimeType,
 	readFileAsBase64,
+	resolveNextModelContextLimit,
 	saveGeminiApiKeyAndRefreshModels,
 	type AiChatActionMutationResult,
 	type AiChatAnchor,
@@ -21,7 +24,7 @@ import {
 import { getPreferredAiModel, lang, makeDomId, rememberAiModel } from "../../../../shared/lib/index.js";
 import { useAiAssistantRuntime } from "../../ui/AiAssistantRuntime.tsx";
 import { useAiAssistantUpdatedData } from "../../model/useAiAssistantUpdatedData.ts";
-import { formatModelContextWindow } from "./aiChatLocalization.ts";
+import { formatModelContextWindow, getChatDateLocale } from "./aiChatLocalization.ts";
 import type {
 	AiActionCard,
 	AiChatAnchorData,
@@ -385,6 +388,7 @@ export function useAiChatState({
 	const [imageModeAction, setImageModeAction] = useState<"generate" | "prompt">("generate");
 	const [diffModalCard, setDiffModalCard] = useState<AiActionCard | null>(null);
 	const composerFocusRef = useRef<(() => void) | null>(null);
+	const confirmingContextRef = useRef(false);
 
 	// Live context catalog & token estimation
 	const [contextPreview, setContextPreview] = useState<AiChatContextPreview | null>(null);
@@ -1155,6 +1159,70 @@ export function useAiChatState({
 		}
 	}, [activeSessionRecord, campaignSlug, selectedModel, currentLanguage, autoApply, contextSettings, draftKey, inputValue, attachments, stopJob]);
 
+	const ensureModelContextCapacity = useCallback(
+		async (promptText: string, pendingAttachments: AiChatAttachment[] = []): Promise<boolean> => {
+			const activeModel = rawApiModels.find((m) => m.name === selectedModel);
+			const attachmentTokens = estimateAiAttachmentTokens({
+				attachedImages: pendingAttachments.filter((a) => a.kind === "image"),
+				attachedFiles: pendingAttachments.filter((a) => a.kind !== "image"),
+			});
+			const estimatedTokens =
+				contextAnchor.tokenEstimate +
+				estimateTextTokens(promptText) +
+				attachmentTokens.imageTokens +
+				attachmentTokens.fileTokens;
+			const suggestion = resolveNextModelContextLimit({
+				model: activeModel,
+				estimatedTokens,
+			});
+			if (!suggestion) return true;
+			if (confirmingContextRef.current) return false;
+			confirmingContextRef.current = true;
+			try {
+				const locale = getChatDateLocale(currentLanguage);
+				const tokensStr = Math.ceil(estimatedTokens).toLocaleString(locale);
+				const currentStr = suggestion.currentLimit.toLocaleString(locale);
+				const nextStr = suggestion.nextLimit.toLocaleString(locale);
+				const confirmed = await runtime.requestConfirmation({
+					title: lang.t("Context exceeds model limit"),
+					message: lang.t(
+						suggestion.fitsEstimate
+							? "The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to {next} tokens?"
+							: "The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to the maximum supported {next} tokens?",
+						{ tokens: tokensStr, current: currentStr, next: nextStr },
+					),
+					confirmLabel: lang.t("Increase to {count}", { count: nextStr }),
+				});
+				if (!confirmed) return false;
+				await aiApi.updateModelContext(selectedModel, suggestion.nextLimit);
+				setRawApiModels((prev) =>
+					prev.map((m) =>
+						m.name === selectedModel ? { ...m, inputTokenLimit: suggestion.nextLimit } : m,
+					),
+				);
+				setContextPreview((prev) =>
+					prev ? { ...prev, maxTokens: suggestion.nextLimit } : prev,
+				);
+				window.dispatchEvent(new Event("prm:ai-model-changed"));
+				return true;
+			} catch (error) {
+				setErrorMessage(
+					getErrorMessage(error, lang.t("Failed to update model context limit.")),
+				);
+				return false;
+			} finally {
+				confirmingContextRef.current = false;
+			}
+		},
+		[
+			rawApiModels,
+			selectedModel,
+			contextAnchor.tokenEstimate,
+			currentLanguage,
+			runtime,
+		],
+	);
+
 	const sendMessage = useCallback(
 		async (
 			contentToSend?: string,
@@ -1176,6 +1244,8 @@ export function useAiChatState({
 				return;
 			}
 			if (!text && pendingAttachments.length === 0) return;
+
+			if (!(await ensureModelContextCapacity(text, pendingAttachments))) return;
 
 			await startJob({
 				content: text,
@@ -1206,6 +1276,7 @@ export function useAiChatState({
 			contextAnchor.pinned,
 			workspaceContext,
 			currentLanguage,
+			ensureModelContextCapacity,
 			startJob,
 		],
 	);
@@ -1235,6 +1306,8 @@ export function useAiChatState({
 				if (!confirmed) return;
 			}
 
+			if (!(await ensureModelContextCapacity(trimmed, []))) return;
+
 			await startJob({
 				content: trimmed,
 				model: selectedModel,
@@ -1263,6 +1336,7 @@ export function useAiChatState({
 			liveWorkspaceAnchor,
 			workspaceContext,
 			currentLanguage,
+			ensureModelContextCapacity,
 			startJob,
 		],
 	);

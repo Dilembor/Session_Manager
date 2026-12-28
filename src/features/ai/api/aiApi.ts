@@ -13,6 +13,7 @@ export interface AiModelDescriptor {
 	description?: string;
 	inputTokenLimit?: number;
 	outputTokenLimit?: number;
+	maxContext?: number;
 }
 
 export interface AiModelListResult {
@@ -425,6 +426,12 @@ export const aiApi = {
 		request<ChatJob>(jobPath(scope, id), { method: "POST", body: JSON.stringify(payload) }),
 	cancelJob: (scope: string, id: string) => request<{ cancelled: boolean }>(jobPath(scope, id), { method: "DELETE" }),
 	listAiModels: (signal?: AbortSignal) => request<AiModelListResult>("/ai/models", { signal, cache: "no-store" }),
+	updateModelContext: (id: string, context: number) =>
+		request<{ ok: true }>(`/ai/connections/models/${encodeURIComponent(id)}`, {
+			method: "PATCH",
+			cache: "no-store",
+			body: JSON.stringify({ context, merge: true }),
+		}),
 	listAiChats: (campaign: string) =>
 		request<AiChatSummary[]>(chatPath(campaign)),
 	getAiChat: (campaign: string, chatId: string) =>

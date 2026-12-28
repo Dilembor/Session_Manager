@@ -63,8 +63,9 @@ export async function addManualModel(body: Record<string, unknown>) {
 
 export async function setModelOptions(id: string, body: Record<string, unknown>) {
 	const { repo } = await registry();
-	if (!repo.lookup(id)) invalid();
-	const options: ModelOptions = {};
+	const existing = repo.lookup(id);
+	if (!existing) invalid();
+	const options: ModelOptions = body.merge === true ? { ...existing.options } : {};
 	if (body.label) options.label = text(body.label, 160);
 	if (body.context !== undefined) {
 		if (typeof body.context !== "number" || !Number.isInteger(body.context) || body.context < 512 || body.context > 4000000) invalid();
