@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { lang } from "../../../shared/lib/index.js";
+import { TextInput } from "../../../shared/ui/index.js";
 import { settingsApi, type OllamaMemory, type OllamaModel } from "../api/settingsApi.ts";
 
 const majorPresets = [8192, 16384, 32768, 65536, 131072, 262144];
@@ -91,7 +92,7 @@ export default function OllamaContextSetting({ model, context, disabled, onChang
 			<div className="SettingsModal__themeHeader">
 				<span className="SettingsModal__label">{lang.t("Context window")}</span>
 				<div className="SettingsModal__ollamaContextInputWrap">
-					<input
+					<TextInput
 						type="number"
 						className="SettingsModal__ollamaContextInput"
 						min={minContext}

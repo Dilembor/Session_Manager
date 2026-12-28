@@ -16,57 +16,66 @@ function ModelEditor({ model, connection, execute, close }: {
 	const stored = connection.models.find(item => item.id === model.name);
 	const [options, change] = useState<ModelOptions>(stored?.options || {});
 	return (
-		<div className="AiManager AiManager__modelEditor">
-			<small>{model.remoteId}</small>
-			<small>{lang.t("Context window")} · {model.inputTokenLimit?.toLocaleString() ?? lang.t("Unknown")}</small>
-			<small>{(["vision", "stream", "json", "tools"] as const).map(key => {
-				const label = { vision: "Image input", stream: "Streaming", json: "JSON mode", tools: "Tool calling" }[key];
-				const enabled = model.capabilities?.[key];
-				return lang.t(label) + " — " + lang.t(enabled == null ? "Unknown" : enabled ? "Enabled" : "Disabled");
-			}).join(" · ")}</small>
-			<label>{lang.t("Display name")}
-				<TextInput value={options.label ?? ""} placeholder={model.displayName}
-					onChange={event => change({ ...options, label: event.target.value })} />
-			</label>
-			{model.adapter === "ollama" && model.maxContext ? (
-				<OllamaContextSetting model={{ ...model, size: model.size || 0, maxContext: model.maxContext }}
-					disabled={false} context={options.context || model.inputTokenLimit || 8192}
-					onChange={context => change({ ...options, context })} />
-			) : model.adapter === "openai" && (
-				<label>{lang.t("Context window")}
-					<TextInput type="number" min={8192} max={4000000} value={options.context ?? ""}
-						placeholder={lang.t("Automatic")} onChange={event =>
-							change({ ...options, context: Number(event.target.value) || undefined })} />
-				</label>
-			)}
-			{model.adapter !== "gemini" && (["vision", "json", "stream"] as const).map(key => (
-				<label key={key}>{lang.t({ vision: "Image input", json: "JSON mode", stream: "Streaming" }[key])}
-					<Select value={String(options[key])} onChange={event => {
-						const value = event.target.value;
-						change({ ...options, [key]: value === "undefined" ? undefined : value === "true" });
-					}}>
-						<option value="undefined">{lang.t("Automatic")}</option>
-						<option value="true">{lang.t("Enabled")}</option>
-						<option value="false">{lang.t("Disabled")}</option>
-					</Select>
-				</label>
-			))}
-			<div className="AiManager__actions">
-				<Button onClick={() => execute(async () => {
+		<Modal
+			title={model.displayName}
+			confirmLabel={lang.t("Save")}
+			onConfirm={() => {
+				void execute(async () => {
 					await api.saveOptions(model.name, options);
 					close();
-				}, "Model settings saved.")}>{lang.t("Save")}</Button>
-				<Button variant="ghost" onClick={close}>{lang.t("Cancel")}</Button>
-				{model.adapter === "openai" && <Button variant="ghost"
-					onClick={() => execute(() => api.test(model.name), "Test response received.", false)}>
-					{lang.t("Test generation")}
-				</Button>}
-				{stored?.manual && <Button variant="ghost" onClick={() => execute(async () => {
-					await api.forget(model.name);
-					close();
-				})}>{lang.t("Forget manual ID")}</Button>}
+				}, "Model settings saved.");
+			}}
+			onCancel={close}
+		>
+			<div className="AiManager AiManager__modelEditor">
+				<small>{model.remoteId}</small>
+				<small>{lang.t("Context window")} · {model.inputTokenLimit?.toLocaleString() ?? lang.t("Unknown")}</small>
+				<small>{(["vision", "stream", "json", "tools"] as const).map(key => {
+					const label = { vision: "Image input", stream: "Streaming", json: "JSON mode", tools: "Tool calling" }[key];
+					const enabled = model.capabilities?.[key];
+					return lang.t(label) + " — " + lang.t(enabled == null ? "Unknown" : enabled ? "Enabled" : "Disabled");
+				}).join(" · ")}</small>
+				<label>{lang.t("Display name")}
+					<TextInput value={options.label ?? ""} placeholder={model.displayName}
+						onChange={event => change({ ...options, label: event.target.value })} />
+				</label>
+				{model.adapter === "ollama" && model.maxContext ? (
+					<OllamaContextSetting model={{ ...model, size: model.size || 0, maxContext: model.maxContext }}
+						disabled={false} context={options.context || model.inputTokenLimit || 8192}
+						onChange={context => change({ ...options, context })} />
+				) : model.adapter === "openai" && (
+					<label>{lang.t("Context window")}
+						<TextInput type="number" min={8192} max={4000000} value={options.context ?? ""}
+							placeholder={lang.t("Automatic")} onChange={event =>
+								change({ ...options, context: Number(event.target.value) || undefined })} />
+					</label>
+				)}
+				{model.adapter !== "gemini" && (["vision", "json", "stream"] as const).map(key => (
+					<label key={key}>{lang.t({ vision: "Image input", json: "JSON mode", stream: "Streaming" }[key])}
+						<Select value={String(options[key])} onChange={event => {
+							const value = event.target.value;
+							change({ ...options, [key]: value === "undefined" ? undefined : value === "true" });
+						}}>
+							<option value="undefined">{lang.t("Automatic")}</option>
+							<option value="true">{lang.t("Enabled")}</option>
+							<option value="false">{lang.t("Disabled")}</option>
+						</Select>
+					</label>
+				))}
+				{(model.adapter === "openai" || stored?.manual) && (
+					<div className="AiManager__actions">
+						{model.adapter === "openai" && <Button variant="ghost"
+							onClick={() => execute(() => api.test(model.name), "Test response received.", false)}>
+							{lang.t("Test generation")}
+						</Button>}
+						{stored?.manual && <Button variant="ghost" onClick={() => execute(async () => {
+							await api.forget(model.name);
+							close();
+						})}>{lang.t("Forget manual ID")}</Button>}
+					</div>
+				)}
 			</div>
-		</div>
+		</Modal>
 	);
 }
 
@@ -345,20 +354,13 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 				})}
 			</>}
 			{editingModel && editingConnection && (
-				<Modal
-					title={editingModel.displayName}
-					showFooter={false}
-					onConfirm={() => edit(null)}
-					onCancel={() => edit(null)}
-				>
-					<ModelEditor
-						key={editingModel.name}
-						model={editingModel}
-						connection={editingConnection}
-						execute={execute}
-						close={() => edit(null)}
-					/>
-				</Modal>
+				<ModelEditor
+					key={editingModel.name}
+					model={editingModel}
+					connection={editingConnection}
+					execute={execute}
+					close={() => edit(null)}
+				/>
 			)}
 			{pendingDelete && (
 				<Modal
