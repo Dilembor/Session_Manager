@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { registry } from "../infrastructure/providerRegistry.ts";
 import type { Connection, ModelOptions } from "../infrastructure/connectionRepository.ts";
 import { createOpenAiGateway } from "../infrastructure/openAiGateway.ts";
-import { getOllamaMemory } from "../infrastructure/ollamaGateway.ts";
+import { deleteOllamaModel, getOllamaMemory } from "../infrastructure/ollamaGateway.ts";
 
 function invalid(message = "Invalid connection settings."): never {
 	throw Object.assign(new Error(message), { status: 400 });
@@ -71,7 +71,7 @@ export async function setModelOptions(id: string, body: Record<string, unknown>)
 		if (typeof body.context !== "number" || !Number.isInteger(body.context) || body.context < 8192 || body.context > 4000000) invalid();
 		options.context = body.context;
 	}
-	for (const key of ["vision", "json", "stream"] as const) {
+	for (const key of ["vision", "json", "stream", "hidden", "favorite"] as const) {
 		if (body[key] === undefined) continue;
 		if (typeof body[key] !== "boolean") invalid();
 		options[key] = body[key];
@@ -110,4 +110,13 @@ export async function modelMemory(id: unknown) {
 	const model = repo.lookup(text(id, 1024));
 	if (!model) invalid();
 	return getOllamaMemory("ollama/" + model.remoteId, await ollamaAddress(model.connectionId));
+}
+
+export async function removeOllamaModel(id: string) {
+	const { repo } = await registry();
+	const model = repo.lookup(id);
+	if (!model) invalid();
+	const endpoint = await ollamaAddress(model.connectionId);
+	await deleteOllamaModel(model.remoteId, endpoint);
+	repo.removeModel(id);
 }

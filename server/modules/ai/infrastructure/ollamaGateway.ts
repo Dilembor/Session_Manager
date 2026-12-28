@@ -184,3 +184,29 @@ export async function pullOllamaModel(
 	});
 	if (!success) throw new Error("Incomplete Ollama download.");
 }
+
+export async function deleteOllamaModel(
+	model: string,
+	endpoint = defaultOllamaEndpoint,
+) {
+	const response = await fetch(`${endpoint}/delete`, {
+		method: "DELETE",
+		redirect: "error",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ model }),
+		signal: AbortSignal.timeout(15000),
+	});
+	if (!response.ok) {
+		const raw = await response.text().catch(() => "");
+		let message = "Failed to delete model from Ollama.";
+		if (raw) {
+			try {
+				const parsed = JSON.parse(raw) as { error?: unknown };
+				if (typeof parsed.error === "string" && parsed.error.trim()) message = parsed.error.trim();
+			} catch {
+				if (raw.trim()) message = raw.trim();
+			}
+		}
+		throw Object.assign(new Error(message), { status: response.status >= 400 && response.status < 500 ? response.status : 502 });
+	}
+}

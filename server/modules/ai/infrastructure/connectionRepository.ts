@@ -17,6 +17,8 @@ export interface ModelOptions {
 	vision?: boolean;
 	json?: boolean;
 	stream?: boolean;
+	hidden?: boolean;
+	favorite?: boolean;
 }
 
 type ModelRow = { id: string; connection_id: string; remote_id: string; manual: number; config: string };
@@ -96,5 +98,6 @@ export function connectionRepository(db: SqliteDatabase) {
 		remove: (id: string) => db.run("DELETE FROM ai_connections WHERE id=?", id),
 		setOptions: (id: string, options: ModelOptions) => db.run("UPDATE ai_provider_models SET config=? WHERE id=?", JSON.stringify(options), id),
 		forget: (id: string) => db.run("UPDATE ai_provider_models SET manual=0 WHERE id=?", id),
+		removeModel: (id: string) => db.run("DELETE FROM ai_provider_models WHERE id=?", id),
 	};
 }

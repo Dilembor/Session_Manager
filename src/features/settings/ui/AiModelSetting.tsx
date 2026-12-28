@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPreferredAiModel, lang, rememberAiModel } from "../../../shared/lib/index.js";
-import { Button, Icon, Select, TextInput } from "../../../shared/ui/index.js";
+import { Button, Icon, Modal, Select, TextInput } from "../../../shared/ui/index.js";
 import { connectionsApi as api, type Connection, type ListedModel, type ModelOptions } from "../api/connectionsApi.ts";
 import ConnectionEditor, { type Execute } from "./ConnectionEditor.tsx";
 import OllamaContextSetting from "./OllamaContextSetting.tsx";
@@ -125,6 +125,8 @@ function ConnectionCard({ item, execute, onEdit, error, count, selected }: {
 
 export default function AiModelSetting({ children }: { children: React.ReactNode }) {
 	const [query, setQuery] = useState("");
+	const [archivedOpen, setArchivedOpen] = useState(false);
+	const searchRowRef = useRef<HTMLDivElement>(null);
 	const [openLibrary, setOpenLibrary] = useState(false);
 	const toolbar = useRef<HTMLDivElement>(null);
 	function switchTab(title: string, library = false) {
@@ -139,6 +141,7 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 	const [models, setModels] = useState<ListedModel[]>([]);
 	const [errors, setErrors] = useState(new Map<string, string>());
 	const [editing, edit] = useState<string | null>(null);
+	const [pendingDelete, setPendingDelete] = useState<ListedModel | null>(null);
 	const [selected, select] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
@@ -147,7 +150,7 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 		const id = ++revision.current;
 		setBusy(true);
 		try {
-			const catalog = await api.catalog();
+			const catalog = await api.catalog(true);
 			const entries = await api.list();
 			if (id !== revision.current) return;
 			setConnections(entries);
@@ -181,8 +184,28 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 			setBusy(false);
 		}
 	};
+	const activeModels = models.filter(model => !model.hidden);
+	const archivedModels = models.filter(model => model.adapter === "gemini" && model.hidden);
+	useEffect(() => {
+		if (!archivedModels.length) setArchivedOpen(false);
+	}, [archivedModels.length]);
+	useEffect(() => {
+		if (!archivedOpen) return;
+		const onMouseDown = (event: MouseEvent) => {
+			if (!searchRowRef.current?.contains(event.target as Node)) setArchivedOpen(false);
+		};
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setArchivedOpen(false);
+		};
+		document.addEventListener("mousedown", onMouseDown);
+		document.addEventListener("keydown", onKeyDown);
+		return () => {
+			document.removeEventListener("mousedown", onMouseDown);
+			document.removeEventListener("keydown", onKeyDown);
+		};
+	}, [archivedOpen]);
 	const filter = query.trim().toLowerCase();
-	const visible = models.filter(model =>
+	const visible = activeModels.filter(model =>
 		[model.displayName, model.remoteId, model.connectionName].some(value => value?.toLowerCase().includes(filter)));
 	return (
 		<fieldset className="AiManager" disabled={busy} aria-busy={busy}>
@@ -201,24 +224,56 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 				</Button>}
 			</div>
 			{(busy || message) && <small role="status">{lang.t(busy ? "Loading..." : message)}</small>}
-			{tab === "Prompts" ? children : tab === "Catalog" ? <ModelLibrary initialLibrary={openLibrary} key="catalog" connections={connections} models={models} /> : tab === "AI connections" ? <>
+			{tab === "Prompts" ? children : tab === "Catalog" ? <ModelLibrary initialLibrary={openLibrary} key="catalog" connections={connections} models={activeModels} /> : tab === "AI connections" ? <>
 				{editing !== null ? <ConnectionEditor initial={connections.find(item => item.id === editing)}
 					execute={execute} close={() => edit(null)} /> : <>
 					<Button className="AiManager__add" onClick={() => edit("")}>+ {lang.t("Add connection")}</Button>
 					{connections.map(item => (
 						<ConnectionCard key={item.id} item={item} onEdit={() => edit(item.id)} execute={execute}
-							error={errors.get(item.id)} count={models.filter(model => model.connectionId === item.id).length}
+							error={errors.get(item.id)} count={activeModels.filter(model => model.connectionId === item.id).length}
 							selected={selected} />
 					))}
 				</>}
 			</> : <>
-				{!busy && selected && !models.some(item => item.name === selected) &&
+				{!busy && selected && !activeModels.some(item => item.name === selected) &&
 					<div role="alert">{lang.t("Selected model unavailable. Refresh the model list.")}</div>}
-				{!busy && !models.length && <small>{lang.t("No models found. Add or check a connection.")}</small>}
-				<TextInput type="search" aria-label={lang.t("Search models")} placeholder={lang.t("Search models")}
-					value={query} onChange={event => setQuery(event.target.value)} />
+				{!busy && !activeModels.length && <small>{lang.t("No models found. Add or check a connection.")}</small>}
+				<div className="AiManager__searchRow" ref={searchRowRef}>
+					<TextInput type="search" aria-label={lang.t("Search models")} placeholder={lang.t("Search models")}
+						value={query} onChange={event => setQuery(event.target.value)} />
+					{archivedModels.length > 0 && (
+						<Button
+							variant="ghost"
+							className="AiManager__archivedTrigger"
+							icon="archive"
+							title={lang.t("Archived models")}
+							aria-label={lang.t("Archived models")}
+							aria-expanded={archivedOpen}
+							onClick={() => setArchivedOpen(open => !open)}
+						/>
+					)}
+					{archivedOpen && archivedModels.length > 0 && (
+						<div className="AiManager__archivedDropdown">
+							<div className="AiManager__archivedTitle">
+								{lang.t("Archived models")} · {archivedModels.length}
+							</div>
+							{archivedModels.map(model => (
+								<div key={model.name} className="AiManager__archivedItem">
+									<span className="AiManager__archivedName">{model.displayName}</span>
+									<Button
+										variant="ghost"
+										size={Button.SIZES.SMALL}
+										onClick={() => execute(() => api.saveOptions(model.name, { hidden: false, merge: true }), "Model restored.")}
+									>
+										{lang.t("Restore")}
+									</Button>
+								</div>
+							))}
+						</div>
+					)}
+				</div>
 				{filter && !visible.length && <small role="status">{lang.t("No matching models")}</small>}
-				<ModelLibrary key="library" connections={connections} models={models} onOpen={() => switchTab("Catalog", true)} />
+				<ModelLibrary key="library" connections={connections} models={activeModels} onOpen={() => switchTab("Catalog", true)} />
 				{connections.map(item => {
 					const group = visible.filter(model => model.connectionId === item.id);
 					if (!group.length) return !filter && item.enabled && errors.get(item.id) ?
@@ -240,6 +295,39 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 										{model.displayName}
 										{selected === model.name && <small>{lang.t("Active")}</small>}
 									</label>
+									<Button
+										variant="ghost"
+										size={Button.SIZES.SMALL}
+										icon="star"
+										className={model.favorite ? "AiManager__favBtn is_active" : "AiManager__favBtn"}
+										title={lang.t(model.favorite ? "Remove from favorites" : "Add to favorites")}
+										aria-label={`${lang.t(model.favorite ? "Remove from favorites" : "Add to favorites")}: ${model.displayName}`}
+										aria-pressed={Boolean(model.favorite)}
+										onClick={() => execute(() => api.saveOptions(model.name, { favorite: !model.favorite, merge: true }))}
+									/>
+									{model.adapter === "gemini" && (
+										<Button
+											variant="ghost"
+											title={lang.t("Hide model")}
+											aria-label={lang.t("Hide model") + " · " + model.displayName}
+											onClick={() => execute(async () => {
+												await api.saveOptions(model.name, { hidden: true, merge: true });
+												if (editing === model.name) edit(null);
+											}, "Model hidden.")}
+										>
+											<Icon name="archive" size={16} />
+										</Button>
+									)}
+									{model.adapter === "ollama" && (
+										<Button
+											variant="ghost"
+											title={lang.t("Delete model")}
+											aria-label={lang.t("Delete model") + " · " + model.displayName}
+											onClick={() => setPendingDelete(model)}
+										>
+											<Icon name="trash" size={16} />
+										</Button>
+									)}
 									<Button variant="ghost" title={lang.t("Configure")} aria-label={lang.t("Configure") + " · " + model.displayName}
 										aria-expanded={editing === model.name} onClick={() => edit(editing === model.name ? null : model.name)}>
 										<Icon name="settings" size={16} />
@@ -251,6 +339,27 @@ export default function AiModelSetting({ children }: { children: React.ReactNode
 					</details>;
 				})}
 			</>}
+			{pendingDelete && (
+				<Modal
+					title={lang.t("Delete model")}
+					message={
+						selected === pendingDelete.name
+							? lang.t("Delete model \"{name}\" from Ollama? Select another model before continuing.", { name: pendingDelete.displayName })
+							: lang.t("Delete model \"{name}\" from Ollama?", { name: pendingDelete.displayName })
+					}
+					type="confirm"
+					confirmLabel={lang.t("Delete")}
+					onConfirm={() => {
+						const target = pendingDelete;
+						setPendingDelete(null);
+						void execute(async () => {
+							await api.deleteModel(target.name);
+							if (editing === target.name) edit(null);
+						}, "Model deleted.");
+					}}
+					onCancel={() => setPendingDelete(null)}
+				/>
+			)}
 		</fieldset>
 	);
 }

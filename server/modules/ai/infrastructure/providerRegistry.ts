@@ -12,6 +12,7 @@ interface Descriptor {
 	outputTokenLimit: unknown;
 	maxContext?: number;
 	vision?: boolean;
+	favorite?: boolean;
 }
 
 interface Catalog {
@@ -72,7 +73,7 @@ export function gatewayFor(name: string) {
 const geminiCatalogs = new WeakMap<Catalog, { signature: string; catalog: Catalog }>();
 
 export async function discover(
-	options: { forceRefresh?: boolean; modelName?: unknown; catalog?: "all" | "gemini"; connectionId?: string },
+	options: { forceRefresh?: boolean; modelName?: unknown; catalog?: "all" | "gemini"; connectionId?: string; includeHidden?: boolean },
 	listGemini: (options: { forceRefresh?: boolean }) => Promise<Catalog>,
 ): Promise<Catalog> {
 	const { repo, settings } = await registry();
@@ -117,6 +118,8 @@ export async function discover(
 			return {
 				...item, name: row.id, remoteId, connectionId: connection.id, connectionName: current.name,
 				category: current.category, adapter: current.type, manual: row.manual,
+				hidden: Boolean(row.options.hidden),
+				favorite: Boolean(row.options.favorite),
 				displayName: row.options.label || item?.displayName || remoteId,
 				description: item?.description || current.name, inputTokenLimit: limit,
 				outputTokenLimit: item?.outputTokenLimit,
@@ -127,10 +130,11 @@ export async function discover(
 					json: row.options.json ?? (current.type === "openai" ? undefined : true),
 				},
 			};
-		});
+		}).filter(item => options.includeHidden === true || !item.hidden)
+			.sort((a, b) => Number(b.favorite) - Number(a.favorite));
 		const catalog = { ...result, models, defaultModel: models[0]?.name || "" };
 		if (connection.type === "gemini") {
-			const signature = JSON.stringify([current.name, records]);
+			const signature = JSON.stringify([current.name, Boolean(options.includeHidden), records]);
 			const cached = geminiCatalogs.get(result);
 			if (cached?.signature === signature) return cached.catalog;
 			geminiCatalogs.set(result, { signature, catalog });
@@ -144,7 +148,8 @@ export async function discover(
 		}
 	}));
 	if (!all && enabled.length === 1 && enabled[0].type === "gemini") return results[0];
-	const models = results.flatMap(item => item.models);
+	const models = results.flatMap(item => item.models)
+		.sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)));
 	const unavailable = chosen && !all && !options.catalog && !options.connectionId && !models.some(item => item.name === chosen);
 	return {
 		models, imageModels: results.flatMap(item => item.imageModels),

@@ -6,6 +6,8 @@ export interface ModelOptions {
 	vision?: boolean;
 	json?: boolean;
 	stream?: boolean;
+	hidden?: boolean;
+	favorite?: boolean;
 }
 
 export interface StoredModel {
@@ -34,6 +36,8 @@ export interface ListedModel {
 	remoteId: string;
 	adapter: Connection["type"];
 	category: Connection["category"];
+	hidden?: boolean;
+	favorite?: boolean;
 	inputTokenLimit?: number;
 	capabilities?: { vision?: boolean; json?: boolean; stream?: boolean; tools?: boolean };
 	size?: number;
@@ -59,7 +63,7 @@ const pathFor = (id: string) => "/models/" + encodeURIComponent(id);
 export const connectionsApi = {
 	list: () => call<Connection[]>(""),
 	saveGeminiKey: (apiKey: string) => request("/ai/api-key", { method: "POST", body: JSON.stringify({ apiKey }) }),
-	catalog: () => request<Catalog>("/ai/models", { cache: "no-store" }),
+	catalog: (includeHidden = false) => request<Catalog>(includeHidden ? "/ai/models?includeHidden=1" : "/ai/models", { cache: "no-store" }),
 	check: (id: string) => call<Catalog>("/" + encodeURIComponent(id) + "/models"),
 	save: (connection: Connection, key?: string) => {
 		const { id, name, type, category, enabled, baseUrl } = connection;
@@ -69,6 +73,7 @@ export const connectionsApi = {
 	addModel: (connectionId: string, remoteId: string) =>
 		call<StoredModel>("/models", "POST", { connectionId, remoteId }),
 	forget: (id: string) => call(pathFor(id), "DELETE"),
-	saveOptions: (id: string, options: ModelOptions) => call(pathFor(id), "PATCH", options),
+	deleteModel: (id: string) => call(pathFor(id), "DELETE"),
+	saveOptions: (id: string, options: ModelOptions & { merge?: boolean }) => call(pathFor(id), "PATCH", options),
 	test: (id: string) => call(pathFor(id) + "/test", "POST"),
 };

@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { listAvailableModels } from "../../../aiService.ts";
 import { registry } from "../infrastructure/providerRegistry.ts";
 import {
-	addManualModel, checkModel, deleteConnection, saveConnection, setModelOptions,
+	addManualModel, checkModel, deleteConnection, removeOllamaModel, saveConnection, setModelOptions,
 } from "../application/connectionCommands.ts";
 
 export function requireLocalManager(req: Request, res: Response, next: NextFunction) {
@@ -49,7 +49,10 @@ router.patch("/models/:id", handleManager(async (req, res) => {
 }));
 router.delete("/models/:id", handleManager(async (req, res) => {
 	const { repo } = await registry();
-	repo.forget(String(req.params.id));
+	const id = String(req.params.id);
+	const connection = repo.owner(id);
+	if (connection?.type === "ollama") await removeOllamaModel(id);
+	else repo.forget(id);
 	res.json({ ok: true });
 }));
 router.post("/models/:id/test", handleManager(async (req, res) => {

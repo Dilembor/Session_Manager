@@ -381,6 +381,69 @@
 	margin-bottom: var(--space-2);
 }
 .AiManager__add { justify-self: end; }
+.AiManager__searchRow {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.AiManager__searchRow > :first-child {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+.AiManager .AiManager__archivedTrigger {
+	width: var(--control-h-md, 36px);
+	height: var(--control-h-md, 36px);
+	min-height: var(--control-h-md, 36px);
+	min-width: var(--control-h-md, 36px);
+	padding: 0;
+	flex: 0 0 auto;
+	color: var(--text);
+	border: 1px solid var(--border);
+}
+.AiManager__archivedTrigger[aria-expanded="true"] {
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+	color: var(--accent);
+	border-color: var(--accent);
+}
+.AiManager__archivedDropdown {
+	position: absolute;
+	inset: calc(100% + 4px) 0 auto;
+	z-index: 10;
+	max-height: 50dvh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	box-shadow: 0 6px 18px #0003;
+	padding: var(--space-2);
+	display: grid;
+	gap: var(--space-1);
+}
+.AiManager__archivedTitle {
+	font-size: .8rem;
+	font-weight: 600;
+	color: var(--muted);
+	padding: 0 var(--space-1) var(--space-1);
+}
+.AiManager__archivedItem {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	padding: 4px var(--space-1);
+	border-radius: var(--radius-sm);
+}
+.AiManager__archivedItem:hover {
+	background: var(--panel-soft);
+}
+.AiManager__archivedName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .AiManager__status::before { content: "● "; }
 .AiManager__status[data-state="on"]::before { color: #62bc89; }
 
@@ -431,6 +494,9 @@
 	color: var(--muted);
 }
 .AiManager__model .Button:is(:hover, [aria-expanded="true"]) { color: var(--accent); }
+.AiManager__model .AiManager__favBtn .Icon { width: 14px; height: 14px; }
+.AiManager__model .AiManager__favBtn.is_active .Icon { fill: var(--accent); color: var(--accent); }
+.AiManager__model .AiManager__favBtn:hover .Icon { color: var(--accent); }
 
 .AiLibrary__link,
 .AiManager__expand {

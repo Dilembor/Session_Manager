@@ -2391,5 +2391,15 @@
 	"The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to {next} tokens?": "Поточний контекст (~{tokens} токенів) перевищує налаштований ліміт обраної моделі ({current} токенів). Збільшити розмір контексту моделі до {next} токенів?",
 	"The current context (~{tokens} tokens) exceeds the selected model's configured limit ({current} tokens). Increase the model's context window to the maximum supported {next} tokens?": "Поточний контекст (~{tokens} токенів) перевищує налаштований ліміт обраної моделі ({current} токенів). Збільшити розмір контексту моделі до максимально підтримуваних {next} токенів?",
 	"Increase to {count}": "Збільшити до {count}",
-	"Failed to update model context limit.": "Не вдалося оновити розмір контексту моделі."
+	"Failed to update model context limit.": "Не вдалося оновити розмір контексту моделі.",
+	"Hide model": "Приховати модель",
+	"Model hidden.": "Модель приховано.",
+	"Archived models": "Архівовані моделі",
+	"Model restored.": "Модель відновлено.",
+	"Failed to update AI model.": "Не вдалося оновити модель ШІ.",
+	"Delete model": "Видалити модель",
+	"Delete model \"{name}\" from Ollama?": "Видалити модель «{name}» з Ollama?",
+	"Delete model \"{name}\" from Ollama? Select another model before continuing.": "Видалити модель «{name}» з Ollama? Оберіть іншу модель перед продовженням.",
+	"Model deleted.": "Модель видалено.",
+	"Failed to delete model from Ollama.": "Не вдалося видалити модель з Ollama."
 }

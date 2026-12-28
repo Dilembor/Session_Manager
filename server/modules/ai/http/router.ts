@@ -224,9 +224,10 @@ async function handleAiHistoryRequest(
 	}
 }
 
-router.get("/models", async (_req, res, next) => {
+router.get("/models", async (req, res, next) => {
 	try {
-		const result = await aiService.listAvailableModels({ catalog: "all" });
+		const includeHidden = req.query.includeHidden === "1" || req.query.includeHidden === "true";
+		const result = await aiService.listAvailableModels({ catalog: "all", includeHidden });
 		res.json(result);
 	} catch (error) {
 		next(error);
