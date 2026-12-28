@@ -1,3 +1,4 @@
+import { systems } from "../../../shared/game-systems/registry.ts";
 import { homedir } from "node:os";
 import { createHistoryService } from "../history/application/historyService.ts";
 import { historyService as defaultHistory } from "../history/runtime.ts";
@@ -82,7 +83,7 @@ async function createSystemContext(db: SqliteStorage, systemId: string, global: 
 		storage: db, drive, historyService, libraryGate, systemId, notifyLibraryReplacement: realtime.notifyLibraryReplacement,
 	});
 	return {
-		...bindDatabase(db), ...rulesFor(systemId), ...backups, catalog, storage: db, systemId,
+		...bindDatabase(db), dataVersion: systems.require(systemId).manifest.dataVersion, ...rulesFor(systemId), ...backups, catalog, storage: db, systemId,
 		historyService, libraryGate, realtime, drive,
 		settingsRepository: systemId === "dnd55" ? global : scopedSettings(db, global),
 	};

@@ -1,3 +1,4 @@
+import { systems } from "../../../../shared/game-systems/registry.ts";
 import zlib from "node:zlib";
 import type { HttpError } from "../../../shared/types.ts";
 import type { BackupRepository } from "./ports/backupRepository.ts";
@@ -21,16 +22,37 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 export const defaultSystem: string = "dnd55";
 
 export function tagJsonBundle<T>(bundle: T, systemId = defaultSystem) {
-	return systemId !== "dnd55" ? { ...bundle, gameSystem: systemId } : bundle;
+	const { dataVersion } = systems.require(systemId).manifest;
+	return { ...bundle, systemId, gameSystem: systemId, dataVersion };
 }
 
-export function checkArchiveSystem(payload: Record<string,unknown>, trustedLocal = false, systemId = defaultSystem) {
-	// Before system tags, only D&D used Drive. Keep old local copies in their own library usable.
-	if (trustedLocal && !payload?.gameSystem) return payload;
-	if ((payload?.gameSystem ?? "dnd55") !== systemId) {
-		throw Object.assign(new Error("This archive belongs to another game system or lacks a system tag."), {status:400});
+// A local backup selected by the library itself has a known origin. An uploaded
+// untagged file can only be attributed to the original D&D installation.
+export function checkArchiveSystem(payload: Record<string, unknown>, trustedLocal = false, systemId = defaultSystem) {
+	const { dataVersion } = systems.require(systemId).manifest;
+	function validate(value: unknown, inherited: string) {
+		if (!value || typeof value !== "object") return;
+		const record = value as Record<string, unknown>;
+		const id = Object.hasOwn(record, "systemId") ? record.systemId :
+			Object.hasOwn(record, "gameSystem") ? record.gameSystem : inherited;
+		if (id !== systemId || (Object.hasOwn(record, "gameSystem") && record.gameSystem !== id)) {
+			throw Object.assign(new Error("This archive belongs to another game system or lacks a system tag."), { status: 400 });
+		}
+		const version = Object.hasOwn(record, "dataVersion") ? record.dataVersion : 1;
+		if (version !== dataVersion) {
+			throw Object.assign(new Error("Unsupported game system data version."), { status: 400 });
+		}
 	}
-	return payload;
+	const origin = trustedLocal ? systemId : defaultSystem;
+	if (!Array.isArray(payload)) validate(payload, origin);
+	const entries = Array.isArray(payload) ? payload : Array.isArray(payload?.campaigns) ? payload.campaigns : [payload];
+	for (const entry of entries) {
+		validate(entry, Array.isArray(payload) ? origin : systemId);
+		validate(entry?.bundle, systemId);
+	}
+	if (!trustedLocal) return payload;
+	if (Array.isArray(payload)) return payload.map(entry => tagJsonBundle(entry, systemId)) as unknown as Record<string, unknown>;
+	return tagJsonBundle(payload, systemId);
 }
 
 const MAX_ARCHIVE_BYTES = 512 * 1024 * 1024;
@@ -75,7 +97,7 @@ function buildArchivePayload(
 }
 
 export function createDownload(payload: unknown, filename: string, systemId = defaultSystem) {
-	const raw = Buffer.from(JSON.stringify(systemId !== "dnd55" && payload && typeof payload === "object" && !Array.isArray(payload) ? {...payload, gameSystem:systemId} : payload), "utf8");
+	const raw = Buffer.from(JSON.stringify(payload && typeof payload === "object" && !Array.isArray(payload) ? tagJsonBundle(payload, systemId) : payload), "utf8");
 	checkArchiveSize(raw);
 	return {
 		buffer: zlib.gzipSync(raw),
@@ -240,7 +262,7 @@ export function createBackupCommands(
 				repository.exportApplicationDataArchiveBundle(slugs),
 			]);
 		});
-		return buildArchivePayload("all", campaigns, now(), applicationData);
+		return tagJsonBundle(buildArchivePayload("all", campaigns, now(), applicationData), systemId);
 	}
 
 	return {
@@ -279,6 +301,7 @@ export function createBackupCommands(
 			payload?: Record<string, unknown>;
 		}) {
 			const parsed = payload === undefined ? parseArchivePayload(buffer) : payload;
+			checkArchiveSystem(parsed, false, systemId);
 			const campaigns = Array.isArray(parsed?.campaigns) ? parsed.campaigns : null;
 			const bundle = (campaigns ? campaigns[0] : parsed) as Record<string, unknown>;
 			const selected = parseList(sections);
@@ -290,6 +313,7 @@ export function createBackupCommands(
 		async importAll({ payload, strategy: rawStrategy }: { payload: unknown; strategy?: unknown }) {
 			const strategy = normalizeImportStrategy(rawStrategy);
 			const bundles = Array.isArray(payload) ? payload : [payload];
+			for (const entry of bundles) checkArchiveSystem(entry as Record<string, unknown>, false, systemId);
 			await importBundles(bundles, strategy);
 			return { ok: true, imported: bundles.length, strategy };
 		},
@@ -310,6 +334,7 @@ export function createBackupCommands(
 			const parsed = (
 				payload === undefined ? parseArchivePayload(buffer) : payload
 			) as Record<string, unknown> | unknown[];
+			checkArchiveSystem(parsed as Record<string, unknown>, false, systemId);
 			const campaigns = Array.isArray(parsed)
 				? parsed
 				: Array.isArray(parsed?.campaigns)

@@ -1006,6 +1006,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 			);
 		}
 		const payload = JSON.parse(target);
+		checkArchiveSystem(payload, false, system);
 		const references = new Map<Record<string, unknown>, string>();
 		for (const entry of archiveImages(payload)) {
 			const value = entry.base64;

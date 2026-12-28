@@ -260,7 +260,7 @@ function createBackupsRouter({
 				);
 				const result = await backupCommands.importPartialArchive({
 					slug: req.params.slug as string,
-					payload: validatedArchive,
+					payload: tagJsonBundle(validatedArchive, systemId),
 				});
 				await clearHistoryForSlugs([req.params.slug as string]);
 				res.status(201).json(result);
