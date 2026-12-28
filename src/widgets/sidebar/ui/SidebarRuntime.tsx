@@ -47,6 +47,7 @@ export interface SidebarRuntime extends Pick<
 	activeEncounterId: string | number | null;
 	activeSessionFileName: string | null;
 	closeModal(value?: unknown): void;
+	leaveForAnotherSystem(): void;
 	openModal(config: SidebarModalConfig): Promise<unknown>;
 	reportError(error: SidebarErrorNotice): void;
 	publishHistoryRefresh(): void;

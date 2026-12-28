@@ -6,16 +6,19 @@ import {
 	useState,
 	type ChangeEvent,
 	type ComponentType,
+	type CSSProperties,
 	type FocusEvent,
 	type PointerEvent,
 } from "react";
 
+import { systems } from "../../../../shared/game-systems/registry.ts";
 import { campaignApi } from "../../../entities/campaign/index.js";
 import { usePersistentApplicationHistory } from "../../../entities/history/index.js";
 import {
 	backupApi,
 	type BackupImportStrategy,
 } from "../../../features/backup/index.js";
+import { systemHref } from "../../../shared/lib/gameSystem.ts";
 import { downloadBlob, lang } from "../../../shared/lib/index.js";
 import { useGameManifest, Button, getTopModal, Icon, Tooltip } from "../../../shared/ui/index.js";
 import {
@@ -102,6 +105,7 @@ export default function Sidebar({
 		activeEncounterId,
 		activeSessionFileName,
 		closeModal,
+		leaveForAnotherSystem,
 		openModal,
 		publishHistoryRefresh,
 		reportError,
@@ -248,7 +252,13 @@ export default function Sidebar({
 		});
 	};
 
-	const { hasReference, hasCatalog } = useGameManifest();
+	const { id: activeSystemId, hasReference, hasCatalog } = useGameManifest();
+	const otherSystem = useMemo(
+		() =>
+			systems.list().find(({ manifest }) => manifest.id !== activeSystemId)
+				?.manifest ?? null,
+		[activeSystemId],
+	);
 	const handleOpenRulesReference = (
 		initialTab = "conditions",
 		options: SidebarRulesReferenceNavigationOptions = {},
@@ -682,16 +692,66 @@ export default function Sidebar({
 					accept=".json,.gz,.prma,.prma.gz"
 					onChange={handleFileChange}
 				/>
-				<Tooltip delay={1200} content={SIDEBAR_SHORTCUT_LABELS.settings}>
-					<button
-						type="button"
-						className="Sidebar__link Sidebar__settings"
-						onClick={handleOpenSettings}
-					>
-						<Icon name="settings" size={20} />
-						<span>{lang.t("Settings")}</span>
-					</button>
-				</Tooltip>
+				<div className="Sidebar__footer">
+					{otherSystem && (
+						<Tooltip
+							delay={1200}
+							content={`${lang.t("Game system")}: ${otherSystem.name}`}
+						>
+							<a
+								href={systemHref(otherSystem.id)}
+								className="Sidebar__link Sidebar__systemSwitch"
+								style={
+									{
+										"--system-switch-accent": otherSystem.accentColor,
+									} as CSSProperties
+								}
+								onClick={(event) => {
+									if (
+										!event.defaultPrevented &&
+										event.button === 0 &&
+										!event.ctrlKey &&
+										!event.metaKey &&
+										!event.shiftKey &&
+										!event.altKey
+									) {
+										onClose?.();
+										setIsSidebarPinnedOpen(false);
+										leaveForAnotherSystem();
+									}
+								}}
+							>
+								<Icon name={otherSystem.icon} size={20} />
+								<span>{otherSystem.name}</span>
+								<svg
+									className="Sidebar__systemSwitchArrow"
+									width="14"
+									height="14"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2.2"
+									strokeLinecap="round"
+									strokeLinejoin="round"
+									aria-hidden="true"
+								>
+									<path d="M5 12h14" />
+									<path d="m13 6 6 6-6 6" />
+								</svg>
+							</a>
+						</Tooltip>
+					)}
+					<Tooltip delay={1200} content={SIDEBAR_SHORTCUT_LABELS.settings}>
+						<button
+							type="button"
+							className="Sidebar__link Sidebar__settings"
+							onClick={handleOpenSettings}
+						>
+							<Icon name="settings" size={20} />
+							<span>{lang.t("Settings")}</span>
+						</button>
+					</Tooltip>
+				</div>
 			</aside>
 		</>
 	);

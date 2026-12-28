@@ -394,13 +394,40 @@
     cursor: pointer;
 }
 
-.Sidebar > .Tooltip__trigger:has(.Sidebar__settings) {
+.Sidebar__footer {
     margin-top: auto;
     padding-top: var(--nav-gap);
     border-top: 1px solid var(--sidebar-hover);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nav-gap);
+}
+
+.Sidebar__systemSwitch {
+    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 18%, var(--sidebar-bg));
+    border: 1px solid color-mix(in srgb, var(--system-switch-accent, var(--accent)) 55%, transparent);
+    color: var(--sidebar-title);
+}
+
+.Sidebar__systemSwitch .Icon {
+    color: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 82%, var(--sidebar-title));
+}
+
+.Sidebar__systemSwitch:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 28%, var(--sidebar-bg));
+    border-color: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 85%, var(--sidebar-title));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--system-switch-accent, var(--accent)) 35%, transparent);
+    color: var(--sidebar-title);
+}
+
+.Sidebar__systemSwitchArrow {
+    margin-left: auto;
+    flex-shrink: 0;
+    opacity: 0.8;
 }
 
 .Sidebar > .Tooltip__trigger,
+.Sidebar__footer > .Tooltip__trigger,
 .Sidebar__links > .Tooltip__trigger,
 .Sidebar__section > .Tooltip__trigger,
 .Sidebar__resource_list > .Tooltip__trigger {
@@ -591,6 +618,10 @@
         max-width: 0;
         opacity: 0;
         overflow: hidden;
+    }
+
+    :where(.App[data-compact-sidebar]) .Sidebar:not(.Sidebar__hovered) .Sidebar__systemSwitchArrow {
+        display: none;
     }
 
     :where(.App[data-compact-sidebar]) .Sidebar:not(.Sidebar__hovered) .Sidebar__resource_item {

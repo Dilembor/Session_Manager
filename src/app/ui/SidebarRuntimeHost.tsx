@@ -20,6 +20,7 @@ import {
 	useAppDispatch,
 	useAppSelector,
 } from "../model/index.js";
+import { leaveForAnotherSystem } from "../realtime/index.js";
 
 export default function SidebarRuntimeHost({
 	children,
@@ -131,6 +132,7 @@ export default function SidebarRuntimeHost({
 			animationMode,
 			syncSoundEnabled,
 			closeModal,
+			leaveForAnotherSystem,
 			openModal,
 			reportError,
 			requestDiceRoll,
