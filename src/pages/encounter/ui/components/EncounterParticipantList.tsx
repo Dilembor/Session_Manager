@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "../../../../assets/components/EncounterParticipantList.css";
 import { lang } from "../../../../shared/lib/index.js";
-import { Button, DraggableList } from "../../../../shared/ui/index.js";
+import { Button, DraggableList, useGameManifest } from "../../../../shared/ui/index.js";
 import type { EncounterViewParticipant } from "../../model/contracts.ts";
 
 interface EncounterParticipantListProps {
@@ -27,11 +27,12 @@ export default function EncounterParticipantList({
 	onSortByInitiative,
 	renderRow,
 }: EncounterParticipantListProps) {
+	const { hasCatalog } = useGameManifest();
 	return (
 		<div className="EncounterParticipantList">
 			<h2 className="EncounterParticipantList__title">{lang.t("Initiative Tracker")}</h2>
 			<div className="EncounterParticipantList__actions">
-				<Button variant="create" onClick={onOpenBestiary} icon="plus" className="EncounterParticipantList__addButton">{lang.t("Add monster")}</Button>
+				{hasCatalog && <Button variant="create" onClick={onOpenBestiary} icon="plus" className="EncounterParticipantList__addButton">{lang.t("Add monster")}</Button>}
 				{canAddPlayers && (
 					<Button variant="ghost" onClick={onOpenCharacterPicker} icon="user" className="EncounterParticipantList__addButton">{lang.t("Add player")}</Button>
 				)}

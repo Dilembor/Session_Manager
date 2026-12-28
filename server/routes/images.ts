@@ -1,12 +1,11 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
 import multer from "multer";
-import storage from "../storage.ts";
 import { buildImageUrl } from "../storage/paths.ts";
 import { createImageCommands } from "../modules/images/application/imageCommands.ts";
 import { createImageRepository } from "../modules/images/infrastructure/imageRepository.ts";
 
-const defaults = { storage };
-export function createImagesRouter({ storage }: typeof defaults) {
+export function createImagesRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const imageRepository = createImageRepository(storage);
 	const imageCommands = createImageCommands(imageRepository);
@@ -199,4 +198,3 @@ export function createImagesRouter({ storage }: typeof defaults) {
 	});
 	return router;
 }
-export default createImagesRouter(defaults);

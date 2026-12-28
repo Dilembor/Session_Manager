@@ -1,8 +1,8 @@
 import { createContext, useContext, type ComponentType } from "react";
 
-interface ContentSlots {
+export interface ContentSlots {
 	DiceText: ComponentType<{ text: string }>;
-	RollTable: ComponentType<{
+	RollTable?: ComponentType<{
 		table: { name: string; column: string; rows: string[]; ends?: number[] };
 		keepOpen?: boolean;
 	}>;

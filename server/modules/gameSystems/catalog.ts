@@ -72,5 +72,5 @@ export function createCocCatalog(storage: SqliteStorage) {
 		});
 		app.get("/api/coc7/deep-one.png", (_req, res) => res.sendFile(path.join(directory, "deep-one.png")));
 	}
-	return { initializeCocCatalog, mountCocCatalog };
+	return { initialize: initializeCocCatalog, mount: mountCocCatalog, sources: [{ source: "COC7", name: "Call of Cthulhu 7e" }] };
 }

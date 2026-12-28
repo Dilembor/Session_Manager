@@ -3,7 +3,7 @@ import { type  ReferenceTabId } from "../../../../widgets/rules-reference-modal/
 import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
 import { Fragment } from "react";
-import { usePanelCatalog } from "./PanelCatalog.ts";
+import { useBoardTabs, usePanelCatalog } from "./PanelCatalog.ts";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
@@ -75,15 +75,6 @@ const EncounterNote = createNoteCardComponent({
 	renderMentionText,
 });
 
-const tabs: Record<string, ReferenceTabId> = {
-	Bestiary: "bestiary",
-	Spells: "spells",
-	Conditions: "conditions",
-	Skills: "skills",
-	Senses: "senses",
-	Diseases: "diseases",
-	"Variant Rules": "variantrules",
-};
 type NotePickerItem = {
 	id: string;
 	label: string;
@@ -139,6 +130,7 @@ export default function BoardView({
 	const [editingTileId, editTile] = useState<string>();
 	const editingTile = editingTileId ? b.tiles.find(t=>t.id===editingTileId) : undefined;
 	const panels = usePanelCatalog();
+	const tabs = useBoardTabs();
 	const BoardTerms = panels?.Terms ?? Fragment;
 	const [rulePage, setRulePage] = useState("");
 	const [tab, setTab] = useState<ReferenceTabId>();
@@ -869,8 +861,8 @@ export default function BoardView({
 								</button>
 								<button onClick={openNotePicker}>{lang.t("Notes")}</button>
 							</div>
-							<div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>
-							{panels ? <panels.Categories select={setRulePage} openBestiary={() => setTab(tabs.Bestiary)}/> :
+							{(panels || tabs) && <div className="EncounterBoard__groupTitle">{lang.t("Rules")}</div>}
+							{panels ? <panels.Categories select={setRulePage} openBestiary={() => setTab("bestiary")}/> : tabs &&
 								<div className="KeeperPickerGrid">
 									{Object.entries(tabs).map(([name, value]) => (
 										<button key={name} onClick={() => setTab(value)}>{lang.t(name)}</button>

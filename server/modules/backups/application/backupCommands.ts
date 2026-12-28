@@ -1,3 +1,4 @@
+import { legacyLibraryId } from "../../../../shared/game-systems/compatibility.ts";
 import { systems } from "../../../../shared/game-systems/registry.ts";
 import zlib from "node:zlib";
 import type { HttpError } from "../../../shared/types.ts";
@@ -19,7 +20,7 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 		: "append";
 }
 
-export const defaultSystem: string = "dnd55";
+export const defaultSystem = legacyLibraryId;
 
 export function tagJsonBundle<T>(bundle: T, systemId = defaultSystem) {
 	const { dataVersion } = systems.require(systemId).manifest;
@@ -51,7 +52,7 @@ export function checkArchiveSystem(payload: Record<string, unknown>, trustedLoca
 		validate(entry?.bundle, systemId);
 	}
 	if (!trustedLocal) return payload;
-	if (Array.isArray(payload)) return payload.map(entry => tagJsonBundle(entry, systemId)) as unknown as Record<string, unknown>;
+	if (Array.isArray(payload)) return tagJsonBundle({ campaigns: payload }, systemId);
 	return tagJsonBundle(payload, systemId);
 }
 

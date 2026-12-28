@@ -1,10 +1,8 @@
-import { encounterRules } from "../modules/gameSystems/activeRules.ts";
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
-import storage from "../storage.ts";
 import { createEncounterTemplateCommands } from "../modules/encounter-templates/application/encounterTemplateCommands.ts";
 
-const defaults = { storage, encounterRules };
-export function createEncounterTemplatesRouter({ storage, encounterRules }: typeof defaults) {
+export function createEncounterTemplatesRouter({ storage, encounterRules }: Pick<SystemContext, "storage" | "encounterRules">) {
 	const router = express.Router();
 	const commands = createEncounterTemplateCommands(storage, encounterRules);
 
@@ -66,4 +64,3 @@ export function createEncounterTemplatesRouter({ storage, encounterRules }: type
 	});
 	return router;
 }
-export default createEncounterTemplatesRouter(defaults);

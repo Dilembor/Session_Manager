@@ -8,6 +8,7 @@ export const manifest = {
 	version: "1.0.0",
 	dataVersion: 1,
 	presets: madnessTables,
+	mediaFolders: ["coc7"],
 	catalogCache: "no-store",
 	icon: "book",
 	accentColor: "#adf5dc",

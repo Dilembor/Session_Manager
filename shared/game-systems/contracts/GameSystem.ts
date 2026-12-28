@@ -8,6 +8,7 @@ export interface GameSystemManifest {
 	readonly assistant?: boolean;
 	readonly defaultTables?: boolean;
 	readonly presets?: readonly {id: string; name: string; column: string; rows: string[]; ends?: number[]}[];
+	readonly mediaFolders?: readonly string[];
 	readonly catalogCache?: "no-store";
 	readonly icon: string;
 	readonly accentColor: string;

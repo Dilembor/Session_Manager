@@ -141,7 +141,7 @@ interface TablesHistoryState {
 export default function PlayerQuestionsModalContent({
 	runtime,
 }: PlayerQuestionsModalContentProps) {
-	const { RollTable: CocRollTable } = useContentSlots();
+	const { RollTable } = useContentSlots();
 	const { rolledResult, useSearchDebounce } = runtime;
 	const { defaultTables: seedDefaults, presets: registeredTables } = useGameManifest();
 	const currentLanguage = lang.getLanguage();
@@ -549,8 +549,8 @@ export default function PlayerQuestionsModalContent({
 						onSave={(payload) => void handleSaveCreate(payload)}
 						onCancel={handleCancelEditor}
 					/>
-				) : preset ? (
-					<CocRollTable key={preset.id} table={preset} keepOpen/>
+				) : preset && RollTable ? (
+					<RollTable key={preset.id} table={preset} keepOpen/>
 				) : mode === "edit" && activeTable ? (
 					<RandomTableEditor
 						key={activeTable.id}

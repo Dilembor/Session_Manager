@@ -1,9 +1,8 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
-import storage from "../storage.ts";
 import { createStaticAssetDirectories } from "../modules/assets/infrastructure/staticAssetDirectories.ts";
 
-const defaults = { storage };
-export function createAssetsRouter({ storage }: typeof defaults) {
+export function createAssetsRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const assetDirectories = createStaticAssetDirectories(storage);
 	const STATIC_REFERENCE_ASSET_OPTIONS = {
@@ -22,4 +21,3 @@ export function createAssetsRouter({ storage }: typeof defaults) {
 	);
 	return router;
 }
-export default createAssetsRouter(defaults);

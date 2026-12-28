@@ -1,10 +1,7 @@
-import { defaultSystem, checkArchiveSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
-import { libraryGate } from "../modules/backups/libraryGate.ts";
-import { backupCommands, backupLibrary, reviewBackup } from "../modules/backups/runtime.ts";
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
+import { checkArchiveSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import express, { type Request, type Response, type Router } from "express";
 import multer from "multer";
-import storage from "../storage.ts";
-import { historyService } from "../modules/history/runtime.ts";
 import {
 	normalizeImportStrategy,
 	parseArchivePayload,
@@ -27,15 +24,11 @@ const archiveUpload = multer({
 	limits: { fileSize: 200 * 1024 * 1024 },
 });
 
-const defaults = { storage, backupCommands, backupLibrary, reviewBackup, libraryGate, systemId: defaultSystem };
-interface BackupsRouterOptions {
-	context?: typeof defaults;
-	historyService?: typeof historyService;
-}
+type BackupContext = Pick<SystemContext, "storage" | "backupCommands" | "backupLibrary" | "reviewBackup" | "libraryGate" | "systemId">;
 
-function createBackupsRouter({
-	historyService: activeHistoryService = historyService, context = defaults,
-}: BackupsRouterOptions = {}): Router {
+export function createBackupsRouter({
+	historyService: activeHistoryService, context,
+}: { historyService: SystemContext["historyService"]; context: BackupContext }): Router {
 	const { storage, backupCommands, backupLibrary, reviewBackup, libraryGate, systemId } = context;
 	const router = express.Router();
 
@@ -317,8 +310,3 @@ function createBackupsRouter({
 
 	return router;
 }
-
-const defaultRouter = createBackupsRouter();
-
-export { createBackupsRouter };
-export default defaultRouter;

@@ -1,11 +1,13 @@
-import { systems } from "../../../shared/game-systems/registry.ts";
-import { buildChatSystemInstruction as dungeonInstructions } from "./systems/dnd55/chatInstructions.ts";
+import { legacyLibraryId } from "../../../shared/game-systems/compatibility.ts";
+import { basicEncounter } from "../../../shared/game-systems/contracts/EncounterRules.ts";
+import { registrations } from "./registrations.ts";
+import type { ChatInstructionOptions, ServerModule } from "./serverModule.ts";
 
-const instructions = new Map([["dnd55", dungeonInstructions]]);
+// The legacy assistant uses the encounter rules of its own library.
+const legacy = new Map<string, ServerModule>(Object.entries(registrations)).get(legacyLibraryId);
+export const encounterRules = legacy?.encounterRules ?? basicEncounter;
 
-export function buildChatSystemInstruction(options: Parameters<typeof dungeonInstructions>[0]) {
-	const { manifest } = systems.require("dnd55");
-	const build = instructions.get(manifest.id);
-	if (!build) throw new Error("Assistant unavailable for " + manifest.name);
-	return build(options);
+export function buildChatSystemInstruction(options: ChatInstructionOptions) {
+	if (!legacy?.chatInstructions) throw new Error("Assistant unavailable for this library");
+	return legacy.chatInstructions(options);
 }

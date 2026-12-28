@@ -1,5 +1,5 @@
 import { useCatalogToken } from "../../../../entities/bestiary/index.js";
-import { useEncounterRules } from "../../../../shared/ui/index.js";
+import { useEncounterRules, useGameManifest } from "../../../../shared/ui/index.js";
 import { useHpWheel } from "../../model/useHpWheel.ts";
 import { classNames, lang, makeDomId } from "../../../../shared/lib/index.js";
 import "../../../../assets/components/EncounterMonsterRow.css";
@@ -346,7 +346,8 @@ export default function EncounterMonsterRow({
 	onOpenConditionPicker,
 	getParticipantInstanceId,
 }: EncounterMonsterRowProps) {
-	const { firearm } = useEncounterRules();
+	const { firearm, playerResources, markers } = useEncounterRules();
+	const { hasReference } = useGameManifest();
 	const instanceId = getParticipantInstanceId(monster);
 	const isCharacter = isEncounterCharacterParticipant(monster);
 	const isDefeated = !isCharacter && toEncounterStatNumber(monster.currentHp) <= 0;
@@ -460,13 +461,13 @@ export default function EncounterMonsterRow({
 						{lang.getLanguage()==="uk"?"Зброя":"Firearm"} {monster.cocFirearmReady && firearm.priority(monster)!=null ? "→ "+firearm.priority(monster) : "+" + firearm.bonus}
 					</button>}
 				</div>
-				<EncounterConditions
+				{(markers || hasReference) && <EncounterConditions
 					monster={monster}
 					instanceId={instanceId}
 					view={view}
 					onAdd={onOpenConditionPicker}
-				/>
-				{!isCharacter && trackers}
+				/>}
+				{(!isCharacter || playerResources) && trackers}
 			</div>
 		</div>
 	);

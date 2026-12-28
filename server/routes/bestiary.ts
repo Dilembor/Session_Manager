@@ -1,5 +1,5 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express, { type Response } from "express";
-import storage from "../storage.ts";
 import {
 	CUSTOM_SOURCE,
 	buildReplacementCustomMonster,
@@ -8,8 +8,7 @@ import {
 } from "../modules/bestiary/application/bestiaryCommands.ts";
 import { createSqliteBestiaryRepository } from "../modules/bestiary/infrastructure/sqliteBestiaryRepository.ts";
 
-const defaults = { storage };
-export function createBestiaryRouter({ storage }: typeof defaults) {
+export function createBestiaryRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const bestiaryCommands = createBestiaryCommands(
 		createSqliteBestiaryRepository(storage),
@@ -146,4 +145,3 @@ export function createBestiaryRouter({ storage }: typeof defaults) {
 	});
 	return router;
 }
-export default createBestiaryRouter(defaults);

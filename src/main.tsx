@@ -1,5 +1,5 @@
 import { GameSystemProvider, loadGameSystem } from "./app/game-systems/GameSystemProvider.tsx";
-import { initializeSystem, systemBase } from "./shared/lib/gameSystem.ts";
+import { activeManifest, initializeSystem, systemBase, systemHref } from "./shared/lib/gameSystem.ts";
 import { Suspense } from "react";
 import { DatabaseStartup } from "./features/settings/index.js";
 import ReactDOM from "react-dom/client";
@@ -31,8 +31,8 @@ void initializeSystem().then(async id => {
 }).catch(error => {
 	console.error(error);
 	const link = document.createElement("a");
-	link.href = "/?system=dnd55";
-	link.textContent = "D&D 5.5";
+	link.href = systemHref(activeManifest.id);
+	link.textContent = activeManifest.name;
 	const retry = document.createElement("button");
 	retry.textContent = "Retry";
 	retry.onclick = () => location.reload();

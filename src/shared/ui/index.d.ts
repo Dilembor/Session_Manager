@@ -62,5 +62,5 @@ export {
 	type DropdownPortalLifecycleOptions,
 } from "./useDropdownPortalLifecycle.ts";
 
-export { ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";
+export { type ContentSlots, ContentSlotsProvider, useContentSlots } from "./ContentSlots.tsx";
 export { EncounterRulesProvider, useEncounterRules, DiceRulesProvider, useDiceRules, GameManifestProvider, useGameManifest } from "./GameManifest.tsx";

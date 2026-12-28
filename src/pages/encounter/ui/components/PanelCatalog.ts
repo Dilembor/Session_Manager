@@ -1,3 +1,4 @@
+import type { ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 import type { ZoomProps } from "./KeeperImage.tsx";
 
@@ -13,3 +14,8 @@ export interface PanelCatalog {
 const Context = createContext<PanelCatalog | null>(null);
 export const PanelCatalogProvider = Context.Provider;
 export const usePanelCatalog = () => useContext(Context);
+
+export type BoardTabs = Readonly<Record<string, ReferenceTabId>>;
+const Tabs = createContext<BoardTabs | null>(null);
+export const BoardTabsProvider = Tabs.Provider;
+export const useBoardTabs = () => useContext(Tabs);

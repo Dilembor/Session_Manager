@@ -1,8 +1,6 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express, { type NextFunction, type Request, type Response } from "express";
-import { characterRules } from "../modules/gameSystems/activeRules.ts";
-import { defaultSystem, tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
-import storage from "../storage.ts";
-import { historyService } from "../modules/history/runtime.ts";
+import { tagJsonBundle } from "../modules/backups/application/backupCommands.ts";
 import {
 	CAMPAIGN_ENTITY_TYPES,
 	createCampaignEntityCommands,
@@ -21,8 +19,7 @@ import {
 import { createRequestValidationError, validateBody, validationIssue } from "../http/requestValidation.ts";
 import { validateHistoryRestoreRequest } from "../modules/history/http/historyRequestSchemas.ts";
 
-const defaults = { storage, historyService, characterRules, systemId: defaultSystem };
-export function createCampaignsRouter({ storage, historyService, characterRules, systemId }: typeof defaults) {
+export function createCampaignsRouter({ storage, historyService, characterRules, systemId }: Pick<SystemContext, "storage" | "historyService" | "characterRules" | "systemId">) {
 	const router = express.Router();
 	const campaignEntityRepository = createSqliteCampaignEntityRepository(storage);
 	const campaignEntityCommands = createCampaignEntityCommands(
@@ -334,4 +331,3 @@ export function createCampaignsRouter({ storage, historyService, characterRules,
 	);
 	return router;
 }
-export default createCampaignsRouter(defaults);

@@ -1,4 +1,6 @@
 import "./loadEnv.ts";
+import { legacyLibraryId } from "../shared/game-systems/compatibility.ts";
+import { drive as account } from "./modules/drive/driveSync.ts";
 import { mountLibrary } from "./mountLibrary.ts";
 import { systemContexts } from "./modules/gameSystems/databases.ts";
 
@@ -33,7 +35,7 @@ const libraries = new Map(contexts.map(context => {
 	return [context.systemId, library] as const;
 }));
 app.get("/api/systems", (_req, res) => { res.set("Cache-Control", "no-store").json(manifests); });
-app.get("/api/game-system", (_req, res) => { res.json({ id: "dnd55" }); });
+app.get("/api/game-system", (_req, res) => { res.json({ id: manifests[0].id }); });
 app.use("/api/systems/:systemId", (req, res, next) => {
 	const library = libraries.get(req.params.systemId);
 	if (!library) return res.sendStatus(404);
@@ -47,7 +49,15 @@ app.use("/api/systems/:systemId", (req, res, next) => {
 	});
 });
 // Legacy clients and the registered OAuth callback keep their original URLs.
-app.use(libraries.get("dnd55")!);
+const legacy = libraries.get(legacyLibraryId);
+if (legacy) app.use(legacy);
+else {
+	app.get("/api/health", (_req, res) => { res.json({ ok: true }); });
+	app.get("/api/drive/callback", (req, res, next) => {
+		req.url = "/callback" + req.url.slice(req.path.length);
+		account.router(req, res, next);
+	});
+}
 
 app.use(express.static(DIST_DIR));
 
@@ -90,19 +100,20 @@ app.use((err: HttpError, _req: Request, res: Response, _next: NextFunction) => {
 
 import { modelLibrary } from "./modules/ai/application/modelLibraryCommands.ts";
 
+const assistant = manifests.some(manifest => "assistant" in manifest && manifest.assistant);
 Promise.resolve()
 	.then(() =>
-		recoverPendingChatPlans((error) => console.error(error.message)),
+		assistant ? recoverPendingChatPlans((error) => console.error(error.message)) : undefined,
 	)
 	.then(() => {
-		modelLibrary();
+		if (assistant) modelLibrary();
 		const server = http.createServer(app);
-		const routes = new Set(["/api/sync"]);
+		const routes = new Set<string>(legacy ? ["/api/sync"] : []);
 		for (const context of contexts) {
 			const endpoint = "/api/systems/" + context.systemId + "/sync";
 			routes.add(endpoint);
 			context.realtime.setupRealtime(server, PORT === 5000 ? context.drive : undefined,
-				context.systemId === "dnd55" ? [endpoint, "/api/sync"] : [endpoint]);
+				context.systemId === legacyLibraryId ? [endpoint, "/api/sync"] : [endpoint]);
 		}
 		server.on("upgrade", (req, socket) => {
 			if (!routes.has((req.url || "").split("?")[0])) socket.destroy();

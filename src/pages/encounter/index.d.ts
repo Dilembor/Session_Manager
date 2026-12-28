@@ -11,6 +11,6 @@ export {
 	type EncounterPageRuntimeProviderProps,
 } from "./model/EncounterPageRuntime.tsx";
 
-export { PanelCatalogProvider } from "./ui/components/PanelCatalog.ts";
+export { BoardTabsProvider, PanelCatalogProvider } from "./ui/components/PanelCatalog.ts";
 export { keeperPanels } from "./ui/components/CocPanels.tsx";
-export type { PanelCatalog } from "./ui/components/PanelCatalog.ts";
+export type { BoardTabs, PanelCatalog } from "./ui/components/PanelCatalog.ts";

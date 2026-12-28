@@ -1069,13 +1069,20 @@ const bestiaryUtils = require("../shared/bestiaryUtils.cjs");
 const searchResults = require("../server/modules/search/application/searchResults.ts");
 const campaignMentionReferences = require("../server/modules/campaign/infrastructure/campaignMentionReferences.ts");
 const { realtimeMiddleware, setupRealtime } = require("../server/realtime.ts");
-const spellsRouter = require("../server/routes/spells.ts").default;
-const backupsRouter = require("../server/routes/backups.ts").default;
-const campaignsRouter = require("../server/routes/campaigns.ts").default;
-const sessionsRouter = require("../server/routes/sessions.ts").default;
+const routeContext = {
+	storage, systemId: "dnd55",
+	...require("../server/modules/gameSystems/registrations.ts").registrations.dnd55,
+	...require("../server/modules/history/runtime.ts"),
+	...require("../server/modules/backups/runtime.ts"),
+	...require("../server/modules/backups/libraryGate.ts"),
+};
+const spellsRouter = require("../server/routes/spells.ts").createSpellsRouter(routeContext);
+const backupsRouter = require("../server/routes/backups.ts").createBackupsRouter({ context: routeContext, historyService: routeContext.historyService });
+const campaignsRouter = require("../server/routes/campaigns.ts").createCampaignsRouter(routeContext);
+const sessionsRouter = require("../server/routes/sessions.ts").createSessionsRouter(routeContext);
 const aiRouter = require("../server/routes/ai.ts").default;
 const mentionProcessing = require("../server/modules/ai/application/mentionProcessing.ts");
-const bestiaryRouter = require("../server/routes/bestiary.ts").default;
+const bestiaryRouter = require("../server/routes/bestiary.ts").createBestiaryRouter(routeContext);
 const aiService = require("../server/aiService.ts");
 const {
 	buildPromptContext,
@@ -9698,7 +9705,7 @@ await run(
 			{
 				path: "src/pages/encounter/ui/components/BoardView.tsx",
 				symbol: "EncounterNote",
-				anchor: "const tabs:",
+				anchor: "export default function BoardView(",
 				uses: 1,
 			},
 			{
@@ -26700,7 +26707,7 @@ await run(
 		assertSourceTokensInOrder(
 			appSource,
 			[
-				"const { ui: { buildDemoCampaignBundle } } = useGameSystem();",
+				"const { ui: { buildDemoCampaignBundle, content } } = useGameSystem();",
 				"const openCreateCampaignModal = useCampaignCreationModal({",
 				"openModal,",
 				"closeModal,",
@@ -67717,6 +67724,7 @@ await run(
 		const { createBackupsRouter } = require("../server/routes/backups.ts");
 		let activeEvents = [];
 		const isolatedBackupsRouter = createBackupsRouter({
+			context: routeContext,
 			historyService: {
 				clearApplicationHistory: async () => {
 					activeEvents.push("clear-application");

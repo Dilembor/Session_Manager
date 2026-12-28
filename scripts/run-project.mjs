@@ -182,12 +182,13 @@ function openBrowser(url) {
 
 async function waitForServer(url, timeoutMs = 15000) {
 	const deadline = Date.now() + timeoutMs;
-	const healthUrl = new URL("/api/game-system", url);
+	const healthUrl = new URL("/api/systems", url);
 
 	while (Date.now() < deadline) {
 		try {
 			const response = await fetch(healthUrl);
-			if (response.ok && (await response.json()).id === "dnd55") {
+			const systems = response.ok ? await response.json() : null;
+			if (Array.isArray(systems) && systems.length && systems.every(item => item?.contractVersion === 1 && item.id)) {
 				return true;
 			}
 		} catch {

@@ -24,6 +24,7 @@ export interface EncounterRules {
 	protection?(p: Participant, override?: number): number;
 	damage(input: string, protection: number): string;
 	resources(m: BoardMonsterLike, saved?: Resource[], hidden?: string[]): Resource[];
+	readonly playerResources?: boolean;
 	readonly recharge?: boolean;
 	readonly firearm?: { priority(p: Participant): number | null; bonus: number };
 }

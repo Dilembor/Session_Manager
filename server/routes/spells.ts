@@ -1,10 +1,9 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
-import storage from "../storage.ts";
 import { createReferenceCommands } from "../modules/reference/application/referenceCommands.ts";
 import { createReferenceRepository } from "../modules/reference/infrastructure/referenceRepository.ts";
 
-const defaults = { storage };
-export function createSpellsRouter({ storage }: typeof defaults) {
+export function createSpellsRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const referenceCommands = createReferenceCommands(
 		createReferenceRepository(storage),
@@ -89,4 +88,3 @@ export function createSpellsRouter({ storage }: typeof defaults) {
 	});
 	return router;
 }
-export default createSpellsRouter(defaults);

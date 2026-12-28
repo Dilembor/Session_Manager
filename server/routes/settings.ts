@@ -1,20 +1,18 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isOllamaPullName, pullOllamaModel } from "../modules/ai/infrastructure/ollamaGateway.ts";
-import storage from "../storage.ts";
 import { modelMemory, ollamaAddress } from "../modules/ai/application/connectionCommands.ts";
 import { handleManager, requireLocalManager } from "../modules/ai/http/connectionRouter.ts";
 import { createSettingsCommands } from "../modules/settings/application/settingsCommands.ts";
-import { createSqliteSettingsRepository } from "../modules/settings/infrastructure/sqliteSettingsRepository.ts";
 import { createStorageOverviewCommands } from "../modules/settings/application/storageOverviewCommands.ts";
 import { createSqliteStorageOverviewRepository } from "../modules/settings/infrastructure/sqliteStorageOverviewRepository.ts";
 import { createDatabaseUpdateCommands } from "../modules/settings/application/databaseUpdateCommands.ts";
 import { createDatabaseInstallation } from "../modules/settings/infrastructure/databaseInstallation.ts";
 import { createDatabaseFingerprintReader } from "../modules/settings/infrastructure/scriptDatabaseUpdateRunner.ts";
 
-const defaults = { storage, settingsRepository: createSqliteSettingsRepository(storage) };
-export function createSettingsRouter({ storage, settingsRepository }: typeof defaults) {
+export function createSettingsRouter({ storage, settingsRepository }: Pick<SystemContext, "storage" | "settingsRepository">) {
 	const router = express.Router();
 	const settingsCommands = createSettingsCommands(
 		settingsRepository,
@@ -149,4 +147,3 @@ export function createSettingsRouter({ storage, settingsRepository }: typeof def
 	});
 	return router;
 }
-export default createSettingsRouter(defaults);

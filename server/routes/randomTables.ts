@@ -1,3 +1,4 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
 import { validateBody } from "../http/requestValidation.ts";
 import {
@@ -11,11 +12,9 @@ import {
 	validateRandomTableReplaceAll,
 	validateRandomTableUpdate,
 } from "../modules/random-tables/http/randomTableRequestSchemas.ts";
-import storage from "../storage.ts";
 import type { StoredRandomTable } from "../storage/randomTables.ts";
 
-const defaults = { storage };
-export function createRandomTablesRouter({ storage }: typeof defaults) {
+export function createRandomTablesRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const commands = createRandomTableCommands(storage);
 
@@ -101,4 +100,3 @@ export function createRandomTablesRouter({ storage }: typeof defaults) {
 	});
 	return router;
 }
-export default createRandomTablesRouter(defaults);

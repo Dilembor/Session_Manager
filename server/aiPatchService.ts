@@ -1,4 +1,4 @@
-import { encounterRules } from "./modules/gameSystems/activeRules.ts";
+import { encounterRules } from "./modules/gameSystems/aiInstructions.ts";
 import { encounterPlayers } from "./modules/session/application/encounterPlayers.ts";
 import { MissingBestiaryCreature } from "./modules/ai/domain/missingBestiaryCreature.ts";
 import { createRequire } from "node:module";

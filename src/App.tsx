@@ -1,8 +1,5 @@
 import { ContentSlotsProvider } from "./shared/ui/index.js";
 import { ImageDropzone } from "./features/images/index.js";
-import { DiceText, CocRollTable } from "./widgets/rules-reference-modal/index.js";
-
-const contentSlots = { ImageDropzone, DiceText, RollTable: CocRollTable };
 import { useGameSystem } from "./app/game-systems/GameSystemProvider.tsx";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -95,8 +92,11 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 	openEntityLinkModal,
 }) satisfies EditableFieldEntityLinkRuntime;
 
+function PlainText({text}: {text: string}) { return <>{text}</>; }
+
 export default function App() {
-	const { ui: { buildDemoCampaignBundle } } = useGameSystem();
+	const { ui: { buildDemoCampaignBundle, content } } = useGameSystem();
+	const contentSlots = { ImageDropzone, DiceText: PlainText, ...content };
 	const { request: dicePanelRequest } = useDicePanelRequest();
 	const location = useLocation();
 	const routerNavigate = useNavigate();

@@ -17,7 +17,7 @@ import {
 	type BackupImportStrategy,
 } from "../../../features/backup/index.js";
 import { downloadBlob, lang } from "../../../shared/lib/index.js";
-import { Button, getTopModal, Icon, Tooltip } from "../../../shared/ui/index.js";
+import { useGameManifest, Button, getTopModal, Icon, Tooltip } from "../../../shared/ui/index.js";
 import {
 	buildSidebarCampaignOrder,
 	getSidebarCampaignSelection,
@@ -248,10 +248,12 @@ export default function Sidebar({
 		});
 	};
 
+	const { hasReference, hasCatalog } = useGameManifest();
 	const handleOpenRulesReference = (
 		initialTab = "conditions",
 		options: SidebarRulesReferenceNavigationOptions = {},
 	) => {
+		if (!hasReference || (initialTab === "bestiary" && !hasCatalog)) return;
 		onClose?.();
 		setIsSidebarPinnedOpen(false);
 		requestRulesReferenceNavigation(initialTab, "", options);

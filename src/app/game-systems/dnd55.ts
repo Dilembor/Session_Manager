@@ -5,7 +5,18 @@ import { adventurerSheet } from "../../widgets/campaign-entity-card/index.js";
 import { dice } from "../../../shared/game-systems/systems/dnd55/dice.ts";
 import { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
 
+const boardTabs = {
+	Bestiary: "bestiary",
+	Spells: "spells",
+	Conditions: "conditions",
+	Skills: "skills",
+	Senses: "senses",
+	Diseases: "diseases",
+	"Variant Rules": "variantrules",
+} as const;
+
 export const ui = {
+	boardTabs,
 	reference: DungeonReference,
 	dice,
 	catalog: { rules: creatures, classic: true },

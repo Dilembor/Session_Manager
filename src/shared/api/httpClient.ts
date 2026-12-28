@@ -1,4 +1,4 @@
-import { systemApi } from "../lib/gameSystem.ts";
+import { activeManifest, systemApi } from "../lib/gameSystem.ts";
 import { lang } from "../lib/localization.js";
 
 declare global {
@@ -13,16 +13,25 @@ export interface HttpRequestError extends Error {
 }
 
 // Image references stay portable on disk and in exported archives.
+function mediaFolders() {
+	return ["images", "bestiary/tokens", ...(activeManifest.mediaFolders ?? [])];
+}
 function mediaPaths(value: unknown): unknown {
-	if (typeof value === "string") return value.replace(/(^|[\s("'=])\/api\/(images|bestiary\/tokens|coc7)\//g,
-		(_, prefix, folder) => prefix + systemApi("/" + folder + "/"));
+	if (typeof value === "string" && value.includes("/api/")) {
+		return value.replace(/(^|[\s("'=])\/api\/(?=[^/])/g, (match, prefix, offset) => {
+			const start = offset + match.length;
+			return mediaFolders().some(folder => value.startsWith(folder + "/", start))
+				? prefix + systemApi("/") : match;
+		});
+	}
 	if (Array.isArray(value)) return value.map(mediaPaths);
 	if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mediaPaths(item)]));
 	return value;
 }
 function portableBody(body: RequestInit["body"]) {
-	return typeof body === "string" ? body.replaceAll(systemApi("/images/"), "/api/images/")
-		.replaceAll(systemApi("/bestiary/tokens/"), "/api/bestiary/tokens/") .replaceAll(systemApi("/coc7/"), "/api/coc7/") : body;
+	if (typeof body !== "string") return body;
+	return mediaFolders().reduce((text, folder) =>
+		text.replaceAll(systemApi("/" + folder + "/"), "/api/" + folder + "/"), body);
 }
 export const API_MUTATION_EVENT = "prm:api-mutation-complete";
 

@@ -1,5 +1,5 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
-import storage from "../storage.ts";
 import { createCampaignEntityScopeCommands } from "../modules/campaign/application/campaignEntityScopeCommands.ts";
 import { createSqliteCampaignEntityScopeRepository } from "../modules/campaign/infrastructure/sqliteCampaignEntityScopeRepository.ts";
 import { createSceneEncounterCommand } from "../modules/session/application/createSceneEncounter.ts";
@@ -13,8 +13,7 @@ import {
 } from "../modules/session/http/sessionRequestSchemas.ts";
 import { validateBody } from "../http/requestValidation.ts";
 
-const defaults = { storage };
-export function createSessionsRouter({ storage }: typeof defaults) {
+export function createSessionsRouter({ storage }: Pick<SystemContext, "storage">) {
 	const router = express.Router();
 	const entityScopeCommands = createCampaignEntityScopeCommands(
 		createSqliteCampaignEntityScopeRepository(storage),
@@ -198,4 +197,3 @@ export function createSessionsRouter({ storage }: typeof defaults) {
 	);
 	return router;
 }
-export default createSessionsRouter(defaults);

@@ -6,8 +6,8 @@ import { createRealtime, realtime as defaultRealtime } from "../../realtime.ts";
 import { createLibraryGate, libraryGate as defaultGate } from "../backups/libraryGate.ts";
 import { createBackupRuntime, backupCommands, backupLibrary, reviewBackup, drive as defaultDrive } from "../backups/runtime.ts";
 import { createDriveSync } from "../drive/driveSync.ts";
-import { rulesFor } from "./activeRules.ts";
-import { createCocCatalog } from "./catalog.ts";
+import { registrations } from "./registrations.ts";
+import { legacyLibraryId } from "../../../shared/game-systems/compatibility.ts";
 import type { SettingsRepository, SettingsRecord } from "../settings/application/ports/settingsRepository.ts";
 import { createSqliteSettingsRepository } from "../settings/infrastructure/sqliteSettingsRepository.ts";
 import path from "node:path";
@@ -63,16 +63,19 @@ function scopedSettings(db: SqliteStorage, global: SettingsRepository): Settings
 	return { read: () => access(), update: access };
 }
 
-export function systemDirectory(root: string, systemId: string) {
-	if (systemId !== "coc7") throw new Error("Unknown game system");
-	return path.join(root, "systems", systemId);
-}
-
 async function createSystemContext(db: SqliteStorage, systemId: string, global: SettingsRepository) {
+	const { manifest } = systems.require(systemId);
+	const module = registrations[manifest.id];
+	if (!module) throw new Error("Missing server module for " + systemId);
+	// The existing assistant owns the root connection. Never let an extension
+	// silently route its writes through that connection.
+	if ("assistant" in manifest && manifest.assistant && (!module.chatInstructions || systemId !== legacyLibraryId)) {
+		throw new Error("Missing scoped assistant for " + systemId);
+	}
 	await db.initializeStorage();
 	await db.ensureDir(db.IMAGES_DIR);
-	const catalog = systemId === "coc7" ? createCocCatalog(db) : undefined;
-	await catalog?.initializeCocCatalog();
+	const catalog = module.catalog?.(db);
+	await catalog?.initialize();
 	const primary = db === storage;
 	const historyService = primary ? defaultHistory : createHistoryService(db);
 	const libraryGate = primary ? defaultGate : createLibraryGate();
@@ -83,22 +86,25 @@ async function createSystemContext(db: SqliteStorage, systemId: string, global: 
 		storage: db, drive, historyService, libraryGate, systemId, notifyLibraryReplacement: realtime.notifyLibraryReplacement,
 	});
 	return {
-		...bindDatabase(db), dataVersion: systems.require(systemId).manifest.dataVersion, ...rulesFor(systemId), ...backups, catalog, storage: db, systemId,
+		...bindDatabase(db), manifest, dataVersion: manifest.dataVersion, ...backups, catalog, storage: db, systemId,
+		characterRules: module.characterRules, encounterRules: module.encounterRules,
 		historyService, libraryGate, realtime, drive,
-		settingsRepository: systemId === "dnd55" ? global : scopedSettings(db, global),
+		settingsRepository: systemId === legacyLibraryId ? global : scopedSettings(db, global),
 	};
 }
 
 export type SystemContext = Awaited<ReturnType<typeof createSystemContext>>;
 
-export function createSystemContexts(dnd: SqliteStorage) {
-	const dataDir = systemDirectory(dnd.DATA_DIR, "coc7");
-	// Never derive a directory from a request or fall back to the D&D database.
-	const stores = new Map<string, SqliteStorage>([
-		["dnd55", dnd],
-		["coc7", createSqliteStorage({ dataDir, rootDir: dataDir, dbPath: path.join(dataDir, "coc7.sqlite") })],
-	]);
-	const global = createSqliteSettingsRepository(dnd);
+export function createSystemContexts(root: SqliteStorage) {
+	// Only validated registrations can determine a library directory.
+	const stores = new Map<string, SqliteStorage>();
+	for (const { manifest: { id } } of systems.list()) {
+		const dataDir = path.join(root.DATA_DIR, "systems", id);
+		stores.set(id, id === legacyLibraryId ? root : createSqliteStorage({
+			dataDir, rootDir: dataDir, dbPath: path.join(dataDir, id + ".sqlite"),
+		}));
+	}
+	const global = createSqliteSettingsRepository(root);
 	const opened = new Map<string, Promise<SystemContext>>();
 
 	async function open(id: string): Promise<SystemContext> {
@@ -108,7 +114,7 @@ export function createSystemContexts(dnd: SqliteStorage) {
 		if (existing) return existing;
 		const pending = createSystemContext(db, id, global).catch((error) => {
 			opened.delete(id);
-			if (db !== dnd) db.close();
+			if (db !== root) db.close();
 			throw error;
 		});
 		opened.set(id, pending);
@@ -117,10 +123,10 @@ export function createSystemContexts(dnd: SqliteStorage) {
 
 	return {
 		open,
-		// D&D is owned by the original application and has its own lifecycle.
+		// The caller owns the root connection.
 		async close() {
 			await Promise.allSettled(opened.values());
-			for (const db of stores.values()) if (db !== dnd) db.close();
+			for (const db of stores.values()) if (db !== root) db.close();
 			opened.clear();
 		},
 	};

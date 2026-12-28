@@ -1,17 +1,20 @@
-import { PanelCatalogProvider, type PanelCatalog } from "../../pages/encounter/index.js";
+import { loaders } from "./registrations.ts";
+import { BoardTabsProvider, type BoardTabs, PanelCatalogProvider, type PanelCatalog } from "../../pages/encounter/index.js";
 import { ReferenceContentProvider, type ReferenceContent } from "../../widgets/rules-reference-modal/index.js";
 import { CreatureCatalogProvider, emptyCatalog, type CreatureCatalog } from "../../entities/bestiary/index.js";
 import { basicSheet, CharacterSheetProvider, type CharacterSheet } from "../../widgets/campaign-entity-card/index.js";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
-import { systems, type SystemId } from "../../../shared/game-systems/registry.ts";
+import { systems } from "../../../shared/game-systems/registry.ts";
 import type { buildDemoCampaignBundle } from "../../features/campaign-create/index.js";
 import { useGameSystemAccent } from "../../features/settings/index.js";
 import { standardDice, type DiceRules } from "../../../shared/game-systems/contracts/DiceRules.ts";
 import { basicEncounter, type EncounterRules } from "../../../shared/game-systems/contracts/EncounterRules.ts";
-import { EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.js";
+import { type ContentSlots, EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.js";
 
-interface GameUI {
+export interface GameUI {
 	dice?: DiceRules;
+	boardTabs?: BoardTabs;
+	content?: Partial<Pick<ContentSlots, "DiceText" | "RollTable">>;
 	panels?: PanelCatalog;
 	reference?: ReferenceContent;
 	catalog?: CreatureCatalog;
@@ -21,15 +24,10 @@ interface GameUI {
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
 }
 
-const loaders: Record<SystemId, () => Promise<{ui: GameUI}>> = {
-	dnd55: () => import("./dnd55.ts"),
-	coc7: () => import("./coc7.ts"),
-};
-
 export async function loadGameSystem(id: string) {
 	const { manifest } = systems.require(id);
 	const { ui } = await loaders[manifest.id]();
-	return { manifest, ui, assistant: "assistant" in manifest && manifest.assistant };
+	return { manifest, ui, assistant: "assistant" in manifest && manifest.assistant === true };
 }
 
 type ActiveSystem = Awaited<ReturnType<typeof loadGameSystem>>;
@@ -61,7 +59,9 @@ export function GameSystemProvider({system, children}: {system: ActiveSystem; ch
 						<EncounterRulesProvider value={system.ui.encounter ?? basicEncounter}>
 							<CreatureCatalogProvider value={system.ui.catalog ?? emptyCatalog}>
 								<PanelCatalogProvider value={system.ui.panels ?? null}>
+									<BoardTabsProvider value={system.ui.boardTabs ?? null}>
 									<ReferenceContentProvider value={system.ui.reference ?? null}>{children}</ReferenceContentProvider>
+								</BoardTabsProvider>
 								</PanelCatalogProvider>
 							</CreatureCatalogProvider>
 						</EncounterRulesProvider>

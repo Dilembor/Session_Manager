@@ -1,3 +1,4 @@
+import type { ChatInstructionOptions } from "../../serverModule.ts";
 import { creatureTextInstruction, nonCreatureTextInstruction } from "../../../ai/domain/creatureTextTags.ts";
 
 const TONE_GUIDANCE: Record<string, string> = Object.freeze({
@@ -70,19 +71,7 @@ export function buildChatSystemInstruction({
 	campaignBasePrompt = "",
 	imageBasePrompt = "",
 	simplifiedNotes = false,
-}: {
-	useTools?: boolean;
-	responseLanguage?: unknown;
-	responseTone?: string;
-	rulesEdition?: string;
-	commands?: string[];
-	workspaceViewType?: unknown;
-	needsTitle?: boolean;
-	globalBasePrompt?: string;
-	campaignBasePrompt?: string;
-	imageBasePrompt?: string;
-	simplifiedNotes?: boolean;
-}): string {
+}: ChatInstructionOptions): string {
 	const langLabel = String(responseLanguage).toLowerCase().startsWith("en")
 		? "English"
 		: "Ukrainian";

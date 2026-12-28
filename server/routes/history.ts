@@ -1,10 +1,9 @@
+import type { SystemContext } from "../modules/gameSystems/databases.ts";
 import express from "express";
-import { historyService } from "../modules/history/runtime.ts";
 import { validateBody } from "../http/requestValidation.ts";
 import { validateHistoryRestoreRequest } from "../modules/history/http/historyRequestSchemas.ts";
 
-const defaults = { historyService };
-export function createHistoryRouter({ historyService }: typeof defaults) {
+export function createHistoryRouter({ historyService }: Pick<SystemContext, "historyService">) {
 	const router = express.Router();
 
 	router.get("/history/journal", async (req, res, next) => {
@@ -83,4 +82,3 @@ export function createHistoryRouter({ historyService }: typeof defaults) {
 	});
 	return router;
 }
-export default createHistoryRouter(defaults);

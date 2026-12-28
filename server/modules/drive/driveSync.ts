@@ -1,3 +1,4 @@
+import { driveIdentity, legacyLibraryId } from "../../../shared/game-systems/compatibility.ts";
 import { internalHost } from "../gameSystems/internalHost.ts";
 import { checkArchiveSystem } from "../backups/application/backupCommands.ts";
 import {
@@ -74,11 +75,10 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 		"DnDSessionManager",
 		"DriveSQLite",
 	);
-	const coc = system === "coc7";
-	const accountHome = coc ? path.join(accountRoot, "DnDSessionManager", "DriveSQLite") : home;
-	const syncKey = coc ? "prmCoc7Sync" : "dndSync";
+	const scoped = system !== legacyLibraryId;
+	const { syncKey, archiveKey, folderName, backupKey } = driveIdentity(system);
+	const accountHome = scoped ? path.join(accountRoot, "DnDSessionManager", "DriveSQLite") : home;
 	const folderQuery = "mimeType='application/vnd.google-apps.folder' and appProperties has { key='" + syncKey + "' and value='v1' }";
-	const archiveKey = coc ? "prmCoc7Archive" : "prmArchive";
 	const port = Number(process.env.PORT || 5000);
 	const origin = "http://localhost:" + port;
 	const hosts = ["localhost", "127.0.0.1", "[::1]", internalHost()];
@@ -110,7 +110,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 	async function load(name: string) {
 		try {
 			const raw = await fs.readFile(path.join(name === "account.json" ? accountHome : home, name), "utf8");
-			if (coc && name === "account.json") {
+			if (scoped && name === "account.json") {
 				// Share only the login. Never inherit a D&D folder, baseline or schedule.
 				const {id,email,client_id,client_secret,refresh_token} = JSON.parse(await accountProtection.decode(raw));
 				if (!id) return {};
@@ -133,7 +133,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 		}
 	}
 	async function save(name: string, value: unknown): Promise<void> {
-		if (coc && name === "account.json") {
+		if (scoped && name === "account.json") {
 			const profile = value as Credentials & {folder?:string};
 			if (!profile.id) throw Error("Account changes require the main runtime.");
 			const {folder, startup, exit} = profile;
@@ -251,7 +251,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 			}
 		});
 	}
-	if (coc) router.post(["/login", "/disconnect"], (req, res, next) => {
+	if (scoped) router.post(["/login", "/disconnect"], (req, res, next) => {
 		if (running || scanning) return next(Error("Sync in progress."));
 		res.locals.system = system;
 		if (req.path === "/disconnect") res.once("finish", () => {
@@ -700,17 +700,17 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 	}
 	async function archiveFolder(drive: DriveClient): Promise<string> {
 		const query = new URLSearchParams({
-			q:"trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='prmCoc7Backups' and value='v1' }",
+			q:"trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='" + backupKey + "' and value='v1' }",
 			fields:"files(id)", pageSize:"2",
 		});
 		const {files} = await (await drive(api+"?"+query)).json() as {files:{id:string}[]};
-		if (files.length > 1) throw Error("Duplicate CoC backup folders.");
+		if (files.length > 1) throw Error("Duplicate system backup folders.");
 		if (files.length) return files[0].id;
 		const folder = await (await drive(api, {
 			method:"POST", headers:{"Content-Type":"application/json"},
-			body:JSON.stringify({name:"PRM - Call of Cthulhu 7e Backups", mimeType:"application/vnd.google-apps.folder", appProperties:{prmCoc7Backups:"v1"}}),
+			body:JSON.stringify({name:folderName + " Backups", mimeType:"application/vnd.google-apps.folder", appProperties:{[backupKey]:"v1"}}),
 		})).json() as {id:string};
-		if (!folder.id) throw Error("Could not create CoC backup folder.");
+		if (!folder.id) throw Error("Could not create system backup folder.");
 		return folder.id;
 	}
 
@@ -729,7 +729,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 			const drive = await backupClient(owner);
 			const result = await uploadFile(
 				drive,
-				{ name, appProperties: { [archiveKey]: "v1", source }, ...(coc ? {parents:[await archiveFolder(drive)]} : {}) },
+				{ name, appProperties: { [archiveKey]: "v1", source }, ...(scoped ? {parents:[await archiveFolder(drive)]} : {}) },
 				bytes,
 			);
 			if (!result) throw Error("Backup upload failed");
@@ -853,7 +853,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
 						body: JSON.stringify({
-							name: coc ? "PRM - Call of Cthulhu 7e" : "DnD Session Manager",
+							name: folderName,
 							mimeType: "application/vnd.google-apps.folder",
 							appProperties: { [syncKey]: "v1" },
 						}),
@@ -1324,5 +1324,5 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 	});
 	return { cloudBackups, configure, router, start, markDirty, waitForSync };
 }
-export const drive = createDriveSync({ system: "dnd55", profileRoot: process.env.LOCALAPPDATA || homedir() });
+export const drive = createDriveSync({ system: legacyLibraryId, profileRoot: process.env.LOCALAPPDATA || homedir() });
 export const { cloudBackups, configure, router, start, markDirty, waitForSync } = drive;

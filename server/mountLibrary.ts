@@ -17,11 +17,10 @@ import { createSpellsRouter } from "./routes/spells.ts";
 
 export function mountLibrary(app: Express, context: SystemContext) {
 	const { storage, drive, realtime, historyService, libraryGate, catalog } = context;
-	if (catalog) {
-		catalog.mountCocCatalog(app);
-		app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: [{source:"COC7",name:"Call of Cthulhu 7e"}] }); });
+	catalog?.mount(app);
+	if (!("databaseUpdates" in context.manifest && context.manifest.databaseUpdates)) {
+		app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: catalog?.sources ?? [] }); });
 		app.use("/api/settings/database/update", (_req, res) => { res.sendStatus(403); });
-		app.use("/api/ai", (_req, res) => { res.sendStatus(403); });
 	}
 	app.use("/api/drive", drive.router);
 	app.use("/api", drive.waitForSync);
@@ -79,5 +78,6 @@ export function mountLibrary(app: Express, context: SystemContext) {
 	app.use("/api/random-tables", createRandomTablesRouter(context));
 	app.use("/api/encounter-templates", createEncounterTemplatesRouter(context));
 	app.use("/api/spells", createSpellsRouter(context));
-	app.use("/api/ai", aiRouter);
+	if ("assistant" in context.manifest && context.manifest.assistant) app.use("/api/ai", aiRouter);
+	else app.use("/api/ai", (_req, res) => { res.sendStatus(403); });
 }
