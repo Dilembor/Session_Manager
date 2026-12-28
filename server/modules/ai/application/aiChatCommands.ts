@@ -2,6 +2,19 @@ import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import {
 	askAboutCreature, askAboutSource, createProposalCache, readCreatureChoice, resumeProposal, usesCreatureChoice,
 } from "./bestiaryClarification.ts";
+import {
+	getBestiaryMonsterFromIndex,
+	searchBestiaryIndex,
+} from "./bestiarySearch.ts";
+import {
+	getSpellFromList,
+	loadAllSpells,
+	searchSpellsList,
+} from "./spellSearch.ts";
+import {
+	READ_LOOKUP_TOOLS,
+	resolveChatToolCall,
+} from "../domain/chatToolContracts.ts";
 import { DEFAULT_OLLAMA_CONTEXT } from "../domain/ollamaContext.ts";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
@@ -157,11 +170,16 @@ function parseAssistantJsonOutput({
 				typeof replyCandidate === "string"
 					? replyCandidate
 					: String(rawText || "");
+			const queries = Array.isArray(rec.queries)
+				? (rec.queries as Array<{ tool: string; args?: Record<string, unknown> }>)
+				: undefined;
+			const hasQueries = Boolean(queries && queries.length > 0);
 			return {
 				chatTitle: typeof rec.chatTitle === "string" ? rec.chatTitle : "",
-				reply,
+				reply: hasQueries && typeof replyCandidate !== "string" ? "" : reply,
 				actions: Array.isArray(rec.actions) ? rec.actions : [],
-				...(!Array.isArray(rec.actions) || typeof replyCandidate !== "string"
+				...(hasQueries ? { queries } : {}),
+				...(!hasQueries && (!Array.isArray(rec.actions) || typeof replyCandidate !== "string")
 					? { formatError: "Return a JSON object with a reply string and an actions array." }
 					: {}),
 			};
@@ -1007,6 +1025,41 @@ export function createAiChatCommands({
 			}
 			return cachedBestiaryIndexPromise;
 		};
+		let cachedSpellsPromise: Promise<Record<string, unknown>[]> | null = null;
+		const loadSpells = async () => {
+			if (typeof storage.SPELLS_DIR !== "string" || typeof storage.exists !== "function" || typeof storage.readJson !== "function") {
+				return [];
+			}
+			if (!cachedSpellsPromise) {
+				cachedSpellsPromise = loadAllSpells(storage).catch(() => []);
+			}
+			return cachedSpellsPromise;
+		};
+		const preferredSource = assistantModule()?.preferredSource;
+		const isCoc = Boolean(preferredSource);
+		const rulesEditionOpt = preferredSource
+			? undefined
+			: String(effectiveContextSettings.rulesEdition || "5.5e");
+		const searchBestiary = async (input: Parameters<typeof searchBestiaryIndex>[1]) =>
+			searchBestiaryIndex(await loadBestiaryIndex(), input, {
+				rulesEdition: rulesEditionOpt,
+				preferredSource,
+			});
+		const getBestiaryMonster = async (input: Parameters<typeof getBestiaryMonsterFromIndex>[1]) =>
+			getBestiaryMonsterFromIndex(await loadBestiaryIndex(), input, {
+				rulesEdition: rulesEditionOpt,
+				preferredSource,
+			});
+		const searchSpells = async (input: Parameters<typeof searchSpellsList>[1]) =>
+			searchSpellsList(await loadSpells(), input, {
+				rulesEdition: rulesEditionOpt,
+				isCoc,
+			});
+		const getSpell = async (input: Parameters<typeof getSpellFromList>[1]) =>
+			getSpellFromList(await loadSpells(), input, {
+				rulesEdition: rulesEditionOpt,
+				isCoc,
+			});
 		const isUk = isUkrainianLanguage(responseLanguage);
 		const lastReply = chatMessagesAfterTruncate.at(-1);
 		const missing = lastReply?.role === "assistant" ? asText(lastReply.missingCreature) : "";
@@ -1125,6 +1178,10 @@ export function createAiChatCommands({
 				language: responseLanguage,
 				rulesEdition: assistantModule()?.preferredSource ? undefined : String(effectiveContextSettings.rulesEdition || "5.5e"),
 				suggestBestiaryMonsters,
+				searchBestiary,
+				getBestiaryMonster,
+				searchSpells,
+				getSpell,
 				async readSelectedSession(fileName) {
 					if (effectiveContextSettings.includeCurrentScene === false) {
 						return undefined;
@@ -1222,7 +1279,8 @@ export function createAiChatCommands({
 					onChunk: (_delta: string, fullText: string) => {
 						// A local turn can require repair. Keep completed drafts and operation data private.
 						if (isLocal && (!/^(?:\x60{3}(?:json)?\s*)?\{/.test(fullText.trimStart())
-							|| /"actions"\s*:\s*\[\s*\{/.test(fullText))) return;
+							|| /"actions"\s*:\s*\[\s*\{/.test(fullText)
+							|| /"queries"\s*:\s*\[\s*\{/.test(fullText))) return;
 						const preview = extractStreamingReplyPreview(fullText);
 						if (isLocal && (preview.replyComplete || claimsWrite(preview.text))) return;
 						const cleanPreviewText = stripMonsterOnlyTags(
@@ -1331,8 +1389,36 @@ export function createAiChatCommands({
 			}
 			return { parsed, actionResult, allMentionCandidates };
 		};
+		const executeLookup = async ({ tool, args }: { tool: string; args?: Record<string, unknown> }) => {
+			if (!READ_LOOKUP_TOOLS.has(tool)) {
+				throw new Error(
+					`Unsupported lookup tool "${tool}". Allowed: ${Array.from(READ_LOOKUP_TOOLS).join(", ")}.`,
+				);
+			}
+			const resolved = resolveChatToolCall(
+				{ name: tool, args: args ?? {} },
+				campaignSlug === "bestiary",
+			);
+			if ("searchBestiary" in resolved) {
+				onStreamEvent?.({ type: "status", phase: "searching_bestiary" });
+				return searchBestiary(resolved.searchBestiary);
+			}
+			if ("getBestiaryMonster" in resolved) {
+				onStreamEvent?.({ type: "status", phase: "searching_bestiary" });
+				return getBestiaryMonster(resolved.getBestiaryMonster);
+			}
+			if ("searchSpells" in resolved) {
+				onStreamEvent?.({ type: "status", phase: "searching_spells" });
+				return searchSpells(resolved.searchSpells);
+			}
+			if ("getSpell" in resolved) {
+				onStreamEvent?.({ type: "status", phase: "searching_spells" });
+				return getSpell(resolved.getSpell);
+			}
+			throw new Error(`Tool "${tool}" is not a lookup tool.`);
+		};
 		const { parsed, actionResult, allMentionCandidates, diagnostics } = isLocal && !directReply
-			? await runLocalChatTurn({ userPrompt, generate, parse, prepare, signal, isUk })
+			? await runLocalChatTurn({ userPrompt, generate, parse, prepare, executeLookup, signal, isUk })
 			: { ...await prepare(directReply ?? toolReply ?? parse(await generate(userPrompt))), diagnostics: [] };
 
 		const normalizedReplySyntax = normalizeChatMentionsSyntax(parsed.reply);

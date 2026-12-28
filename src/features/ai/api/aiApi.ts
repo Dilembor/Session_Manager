@@ -331,7 +331,12 @@ export interface GenerateAiChatImageResult {
 	modelName: string;
 }
 
-export type AiChatStreamPhase = "thinking" | "streaming" | "preparing_actions";
+export type AiChatStreamPhase =
+	| "thinking"
+	| "streaming"
+	| "searching_bestiary"
+	| "searching_spells"
+	| "preparing_actions";
 
 export interface SendAiChatMessageResult {
 	chat: AiChatRecord;

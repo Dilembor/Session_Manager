@@ -352,6 +352,16 @@ export default function AiChatMessageItemV2({
 							<span className="AiChatMessageItemV2__dot" />
 							<span className="AiChatMessageItemV2__dot" />
 						</div>
+						{message.streamPhase === "searching_bestiary" && (
+							<span className="AiChatMessageItemV2__streamStatus">
+								{lang.t("Searching Bestiary...")}
+							</span>
+						)}
+						{message.streamPhase === "searching_spells" && (
+							<span className="AiChatMessageItemV2__streamStatus">
+								{lang.t("Searching spells...")}
+							</span>
+						)}
 						{message.streamPhase === "preparing_actions" && (
 							<span className="AiChatMessageItemV2__streamStatus">
 								{lang.t("Preparing change proposals...")}

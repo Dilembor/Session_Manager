@@ -30,8 +30,9 @@ export function keeperChat({
 		simplifiedNotes && "Notes contain text only, no title.",
 		"Answer questions directly. Only propose changes when asked. Never claim changes were saved. Use exact existing IDs. Ask for clarification when a target is ambiguous.",
 		"Investigator and NPC data may include firstName, lastName, occupation, age, dex, hp, san, luck, keySkills, motivation, description, trait, injuries, mental, spells and notes.",
-		useTools ? "Use the declared tools for workspace reads and changes. Finish with a concise reply." :
-			'Return only one raw JSON object with ' + (needsTitle ? '"chatTitle" (short title), ' : '') +
+		useTools
+			? "Use the declared tools for workspace reads and changes. Call search_bestiary (and get_bestiary_monster for full profiles) before adding creatures to encounters. Call search_spells (and get_spell for full text) when checking or selecting CoC 7e spells. Finish with a concise reply."
+			: 'When you need to look up CoC 7e creatures or spells before drafting, you may first return {"queries":[{"tool":"search_bestiary","args":{"query":"..."}},{"tool":"search_spells","args":{"query":"..."}}]} (also supports get_bestiary_monster and get_spell). Otherwise return only one raw JSON object with ' + (needsTitle ? '"chatTitle" (short title), ' : '') +
 			'"reply" (string) and "actions" (array). For ordinary answers use an empty actions array. No Markdown fences. ' +
 			'For requested changes group related operations in a single action with title and operations. Example: {"reply":"Proposed witness","actions":[{"title":"Witness","operations":[{"op":"create","entity":"npc","scope":"campaign","data":{"firstName":"Ada","occupation":"Reporter","dex":55}}]}]}. ' +
 			'Use op update with id and patch for existing records. For new sessions use entity session. Use session scope for scenes. Use only fields relevant to the request.',

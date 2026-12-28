@@ -14,7 +14,7 @@ const creature = object({
 	}),
 });
 const person = {occupation:text, age:num, dex:num, hp:num, san:num, luck:num, keySkills:text, injuries:text, mental:text, spells:text};
-const omit = new Set(["race","class","level","acOverride","clearAcOverride","dc","useAverageDc","groupInitiative"]);
+const omit = new Set(["race","class","level","acOverride","clearAcOverride","dc","useAverageDc","groupInitiative","minCr","maxCr","size","minLevel","maxLevel","school","className","concentration"]);
 
 function adapt(schema:ChatToolSchema):ChatToolSchema {
 	if (schema.type === "ARRAY") return {...schema, items:adapt(schema.items)};
@@ -24,6 +24,7 @@ function adapt(schema:ChatToolSchema):ChatToolSchema {
 		if (omit.has(key)) continue;
 		if (key === "stats") fields[key] = {...creature, ...("required" in value && value.required ? {required:value.required} : {})};
 		else if (key === "source") fields[key] = {type:"STRING",enum:["COC7","CUSTOM"]};
+		else if (key === "sortBy") fields[key] = {type:"STRING",enum:["relevance","name"],description:value.description};
 		else if (/Legendary Actions|5eTools|\bCR\b/.test(value.description || "")) fields[key] = {...adapt(value), description:undefined};
 		else fields[key] = adapt(value);
 	}
@@ -32,9 +33,20 @@ function adapt(schema:ChatToolSchema):ChatToolSchema {
 }
 
 export function chatTool(tool:ChatToolDeclaration):ChatToolDeclaration {
-	const description = tool.name === "create_monster"
-		? "Create a custom CoC 7e creature with coc7.stats, HP, armor, SAN loss and percentile attacks."
-		: tool.description.replace(", or AC override", "").replace("group initiative, DC,", "DEX order,");
+	let description = tool.description;
+	if (tool.name === "create_monster") {
+		description = "Create a custom CoC 7e creature with coc7.stats, HP, armor, SAN loss and percentile attacks.";
+	} else if (tool.name === "search_bestiary") {
+		description = "Search the CoC 7e and custom Bestiary for creatures by name/query, type, or source. Returns exact name, source, bestiaryId (for CUSTOM), DEX, HP, armor, SAN, and attacks.";
+	} else if (tool.name === "get_bestiary_monster") {
+		description = "Fetch the full CoC 7e profile of one Bestiary creature by exact name (and optional source) or CUSTOM bestiaryId.";
+	} else if (tool.name === "search_spells") {
+		description = "Search the CoC 7e spells catalog by name or effect text. Returns cost, casting time, MP, duration, and summary.";
+	} else if (tool.name === "get_spell") {
+		description = "Fetch the full description of one CoC 7e spell by exact name.";
+	} else {
+		description = description.replace(", or AC override", "").replace("group initiative, DC,", "DEX order,");
+	}
 	return {...tool,description,parameters:adapt(tool.parameters)};
 }
 

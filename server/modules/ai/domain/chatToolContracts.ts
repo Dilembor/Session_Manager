@@ -1,3 +1,11 @@
+import type {
+	GetBestiaryMonsterInput,
+	SearchBestiaryInput,
+} from "../application/bestiarySearch.ts";
+import type {
+	GetSpellInput,
+	SearchSpellsInput,
+} from "../application/spellSearch.ts";
 import { assistantModule } from "../../gameSystems/aiInstructions.ts";
 import type { AiOperation } from "./aiPayloadContracts.ts";
 import {
@@ -43,11 +51,22 @@ export interface ChatToolCall {
 	args: unknown;
 }
 
+export const READ_LOOKUP_TOOLS = new Set([
+	"search_bestiary",
+	"get_bestiary_monster",
+	"search_spells",
+	"get_spell",
+]);
+
 export type ChatToolResolution =
 	| { operation: AiOperation }
 	| { section: ChatWorkspaceSection }
 	| { searchNotes: { query: string; scope: "campaign" | "session" | "scene" } }
-	| { sessionFileName: string };
+	| { sessionFileName: string }
+	| { searchBestiary: SearchBestiaryInput }
+	| { getBestiaryMonster: GetBestiaryMonsterInput }
+	| { searchSpells: SearchSpellsInput }
+	| { getSpell: GetSpellInput };
 
 interface ChatToolContractEntry {
 	name: string;
@@ -301,6 +320,125 @@ add(
 	"select_plan_session",
 	"Select the existing session targeted by subsequent commands using an exact fileName from WORKSPACE CONTEXT.",
 	object({ fileName: stringSchema }, ["fileName"]),
+);
+add(
+	"search_bestiary",
+	"Search the official and custom Bestiary for creatures by name/query, type, CR range, source, or size. Returns compact records with exact name, source, and bestiaryId (for CUSTOM) ready to use in encounters or Bestiary tiles. Call this before proposing encounters or referencing creatures you have not verified.",
+	object({
+		query: {
+			type: "STRING",
+			description: "Optional text query matching creature name, type, or tags (supports multiple words).",
+		},
+		type: {
+			type: "STRING",
+			description: "Optional creature type or tag filter (e.g. 'undead', 'beast', 'fiend', 'dragon', 'humanoid').",
+		},
+		minCr: {
+			type: "NUMBER",
+			description: "Optional minimum Challenge Rating (e.g. 0, 0.125, 0.25, 0.5, 1, 5).",
+		},
+		maxCr: {
+			type: "NUMBER",
+			description: "Optional maximum Challenge Rating (must be >= minCr).",
+		},
+		source: {
+			type: "STRING",
+			description: "Optional exact source code filter (e.g. 'XMM', 'MM', 'CUSTOM', 'MPMM').",
+		},
+		size: {
+			...choice("T", "S", "M", "L", "H", "G"),
+			description: "Optional creature size filter.",
+		},
+		sortBy: {
+			...choice("relevance", "cr_asc", "cr_desc", "name"),
+			description: "Optional sort order (default 'relevance').",
+		},
+		limit: {
+			type: "NUMBER",
+			description: "Maximum results to return (integer 1-50, default 25).",
+		},
+		offset: {
+			type: "NUMBER",
+			description: "Pagination offset (integer >= 0, default 0).",
+		},
+	}),
+);
+add(
+	"get_bestiary_monster",
+	"Fetch the full stat block of one Bestiary creature by exact name (and optional source) or by CUSTOM bestiaryId. Use when you need traits, actions, legendary actions, or spellcasting details for boss phases, tactics, or adapting a custom creature.",
+	object({
+		name: {
+			type: "STRING",
+			description: "Exact English or custom Bestiary monster name. Required unless bestiaryId is provided.",
+		},
+		source: {
+			type: "STRING",
+			description: "Optional exact Bestiary source code (e.g. 'XMM', 'MM', 'CUSTOM'). Must be 'CUSTOM' when combined with bestiaryId.",
+		},
+		bestiaryId: {
+			type: "STRING",
+			description: "Optional exact ID of a CUSTOM Bestiary monster.",
+		},
+	}),
+);
+add(
+	"search_spells",
+	"Search the spells database by name/effect query, level range (0-9), school, class, source, or concentration. Returns compact records including exact ready-to-use {@spell Name|SOURCE} tags for custom monster spellcasting and exact names/sources for DM board spell tiles.",
+	object({
+		query: {
+			type: "STRING",
+			description: "Optional text query matching spell name or effect description.",
+		},
+		minLevel: {
+			type: "NUMBER",
+			description: "Optional minimum spell level (integer 0-9; 0 = cantrip).",
+		},
+		maxLevel: {
+			type: "NUMBER",
+			description: "Optional maximum spell level (integer 0-9; must be >= minLevel).",
+		},
+		school: {
+			type: "STRING",
+			description: "Optional school code (A, C, D, E, I, N, T, V) or full English name (e.g. 'necromancy', 'evocation').",
+		},
+		className: {
+			type: "STRING",
+			description: "Optional D&D class filter (e.g. 'Wizard', 'Cleric', 'Druid', 'Warlock', 'Bard', 'Sorcerer').",
+		},
+		source: {
+			type: "STRING",
+			description: "Optional exact spell source code (e.g. 'XPHB', 'PHB', 'XGE', 'TCE').",
+		},
+		concentration: {
+			type: "BOOLEAN",
+			description: "Optional filter for concentration spells.",
+		},
+		limit: {
+			type: "NUMBER",
+			description: "Maximum results to return (integer 1-50, default 25).",
+		},
+		offset: {
+			type: "NUMBER",
+			description: "Pagination offset (integer >= 0, default 0).",
+		},
+	}),
+);
+add(
+	"get_spell",
+	"Fetch the full details and description of one spell by exact name (and optional source). Use to verify exact spell mechanics, components, duration, or upcast effects.",
+	object(
+		{
+			name: {
+				type: "STRING",
+				description: "Exact spell name.",
+			},
+			source: {
+				type: "STRING",
+				description: "Optional exact spell source code (e.g. 'XPHB', 'PHB', 'XGE').",
+			},
+		},
+		["name"],
+	),
 );
 defineResource("campaign", { description: stringSchema }, null, {
 	create: false,
@@ -1247,6 +1385,7 @@ function validateRandomTableToolArgs(name: string, args: Record<string, unknown>
 function isGlobalOnlyAllowedTool(name: string): boolean {
 	return (
 		name === "read_workspace" ||
+		READ_LOOKUP_TOOLS.has(name) ||
 		name.endsWith("_monster") ||
 		name.endsWith("_random_table") ||
 		name.endsWith("_encounter_template")
@@ -1355,6 +1494,49 @@ export function resolveChatToolCall(
 	}
 	if (name === "select_plan_session") {
 		return { sessionFileName: String(typedArgs.fileName || "") };
+	}
+	if (name === "search_bestiary") {
+		const minCr = typedArgs.minCr as number | undefined;
+		const maxCr = typedArgs.maxCr as number | undefined;
+		if (minCr !== undefined && minCr < 0) throw new Error("search_bestiary.minCr must be >= 0.");
+		if (maxCr !== undefined && maxCr < 0) throw new Error("search_bestiary.maxCr must be >= 0.");
+		if (minCr !== undefined && maxCr !== undefined && minCr > maxCr) {
+			throw new Error("search_bestiary.minCr cannot exceed maxCr.");
+		}
+		assertIntRange(typedArgs.limit, "search_bestiary.limit", 1, 50);
+		assertIntRange(typedArgs.offset, "search_bestiary.offset", 0);
+		return { searchBestiary: typedArgs as SearchBestiaryInput };
+	}
+	if (name === "get_bestiary_monster") {
+		const monsterName = typeof typedArgs.name === "string" ? typedArgs.name.trim() : "";
+		const bestiaryId = typeof typedArgs.bestiaryId === "string" ? typedArgs.bestiaryId.trim() : "";
+		const source = typeof typedArgs.source === "string" ? typedArgs.source.trim().toUpperCase() : "";
+		if (!monsterName && !bestiaryId) {
+			throw new Error("get_bestiary_monster requires name or bestiaryId.");
+		}
+		if (bestiaryId && source && source !== "CUSTOM") {
+			throw new Error("get_bestiary_monster.bestiaryId can only be used with source CUSTOM.");
+		}
+		return { getBestiaryMonster: typedArgs as GetBestiaryMonsterInput };
+	}
+	if (name === "search_spells") {
+		const minLevel = typedArgs.minLevel as number | undefined;
+		const maxLevel = typedArgs.maxLevel as number | undefined;
+		assertIntRange(minLevel, "search_spells.minLevel", 0, 9);
+		assertIntRange(maxLevel, "search_spells.maxLevel", 0, 9);
+		if (minLevel !== undefined && maxLevel !== undefined && minLevel > maxLevel) {
+			throw new Error("search_spells.minLevel cannot exceed maxLevel.");
+		}
+		assertIntRange(typedArgs.limit, "search_spells.limit", 1, 50);
+		assertIntRange(typedArgs.offset, "search_spells.offset", 0);
+		return { searchSpells: typedArgs as SearchSpellsInput };
+	}
+	if (name === "get_spell") {
+		const spellName = typeof typedArgs.name === "string" ? typedArgs.name.trim() : "";
+		if (!spellName) {
+			throw new Error("get_spell.name must be a non-empty string.");
+		}
+		return { getSpell: typedArgs as unknown as GetSpellInput };
 	}
 	return contract.operation
 		? { operation: contract.operation(typedArgs) }

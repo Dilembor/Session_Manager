@@ -12,7 +12,7 @@ type Job = {
 	prompt: string;
 	truncate?: string;
 	text: string;
-	phase?: "thinking" | "streaming" | "preparing_actions";
+	phase?: "thinking" | "streaming" | "searching_bestiary" | "searching_spells" | "preparing_actions";
 	error?: string;
 	applied?: boolean;
 	started: number;
@@ -129,7 +129,12 @@ export function createChatJobs(
 							if (event.type === "delta") {
 								job.text = String(event.text || "");
 								job.phase = event.replyComplete ? "preparing_actions" : "streaming";
-							} else if (event.phase === "thinking" || event.phase === "preparing_actions") {
+							} else if (
+								event.phase === "thinking" ||
+								event.phase === "searching_bestiary" ||
+								event.phase === "searching_spells" ||
+								event.phase === "preparing_actions"
+							) {
 								job.phase = event.phase;
 							} else return;
 							publish(job);

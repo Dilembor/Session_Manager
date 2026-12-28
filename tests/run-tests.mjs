@@ -75158,7 +75158,15 @@ await run("AI Gemini tool streams retain call metadata and reject incomplete tur
 await run("AI chat mutation contracts prepare, apply and undo every registered tool", async () => {
 	const { getChatToolDeclarations, resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.ts");
 	const { prepareChatActionCards } = require("../server/modules/ai/application/chatActionExecutor.ts");
-	const readTools = new Set(["read_workspace", "search_notes", "select_plan_session"]);
+	const readTools = new Set([
+		"read_workspace",
+		"search_notes",
+		"select_plan_session",
+		"search_bestiary",
+		"get_bestiary_monster",
+		"search_spells",
+		"get_spell",
+	]);
 	const note = { id: 0, title: "Початкова нотатка", text: "Старий текст" };
 	const sessionFileName = "existing.json";
 	const monsterName = "Унікальний архівний вартовий";
@@ -76157,7 +76165,8 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 				campaignSlug: slug, chatId: question.chat.id,
 				payload: { content: "Пилковий Скелет (Dust Skeleton)", autoApply: false },
 			});
-			assert.equal(calls, 1);
+			// 1 initial attempt + 1 Fallback 2-B search_bestiary hint retry, then paused & resumed with no extra call
+			assert.equal(calls, 2);
 			const card = answer.assistantMessage.actionCards?.[0];
 			assert.equal(card?.status, "pending", answer.assistantMessage.content);
 			const encounter = card.operations.find((op) => op.entity === "encounter");
@@ -85395,6 +85404,287 @@ await run("random table bulk parser strips consistent numbering/bullets and pres
 		formatTableItemsForBulkEdit(["А", "Б", "В"]),
 		"А\nБ\nВ",
 	);
+});
+
+await run("AI bestiarySearch filters, ranks, paginates, and fetches full D&D and CoC7 monsters", async () => {
+	const {
+		parseMonsterCrNumber,
+		searchBestiaryIndex,
+		getBestiaryMonsterFromIndex,
+	} = require("../server/modules/ai/application/bestiarySearch.ts");
+
+	assert.equal(parseMonsterCrNumber("1/8"), 0.125);
+	assert.equal(parseMonsterCrNumber("1/4"), 0.25);
+	assert.equal(parseMonsterCrNumber("1/2"), 0.5);
+	assert.equal(parseMonsterCrNumber({ cr: "5", lair: "6" }), 5);
+	assert.equal(parseMonsterCrNumber(12), 12);
+	assert.equal(parseMonsterCrNumber("-"), null);
+
+	const index = new Map([
+		["skeleton|mm", { name: "Skeleton", source: "MM", cr: "1/4", type: "undead", size: ["M"], ac: [{ ac: 13 }], hp: { average: 13 }, alignment: ["L", "E"], action: [{ name: "Shortsword" }] }],
+		["skeleton|xmm", { name: "Skeleton", source: "XMM", cr: "1/4", type: "undead", size: ["M"], ac: [{ ac: 14 }], hp: { average: 13 }, alignment: ["L", "E"], action: [{ name: "Shortsword" }] }],
+		["minotaur skeleton|xmm", { name: "Minotaur Skeleton", source: "XMM", cr: "2", type: "undead", size: ["L"], ac: [{ ac: 12 }], hp: { average: 45 } }],
+		["bone lord|custom", { id: "custom-bone-1", name: "Bone Lord", source: "CUSTOM", cr: "6", type: { type: "undead", tags: ["boss"] }, size: ["M"], ac: [{ ac: 16 }], hp: { average: 110 }, spellcasting: [{ name: "Spellcasting" }], legendary: [{ name: "Command" }] }],
+		["goblin|xmm", { name: "Goblin", source: "XMM", cr: "1/4", type: { type: "humanoid", tags: ["goblinoid"] }, size: ["S"], ac: [{ ac: 15 }], hp: { average: 7 } }],
+	]);
+
+	// 5.5e prefers XMM over MM, CUSTOM beats both in relevance
+	const undead = searchBestiaryIndex(index, { type: "undead", minCr: 0.25, maxCr: 6 }, { rulesEdition: "5.5e" });
+	assert.equal(undead.total, 4);
+	assert.equal(undead.monsters[0].name, "Bone Lord");
+	assert.equal(undead.monsters[0].bestiaryId, "custom-bone-1");
+	assert.equal(undead.monsters[0].spellcaster, true);
+	assert.equal(undead.monsters[0].legendary, true);
+
+	// Exact name query puts XMM before MM for 5.5e, and MM before XMM for 5e
+	const skel55 = searchBestiaryIndex(index, { query: "skeleton" }, { rulesEdition: "5.5e" });
+	assert.equal(skel55.monsters[0].source, "XMM");
+	assert.equal(skel55.monsters[1].source, "MM");
+	const skel5 = searchBestiaryIndex(index, { query: "skeleton" }, { rulesEdition: "5e" });
+	assert.equal(skel5.monsters[0].source, "MM");
+
+	// Size & CR sorting & pagination
+	const page1 = searchBestiaryIndex(index, { type: "undead", sortBy: "cr_desc", limit: 2, offset: 0 });
+	assert.equal(page1.returned, 2);
+	assert.equal(page1.hasMore, true);
+	assert.deepEqual(page1.monsters.map((m) => m.name), ["Bone Lord", "Minotaur Skeleton"]);
+
+	// Getter returns preferred source and otherSources
+	const got = getBestiaryMonsterFromIndex(index, { name: "Skeleton" }, { rulesEdition: "5.5e" });
+	assert.equal(got.found, true);
+	assert.equal(got.monster.source, "XMM");
+	assert.deepEqual(got.otherSources, ["MM"]);
+
+	// Getter by CUSTOM bestiaryId
+	const gotCustom = getBestiaryMonsterFromIndex(index, { bestiaryId: "custom-bone-1" });
+	assert.equal(gotCustom.found, true);
+	assert.equal(gotCustom.monster.name, "Bone Lord");
+
+	// CoC 7e projection
+	const cocIndex = new Map([
+		["deep one|coc7", { name: "Deep One", source: "COC7", type: "Mythos", coc7: { uk: "Глибоководний", stats: { DEX: 50 }, hp: 14, armor: 1, san: "0/1D6", power: "Swims swiftly", actions: [{ name: "Claw", skill: 45, damage: "1D6", addDb: true }] } }],
+	]);
+	const cocSearch = searchBestiaryIndex(cocIndex, { query: "глибоководний" }, { preferredSource: "COC7" });
+	assert.equal(cocSearch.total, 1);
+	assert.equal(cocSearch.monsters[0].dex, 50);
+	assert.equal(cocSearch.monsters[0].san, "0/1D6");
+	assert.equal(cocSearch.monsters[0].attacks[0], "Claw 45% 1D6 plus DB");
+});
+
+await run("AI spellSearch filters D&D and CoC7 spells, picks edition version, and returns exact {@spell} tags", async () => {
+	const {
+		searchSpellsList,
+		getSpellFromList,
+	} = require("../server/modules/ai/application/spellSearch.ts");
+
+	const spells = [
+		{
+			name: "Fireball",
+			source: "XPHB",
+			level: 3,
+			school: "V",
+			classes: ["Sorcerer", "Wizard"],
+			time: [{ number: 1, unit: "action" }],
+			range: { type: "point", distance: { type: "feet", amount: 150 } },
+			duration: [{ type: "instant" }],
+			entries: ["A bright streak flashes from your pointing finger."],
+			versions: [{ name: "Fireball", source: "PHB", level: 3, school: "V", entries: ["Old 2014 wording."] }],
+		},
+		{
+			name: "Animate Dead",
+			source: "XPHB",
+			level: 3,
+			school: "N",
+			classes: ["Cleric", "Wizard"],
+			time: [{ number: 1, unit: "minute" }],
+			range: { type: "point", distance: { type: "feet", amount: 10 } },
+			duration: [{ type: "instant" }],
+			entries: ["This spell creates an undead servant."],
+		},
+		{
+			name: "Hex",
+			source: "XPHB",
+			level: 1,
+			school: "E",
+			classes: ["Warlock"],
+			time: [{ number: 1, unit: "bonus" }],
+			range: { type: "point", distance: { type: "feet", amount: 90 } },
+			duration: [{ type: "timed", concentration: true }],
+			entries: ["You place a curse on a creature."],
+		},
+	];
+
+	const wizNecro = searchSpellsList(spells, { className: "Wizard", school: "necromancy", minLevel: 1, maxLevel: 5 }, { rulesEdition: "5.5e" });
+	assert.equal(wizNecro.total, 1);
+	assert.equal(wizNecro.spells[0].name, "Animate Dead");
+	assert.equal(wizNecro.spells[0].tag, "{@spell Animate Dead|XPHB}");
+
+	const nonConc = searchSpellsList(spells, { concentration: false, minLevel: 1, maxLevel: 3 });
+	assert.equal(nonConc.total, 2);
+	const conc = searchSpellsList(spells, { concentration: true });
+	assert.equal(conc.total, 1);
+	assert.equal(conc.spells[0].name, "Hex");
+
+	const got5e = getSpellFromList(spells, { name: "Fireball" }, { rulesEdition: "5e" });
+	assert.equal(got5e.found, true);
+	assert.equal(got5e.spell.source, "PHB");
+	assert.equal(got5e.spell.tag, "{@spell Fireball|PHB}");
+	assert.deepEqual(got5e.otherSources, ["XPHB"]);
+
+	// CoC 7e spell lookup
+	const cocSpells = [{ name: "Apportion Ka", cost: "10 MP, 5 POW", time: "1 day", mp: 10, duration: 86400, description: "Transfers life essence into a vital organ." }];
+	const cocRes = searchSpellsList(cocSpells, { query: "vital organ" }, { isCoc: true });
+	assert.equal(cocRes.total, 1);
+	assert.equal(cocRes.spells[0].mp, 10);
+});
+
+await run("AI lookup tool contracts validate ranges, allow bestiaryOnly, and adapt for CoC7", async () => {
+	const {
+		getChatToolDeclarations,
+		resolveChatToolCall,
+	} = require("../server/modules/ai/domain/chatToolContracts.ts");
+
+	const globalNames = new Set(getChatToolDeclarations(true).map((t) => t.name));
+	for (const name of ["search_bestiary", "get_bestiary_monster", "search_spells", "get_spell"]) {
+		assert.equal(globalNames.has(name), true, `${name} must be available in bestiaryOnly mode`);
+	}
+
+	assert.throws(() => resolveChatToolCall({ name: "search_bestiary", args: { minCr: 5, maxCr: 2 } }), /minCr/);
+	assert.throws(() => resolveChatToolCall({ name: "get_bestiary_monster", args: {} }), /name or bestiaryId/);
+	assert.throws(() => resolveChatToolCall({ name: "get_bestiary_monster", args: { bestiaryId: "1", source: "MM" } }), /CUSTOM/);
+	assert.throws(() => resolveChatToolCall({ name: "search_spells", args: { minLevel: 4, maxLevel: 2 } }), /minLevel/);
+	assert.throws(() => resolveChatToolCall({ name: "search_spells", args: { maxLevel: 10 } }), /0 to 9/);
+	assert.throws(() => resolveChatToolCall({ name: "get_spell", args: { name: "   " } }), /non-empty/);
+
+	const { chatTool } = require("../server/modules/gameSystems/systems/coc7/assistant.ts");
+	const cocSearch = chatTool(getChatToolDeclarations().find((t) => t.name === "search_bestiary"));
+	assert.equal("minCr" in cocSearch.parameters.properties, false);
+	assert.deepEqual(cocSearch.parameters.properties.sortBy.enum, ["relevance", "name"]);
+	const cocSpellSearch = chatTool(getChatToolDeclarations().find((t) => t.name === "search_spells"));
+	assert.equal("school" in cocSpellSearch.parameters.properties, false);
+	assert.equal("minLevel" in cocSpellSearch.parameters.properties, false);
+});
+
+await run("runChatToolTurn supports multi-round bestiary/spell lookup and Fallback 2-B auto-hint", async () => {
+	const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn.ts");
+	const call = (name, args) => ({ functionCall: { name, args } });
+
+	// 1. Search bestiary + search spells -> create_monster & create_encounter
+	const events = [];
+	const rounds = [
+		[call("search_bestiary", { type: "undead", maxCr: 2 }), call("search_spells", { school: "necromancy", maxLevel: 3 })],
+		[call("get_bestiary_monster", { name: "Skeleton", source: "XMM" }), call("get_spell", { name: "Animate Dead", source: "XPHB" })],
+		[
+			call("create_monster", {
+				stats: {
+					name: "Crypt Acolyte",
+					hp: { average: 22 },
+					spellcasting: [{ name: "Spellcasting", ability: "int", groups: [{ mode: "daily", uses: 1, spells: ["{@spell Animate Dead|XPHB}"] }] }],
+				},
+			}),
+			call("create_encounter", { clientId: "e1", data: { name: "Crypt Guard", monsters: [{ monsterName: "Skeleton", source: "XMM" }] } }),
+		],
+		[{ text: "Готово!" }],
+	];
+	let idx = 0;
+	const lookupTurn = await runChatToolTurn({
+		modelName: "test",
+		userPrompt: "Створи сутичку та некроманта",
+		attachmentParts: [],
+		workspace: { workspace: { viewType: "session", sessionFileName: "s1.json" } },
+		onStreamEvent: (e) => events.push(e),
+		searchBestiary: async () => ({ total: 1, returned: 1, offset: 0, hasMore: false, preferredSource: "XMM", monsters: [{ name: "Skeleton", source: "XMM", cr: "1/4" }] }),
+		getBestiaryMonster: async () => ({ found: true, monster: { name: "Skeleton", source: "XMM" } }),
+		searchSpells: async () => ({ total: 1, returned: 1, offset: 0, hasMore: false, preferredSource: "XPHB", spells: [{ name: "Animate Dead", source: "XPHB", tag: "{@spell Animate Dead|XPHB}" }] }),
+		getSpell: async () => ({ found: true, spell: { name: "Animate Dead", source: "XPHB", tag: "{@spell Animate Dead|XPHB}" } }),
+		resolveBestiaryMonster: async (name, source) => name === "Skeleton" && source === "XMM" ? { status: "ok", sources: ["XMM"] } : { status: "not_found", sources: [] },
+		gateway: { async generateChatToolTurn() { return { role: "model", parts: rounds[idx++] }; } },
+	});
+	assert.equal(lookupTurn.actions.length, 1);
+	assert.equal(lookupTurn.actions[0].operations.length, 2);
+	assert.ok(events.some((e) => e.phase === "searching_bestiary"));
+	assert.ok(events.some((e) => e.phase === "searching_spells"));
+
+	// 2. Fallback 2-B: unsearched missing creature triggers 1 auto-hint, then search_bestiary recovers
+	const hintRounds = [
+		[call("create_encounter", { clientId: "e2", data: { name: "Fight", monsters: [{ monsterName: "Скелет" }] } })],
+		[call("search_bestiary", { query: "skeleton" })],
+		[call("create_encounter", { clientId: "e2", data: { name: "Fight", monsters: [{ monsterName: "Skeleton", source: "XMM" }] } })],
+		[{ text: "Знайшов і додав." }],
+	];
+	let hIdx = 0;
+	const seenContents = [];
+	const recovered = await runChatToolTurn({
+		modelName: "test",
+		userPrompt: "Додай скелета",
+		attachmentParts: [],
+		workspace: { workspace: { viewType: "session", sessionFileName: "s1.json" } },
+		searchBestiary: async () => ({ total: 1, returned: 1, offset: 0, hasMore: false, preferredSource: "XMM", monsters: [{ name: "Skeleton", source: "XMM" }] }),
+		resolveBestiaryMonster: async (name, source) => name === "Skeleton" && source === "XMM" ? { status: "ok", sources: ["XMM"] } : { status: "not_found", sources: [] },
+		gateway: {
+			async generateChatToolTurn({ contents }) {
+				seenContents.push(contents.length);
+				return { role: "model", parts: hintRounds[hIdx++] };
+			},
+		},
+	});
+	assert.equal(hIdx, 4);
+	assert.equal(recovered.actions[0].operations[0].data.monsters[0].monsterName, "Skeleton");
+
+	// 3. Fallback 2-B: if creature is still missing AFTER search_bestiary, pause and ask DM
+	const stillMissingRounds = [
+		[call("search_bestiary", { query: "jabberwock" })],
+		[call("create_encounter", { clientId: "e3", data: { name: "Fight", monsters: [{ monsterName: "Jabberwock" }] } })],
+	];
+	let mIdx = 0;
+	const paused = await runChatToolTurn({
+		modelName: "test",
+		userPrompt: "Додай Jabberwock",
+		attachmentParts: [],
+		workspace: { workspace: { viewType: "session", sessionFileName: "s1.json" } },
+		searchBestiary: async () => ({ total: 0, returned: 0, offset: 0, hasMore: false, preferredSource: "XMM", monsters: [] }),
+		suggestBestiaryMonsters: async () => ({ suggestions: [] }),
+		resolveBestiaryMonster: async () => ({ status: "not_found", sources: [] }),
+		gateway: { async generateChatToolTurn() { return { role: "model", parts: stillMissingRounds[mIdx++] }; } },
+	});
+	assert.equal(mIdx, 2);
+	assert.equal(paused.missingCreature, "Jabberwock");
+	assert.ok(paused.paused);
+});
+
+await run("localChatTurn supports multi-round queries lookup before final JSON actions", async () => {
+	const { runLocalChatTurn } = require("../server/modules/ai/application/localChatTurn.ts");
+	const prompts = [];
+	const responses = [
+		JSON.stringify({ queries: [{ tool: "search_bestiary", args: { type: "undead" } }, { tool: "search_spells", args: { school: "N" } }] }),
+		JSON.stringify({ reply: "Готово", actions: [{ operations: [{ op: "create", entity: "encounter", scope: "session", clientId: "e1", data: { name: "Бій", monsters: [{ monsterName: "Skeleton", source: "XMM" }] } }] }] }),
+	];
+	const executed = [];
+	const turn = await runLocalChatTurn({
+		userPrompt: "Створи сутичку",
+		isUk: true,
+		generate: async (prompt) => {
+			prompts.push(prompt);
+			return responses[prompts.length - 1];
+		},
+		parse: (raw) => JSON.parse(raw),
+		executeLookup: async (q) => {
+			executed.push(q);
+			return q.tool === "search_bestiary"
+				? { monsters: [{ name: "Skeleton", source: "XMM" }] }
+				: { spells: [{ name: "Animate Dead", source: "XPHB", tag: "{@spell Animate Dead|XPHB}" }] };
+		},
+		prepare: async (parsed) => ({
+			parsed,
+			actionResult: { actionCards: [{ id: "card-1", status: "pending" }], warnings: [], updated: null, appliedActionIds: [], changedEntityTypes: [] },
+			allMentionCandidates: [],
+		}),
+	});
+	assert.equal(prompts.length, 2);
+	assert.equal(executed.length, 2);
+	assert.match(prompts[1], /SERVER LOOKUP RESULTS \(round 1\)/);
+	assert.match(prompts[1], /Animate Dead\|XPHB/);
+	assert.equal(turn.actionResult.actionCards.length, 1);
 });
 
 storage.close();

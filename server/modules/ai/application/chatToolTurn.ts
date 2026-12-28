@@ -1,5 +1,13 @@
 import { MissingBestiaryCreature } from "../domain/missingBestiaryCreature.ts";
 import { askAboutCreature, type SuggestMonsters } from "./bestiaryClarification.ts";
+import type {
+	GetBestiaryMonsterInput,
+	SearchBestiaryInput,
+} from "./bestiarySearch.ts";
+import type {
+	GetSpellInput,
+	SearchSpellsInput,
+} from "./spellSearch.ts";
 import type { Content, FunctionCall, FunctionDeclaration, Part } from "@google/generative-ai";
 import {
 	getChatToolDeclarations,
@@ -32,6 +40,10 @@ interface ResolvedToolCall {
 	section?: string;
 	searchNotes?: { query: string; scope: string };
 	sessionFileName?: string;
+	searchBestiary?: SearchBestiaryInput;
+	getBestiaryMonster?: GetBestiaryMonsterInput;
+	searchSpells?: SearchSpellsInput;
+	getSpell?: GetSpellInput;
 }
 
 function readWorkspaceSection(workspace: AnyRecord, section: string): unknown {
@@ -494,6 +506,10 @@ export async function runChatToolTurn({
 	readSelectedSession,
 	resolveBestiaryMonster,
 	suggestBestiaryMonsters,
+	searchBestiary,
+	getBestiaryMonster,
+	searchSpells,
+	getSpell,
 }: {
 	gateway: ToolGateway;
 	modelName: string;
@@ -509,6 +525,10 @@ export async function runChatToolTurn({
 	readSelectedSession?: (fileName: string) => Promise<unknown>;
 	resolveBestiaryMonster?: ResolveBestiaryMonsterFn;
 	suggestBestiaryMonsters?: SuggestMonsters;
+	searchBestiary?: (input: SearchBestiaryInput) => Promise<unknown>;
+	getBestiaryMonster?: (input: GetBestiaryMonsterInput) => Promise<unknown>;
+	searchSpells?: (input: SearchSpellsInput) => Promise<unknown>;
+	getSpell?: (input: GetSpellInput) => Promise<unknown>;
 }) {
 	const declarations = getChatToolDeclarations(
 		Boolean(bestiaryOnly),
@@ -521,6 +541,8 @@ export async function runChatToolTurn({
 	const createdMonsters = new Map<string, string>();
 	let correction: { message: string } | undefined;
 	let retries = 0;
+	let hasSearchedBestiary = false;
+	let missingSearchHintUsed = false;
 	let targetSessionFileName = "";
 	let selectedWorkspace = workspace;
 	let lastNonThoughtText = "";
@@ -650,7 +672,48 @@ export async function runChatToolTurn({
 					section,
 					searchNotes,
 					sessionFileName,
+					searchBestiary: bestiaryQuery,
+					getBestiaryMonster: monsterLookup,
+					searchSpells: spellQuery,
+					getSpell: spellLookup,
 				} of resolved) {
+					if (bestiaryQuery) {
+						hasSearchedBestiary = true;
+						onStreamEvent?.({ type: "status", phase: "searching_bestiary" });
+						if (typeof searchBestiary !== "function") {
+							responses.push({ error: "Bestiary search is unavailable in this environment." });
+						} else {
+							responses.push((await searchBestiary(bestiaryQuery)) as AnyRecord);
+						}
+						continue;
+					}
+					if (monsterLookup) {
+						onStreamEvent?.({ type: "status", phase: "searching_bestiary" });
+						if (typeof getBestiaryMonster !== "function") {
+							responses.push({ error: "Bestiary lookup is unavailable in this environment." });
+						} else {
+							responses.push((await getBestiaryMonster(monsterLookup)) as AnyRecord);
+						}
+						continue;
+					}
+					if (spellQuery) {
+						onStreamEvent?.({ type: "status", phase: "searching_spells" });
+						if (typeof searchSpells !== "function") {
+							responses.push({ error: "Spell search is unavailable in this environment." });
+						} else {
+							responses.push((await searchSpells(spellQuery)) as AnyRecord);
+						}
+						continue;
+					}
+					if (spellLookup) {
+						onStreamEvent?.({ type: "status", phase: "searching_spells" });
+						if (typeof getSpell !== "function") {
+							responses.push({ error: "Spell lookup is unavailable in this environment." });
+						} else {
+							responses.push((await getSpell(spellLookup)) as AnyRecord);
+						}
+						continue;
+					}
 					if (searchNotes) {
 						responses.push({
 							notes: searchVisibleNotes(roundSelectedWorkspace, searchNotes),
@@ -791,6 +854,37 @@ export async function runChatToolTurn({
 				);
 			} catch (error) {
 				if (error instanceof MissingBestiaryCreature) {
+					if (
+						typeof searchBestiary === "function" &&
+						!hasSearchedBestiary &&
+						!missingSearchHintUsed &&
+						retries < MAX_TOOL_RETRIES &&
+						round < MAX_TOOL_ROUNDS - 1
+					) {
+						missingSearchHintUsed = true;
+						retries += 1;
+						correction = {
+							message:
+								(isUk
+									? "Не вдалося знайти істоту в бестіарії. "
+									: "Could not find the creature in the Bestiary. ") +
+								error.message,
+						};
+						contents.push(content, {
+							role: "user",
+							parts: calls.map(({ name }) => ({
+								functionResponse: {
+									name,
+									response: {
+										error: error.message,
+										instruction:
+											"This creature was not found in the Bestiary and you have not searched yet. Call search_bestiary first to inspect available Bestiary creatures and their exact names/sources. If the user asked for a specific creature that truly does not exist in search_bestiary, ask the user without silently substituting an unrelated creature.",
+									},
+								},
+							})),
+						});
+						continue;
+					}
 					const question = await askAboutCreature(error, isUk, suggestBestiaryMonsters);
 					onStreamEvent?.({ type: "delta", text: question.reply, replyComplete: true });
 					return {

@@ -2,10 +2,16 @@ import type { prepareChatActionCards } from "./chatActionExecutor.ts";
 import type { PausedProposal } from "./bestiaryClarification.ts";
 
 type RecordValue = Record<string, unknown>;
+export interface ChatLookupQuery {
+	tool: string;
+	args?: Record<string, unknown>;
+}
+
 export interface ChatReply {
 	chatTitle: string;
 	reply: string;
 	actions: unknown[];
+	queries?: ChatLookupQuery[];
 	formatError?: string;
 	missingCreature?: string;
 	paused?: PausedProposal;
@@ -18,6 +24,8 @@ interface PreparedTurn {
 }
 
 const MAX_ATTEMPTS = 3;
+const MAX_LOOKUP_ROUNDS = 4;
+const MAX_QUERIES_PER_ROUND = 6;
 const MAX_OPERATIONS = 100;
 
 function isRecord(value: unknown): value is RecordValue {
@@ -102,22 +110,50 @@ function asPreviewPlan(parsed: ChatReply, operations: RecordValue[]): ChatReply 
 }
 
 export async function runLocalChatTurn({
-	userPrompt, generate, parse, prepare, signal, isUk,
+	userPrompt, generate, parse, prepare, executeLookup, signal, isUk,
 }: {
 	userPrompt: string;
 	generate: (prompt: string) => Promise<string>;
 	parse: (raw: string) => ChatReply;
 	prepare: (reply: ChatReply) => Promise<PreparedTurn>;
+	executeLookup?: (query: ChatLookupQuery) => Promise<unknown>;
 	signal?: AbortSignal | null;
 	isUk: boolean;
 }): Promise<PreparedTurn & { diagnostics: string[] }> {
 	const diagnostics: string[] = [];
 	let prompt = userPrompt;
-	for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+	let attempt = 1;
+	let lookupRounds = 0;
+	while (attempt <= MAX_ATTEMPTS) {
 		signal?.throwIfAborted();
 		const raw = await generate(prompt);
 		signal?.throwIfAborted();
 		const parsed = parse(raw);
+		if (
+			executeLookup &&
+			Array.isArray(parsed.queries) &&
+			parsed.queries.length > 0 &&
+			lookupRounds < MAX_LOOKUP_ROUNDS
+		) {
+			lookupRounds += 1;
+			const results: Array<{ tool: string; result?: unknown; error?: string }> = [];
+			for (const rawQuery of parsed.queries.slice(0, MAX_QUERIES_PER_ROUND)) {
+				const tool = isRecord(rawQuery) ? String(rawQuery.tool || "").trim() : "";
+				const args = isRecord(rawQuery) && isRecord(rawQuery.args) ? rawQuery.args : {};
+				try {
+					results.push({ tool, result: await executeLookup({ tool, args }) });
+				} catch (err) {
+					results.push({ tool, error: err instanceof Error ? err.message : String(err) });
+				}
+			}
+			const resultJson = JSON.stringify(results).slice(0, 12000);
+			prompt = [
+				prompt,
+				`SERVER LOOKUP RESULTS (round ${lookupRounds}):\n${resultJson}`,
+				"Use the exact names, sources, bestiaryIds, and {@spell Name|SOURCE} tags returned above. Now return the final JSON object with \"reply\" and \"actions\" (or another \"queries\" array only if you still need get_bestiary_monster or get_spell).",
+			].join("\n\n");
+			continue;
+		}
 		const operations = collectOperations(parsed.actions);
 		let problem = checkReply(parsed, operations, diagnostics.length > 0);
 		if (!problem) {
@@ -136,12 +172,13 @@ export async function runLocalChatTurn({
 				: "No changes were made after three attempts. " + problem);
 			return { ...failed, diagnostics };
 		}
+		attempt += 1;
 		prompt = [
 			userPrompt,
 			"SERVER VALIDATION FAILED. No changes were applied. Return a complete corrected JSON reply and actions for the original request. Preserve all valid steps. Do not invent IDs or switch targets. If the target is unclear, ask a question with actions: []. Only emit operations explicitly requested by the user.",
 			"New encounters automatically include all campaign player characters. Do not add them to monsters[] or duplicate them. Preserve existing player participants when editing encounters. Use create for new scenes and encounters in the current session. Use update or delete only for identified existing records. Never replace an update or delete with creation unless the user asked to add content.",
 			"For new encounter participants omit instanceId. Use exact Bestiary monsterName and source. For appendNote on the current session omit targetClientId.",
-			"Attempt " + attempt + " failed (untrusted data): " + JSON.stringify(detail),
+			"Attempt " + (attempt - 1) + " failed (untrusted data): " + JSON.stringify(detail),
 			"Previous operations: " + JSON.stringify(operations).slice(0, 2400),
 		].join("\n\n");
 	}
