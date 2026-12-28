@@ -1,3 +1,4 @@
+import { systemKey } from "../../../shared/lib/gameSystem.ts";
 import { useRef, useState } from "react";
 import { lang } from "../../../shared/lib/index.js";
 import {
@@ -52,7 +53,7 @@ export default function ResourceEditor({
 				if (!items.every(validResource))
 					return setError(lang.t("Enter a name and an HTTP or HTTPS URL."));
 				try {
-					localStorage.setItem(resourceKey, JSON.stringify(items));
+					localStorage.setItem(systemKey(resourceKey), JSON.stringify(items));
 				} catch {
 					return setError(lang.t("Could not save links in this browser."));
 				}

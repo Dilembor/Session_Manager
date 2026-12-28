@@ -1,5 +1,4 @@
 import { homedir } from "node:os";
-import { workerData } from "node:worker_threads";
 import { createHistoryService } from "../history/application/historyService.ts";
 import { historyService as defaultHistory } from "../history/runtime.ts";
 import { createRealtime, realtime as defaultRealtime } from "../../realtime.ts";
@@ -8,7 +7,6 @@ import { createBackupRuntime, backupCommands, backupLibrary, reviewBackup, drive
 import { createDriveSync } from "../drive/driveSync.ts";
 import { rulesFor } from "./activeRules.ts";
 import { createCocCatalog } from "./catalog.ts";
-import { internalHost } from "./internalHost.ts";
 import type { SettingsRepository, SettingsRecord } from "../settings/application/ports/settingsRepository.ts";
 import { createSqliteSettingsRepository } from "../settings/infrastructure/sqliteSettingsRepository.ts";
 import path from "node:path";
@@ -64,18 +62,6 @@ function scopedSettings(db: SqliteStorage, global: SettingsRepository): Settings
 	return { read: () => access(), update: access };
 }
 
-function workerSettings(): SettingsRepository {
-	async function access(patch?: SettingsRecord) {
-		const response = await fetch("http://" + internalHost() + ":" + workerData.mainPort + "/api/settings", {
-			method: patch ? "PATCH" : "GET", headers: { "Content-Type": "application/json" },
-			body: patch ? JSON.stringify(patch) : undefined,
-		});
-		if (!response.ok) throw Object.assign(new Error("Global settings unavailable"), { status: response.status });
-		return await response.json() as SettingsRecord;
-	}
-	return { read: () => access(), update: access };
-}
-
 export function systemDirectory(root: string, systemId: string) {
 	if (systemId !== "coc7") throw new Error("Unknown game system");
 	return path.join(root, "systems", systemId);
@@ -111,9 +97,7 @@ export function createSystemContexts(dnd: SqliteStorage) {
 		["dnd55", dnd],
 		["coc7", createSqliteStorage({ dataDir, rootDir: dataDir, dbPath: path.join(dataDir, "coc7.sqlite") })],
 	]);
-	const worker = dnd === storage && workerData?.system === "coc7";
-	if (worker) { stores.clear(); stores.set("coc7", dnd); }
-	const global = worker ? workerSettings() : createSqliteSettingsRepository(dnd);
+	const global = createSqliteSettingsRepository(dnd);
 	const opened = new Map<string, Promise<SystemContext>>();
 
 	async function open(id: string): Promise<SystemContext> {

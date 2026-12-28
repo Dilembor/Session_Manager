@@ -1516,7 +1516,7 @@ await run("recovered read APIs forward cancellation options", async () => {
 			true,
 		);
 		const customCall = calls.find((call) =>
-			call.url.startsWith("/api/bestiary/custom?"),
+			call.url.startsWith("/api/systems/dnd55/bestiary/custom?"),
 		);
 		assert.equal(customCall.options.cache, "no-store");
 		const customHeaders = new Headers(customCall.options.headers);
@@ -14664,7 +14664,7 @@ await run(
 			assert.equal(creationEvents.length, 3);
 			assert.deepEqual(creationEvents[0].slice(0, 2), [
 				"create",
-				"/api/campaigns/demo/entities/npc",
+				"/api/systems/dnd55/campaigns/demo/entities/npc",
 			]);
 			assert.deepEqual(creationEvents[1], ["refresh"]);
 			assert.deepEqual(creationEvents[2], ["selected", "created"]);
@@ -29616,7 +29616,7 @@ await run("rules link previews preserve creature and reference metadata", async 
 			kind: "creature",
 			title: "Мімік",
 			meta: "Monster Manual • monstrosity • CR 2",
-			imageSrc: "/api/bestiary/tokens/MM/%D0%9C%D1%96%D0%BC%D1%96%D0%BA.webp",
+			imageSrc: "/api/systems/dnd55/bestiary/tokens/MM/%D0%9C%D1%96%D0%BC%D1%96%D0%BA.webp",
 			ac: 12,
 			hp: "variable",
 		},
@@ -40826,7 +40826,7 @@ await run("AI response helpers manage custom monster draft resources", () => {
 	});
 	assert.equal(
 		withToken.changes.resources[1].after.imageUrl,
-		"/api/bestiary/tokens/MM/Wolf.webp",
+		"/api/systems/dnd55/bestiary/tokens/MM/Wolf.webp",
 	);
 	assert.equal(
 		withToken.changes.resources[1].after.originalBestiaryName,
@@ -40870,7 +40870,7 @@ await run("AI response helpers manage custom monster draft resources", () => {
 	});
 	assert.equal(
 		encodedToken.changes.resources[0].after.imageUrl,
-		"/api/bestiary/tokens/M%20M/Dire%20Wolf.webp",
+		"/api/systems/dnd55/bestiary/tokens/M%20M/Dire%20Wolf.webp",
 	);
 	const normalizedToken = addSourceMonsterImageToDraft(explicitTokenEntry, {
 		name: 'Iarno "Glasstaff" Albrek',
@@ -40878,7 +40878,7 @@ await run("AI response helpers manage custom monster draft resources", () => {
 	});
 	assert.equal(
 		normalizedToken.changes.resources[0].after.imageUrl,
-		"/api/bestiary/tokens/PaBTSO/Iarno%20Glasstaff%20Albrek.webp",
+		"/api/systems/dnd55/bestiary/tokens/PaBTSO/Iarno%20Glasstaff%20Albrek.webp",
 	);
 	const existingTokenEntry = {
 		id: "existing-token",
@@ -47363,7 +47363,7 @@ await run("MonsterStatBlockModel formats combat data", () => {
 	assert.equal(model.alignment, "Chaotic Evil");
 	assert.equal(model.ac.val, 13);
 	assert.equal(model.hp.val, 15);
-	assert.match(model.localTokenSrc, /\/api\/bestiary\/tokens\/MM\/Orc\.webp$/);
+	assert.match(model.localTokenSrc, /\/api\/systems\/dnd55\/bestiary\/tokens\/MM\/Orc\.webp$/);
 
 	const normalizedTokenModel = new MonsterStatBlockModel({
 		name: 'Iarno "Glasstaff" Albrek',
@@ -47371,7 +47371,7 @@ await run("MonsterStatBlockModel formats combat data", () => {
 	});
 	assert.equal(
 		normalizedTokenModel.localTokenSrc,
-		"/api/bestiary/tokens/PaBTSO/Iarno%20Glasstaff%20Albrek.webp",
+		"/api/systems/dnd55/bestiary/tokens/PaBTSO/Iarno%20Glasstaff%20Albrek.webp",
 	);
 	assert.equal(
 		new MonsterStatBlockModel({ name: "Môrgæn", source: "AI" })

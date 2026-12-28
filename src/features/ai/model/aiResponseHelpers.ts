@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 import type {
 	AiChangeSummary,
 	AiHistoryEntry,
@@ -136,7 +137,7 @@ function buildMonsterTokenImageUrl(source: string, name: string): string {
 	const tokenSource = getBestiaryTokenSource(source);
 	const tokenName = getBestiaryTokenName(name);
 	return tokenSource && tokenName
-		? `/api/bestiary/tokens/${encodeURIComponent(tokenSource)}/${encodeURIComponent(tokenName)}.webp`
+		? `${systemApi("/bestiary/tokens/")}${encodeURIComponent(tokenSource)}/${encodeURIComponent(tokenName)}.webp`
 		: "";
 }
 

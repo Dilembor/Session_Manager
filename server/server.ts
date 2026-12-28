@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { recoverPendingChatPlans } from "./aiResponseHistoryService.ts";
 
-import { coc, mountSystems, notifyReady } from "./modules/gameSystems/runtime.ts";
+import { systems } from "../shared/game-systems/registry.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,10 +25,29 @@ const DIST_DIR = path.join(currentDir, "..", "dist");
 
 app.use(express.json({ limit: "64mb" }));
 app.use(express.urlencoded({ extended: true }));
-mountSystems(app, PORT);
-const context = await systemContexts.open(coc ? "coc7" : "dnd55");
-mountLibrary(app, context);
-const { drive, backupLibrary, realtime } = context;
+const manifests = systems.list().map(system => system.manifest);
+const contexts = await Promise.all(manifests.map(({ id }) => systemContexts.open(id)));
+const libraries = new Map(contexts.map(context => {
+	const library = express();
+	mountLibrary(library, context);
+	return [context.systemId, library] as const;
+}));
+app.get("/api/systems", (_req, res) => { res.set("Cache-Control", "no-store").json(manifests); });
+app.get("/api/game-system", (_req, res) => { res.json({ id: "dnd55" }); });
+app.use("/api/systems/:systemId", (req, res, next) => {
+	const library = libraries.get(req.params.systemId);
+	if (!library) return res.sendStatus(404);
+	// Domain history, paths and realtime events use library-relative URLs.
+	const localUrl = "/api" + req.url;
+	req.originalUrl = localUrl;
+	req.url = localUrl;
+	library(req, res, error => {
+		if (error) return next(error);
+		res.sendStatus(404);
+	});
+});
+// Legacy clients and the registered OAuth callback keep their original URLs.
+app.use(libraries.get("dnd55")!);
 
 app.use(express.static(DIST_DIR));
 
@@ -73,17 +92,27 @@ import { modelLibrary } from "./modules/ai/application/modelLibraryCommands.ts";
 
 Promise.resolve()
 	.then(() =>
-		coc ? undefined : recoverPendingChatPlans((error) => console.error(error.message)),
+		recoverPendingChatPlans((error) => console.error(error.message)),
 	)
 	.then(() => {
-		if (!coc) modelLibrary();
+		modelLibrary();
 		const server = http.createServer(app);
-		realtime.setupRealtime(server, (coc || PORT === 5000) ? drive : undefined);
+		const routes = new Set(["/api/sync"]);
+		for (const context of contexts) {
+			const endpoint = "/api/systems/" + context.systemId + "/sync";
+			routes.add(endpoint);
+			context.realtime.setupRealtime(server, PORT === 5000 ? context.drive : undefined,
+				context.systemId === "dnd55" ? [endpoint, "/api/sync"] : [endpoint]);
+		}
+		server.on("upgrade", (req, socket) => {
+			if (!routes.has((req.url || "").split("?")[0])) socket.destroy();
+		});
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
-			notifyReady(PORT);
-			backupLibrary.start();
-			if (coc || PORT === 5000) void drive.start("startup");
+			for (const { backupLibrary, drive } of contexts) {
+				backupLibrary.start();
+				if (PORT === 5000) void drive.start("startup");
+			}
 			console.log(`Server running on http://${host}:${PORT}`);
 		});
 	})

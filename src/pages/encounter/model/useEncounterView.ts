@@ -1,3 +1,4 @@
+import { systemBase, systemKey } from "../../../shared/lib/gameSystem.ts";
 import { useEncounterRules } from "../../../shared/ui/index.js";
 import { applyRecharge, rechargeTargets, resetTurnResources, type Board, type RechargeTarget } from "./board.ts";
 import {
@@ -133,7 +134,7 @@ export default function useEncounterView(): EncounterViewModel {
 	const encounterId = activeEncounterId ?? "";
 	const catalog = Boolean(catalogTemplateId);
 	const scratch = !catalog && campaign.slug === "" && encounterId === "dm-screen";
-	const draftKey = "dm.scratch";
+	const draftKey = systemKey("dm.scratch");
 	const past = useRef<EncounterViewState[]>([]),
 		future = useRef<EncounterViewState[]>([]);
 	const handleBack = useCallback(
@@ -147,7 +148,7 @@ export default function useEncounterView(): EncounterViewModel {
 					navigateToCatalog();
 					return;
 				}
-				location.assign("/");
+				location.assign(systemBase() + "/");
 				return;
 			}
 			navigateToSession(campaign.slug, sessionId);

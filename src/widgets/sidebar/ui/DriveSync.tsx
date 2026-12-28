@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 import { activeManifest } from "../../../shared/lib/gameSystem.ts";
 import BackupLibrary from "./BackupLibrary.tsx";
 import { formatBytes, lang } from "../../../shared/lib/index.js";
@@ -33,7 +34,7 @@ type Status = {
 	redirectUri?: string;
 };
 async function request<T = Status>(action: string, data: object = {}): Promise<T> {
-	const response = await fetch("/api/drive/" + action, {
+	const response = await fetch(systemApi("/drive/") + action, {
 		method: "POST",
 		headers: { "Content-Type": "application/json", "X-DnD": "1" },
 		body: JSON.stringify(data),

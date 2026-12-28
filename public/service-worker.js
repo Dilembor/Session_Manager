@@ -1,5 +1,5 @@
-const CACHE_NAME = "prm-api-cache-v2";
-const REFERENCE_PATH = /^\/api\/(?:bestiary|spells)\/(?:all|sources|legendarygroups)$/;
+const CACHE_NAME = "prm-api-cache-v3";
+const REFERENCE_PATH = /^\/api\/systems\/[a-z][a-z0-9-]*\/(?:bestiary|spells)\/(?:all|sources|legendarygroups)$/;
 
 const ONE_WEEK = 7 * 24 * 60 * 60 * 1000;
 

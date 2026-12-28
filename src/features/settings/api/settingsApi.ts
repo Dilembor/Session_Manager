@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 import { request } from "../../../shared/api/index.ts";
 
 export type SettingsPayload = Record<string, unknown>;
@@ -207,7 +208,7 @@ export const settingsApi = {
 		signal?: AbortSignal;
 		onState: (state: DatabaseUpdateState) => void;
 	}): Promise<void> => {
-		const response = await fetch("/api/settings/database/update/stream", {
+		const response = await fetch(systemApi("/settings/database/update/stream"), {
 			method: "GET",
 			headers: {
 				Accept: "text/event-stream",

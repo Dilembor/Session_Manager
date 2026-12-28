@@ -1,4 +1,3 @@
-import { workerData } from "node:worker_threads";
 import zlib from "node:zlib";
 import type { HttpError } from "../../../shared/types.ts";
 import type { BackupRepository } from "./ports/backupRepository.ts";
@@ -19,7 +18,7 @@ export function normalizeImportStrategy(strategy: unknown): ImportStrategy {
 		: "append";
 }
 
-export const defaultSystem: string = workerData?.system ?? "dnd55";
+export const defaultSystem: string = "dnd55";
 
 export function tagJsonBundle<T>(bundle: T, systemId = defaultSystem) {
 	return systemId !== "dnd55" ? { ...bundle, gameSystem: systemId } : bundle;

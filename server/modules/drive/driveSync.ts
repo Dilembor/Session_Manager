@@ -1,6 +1,5 @@
 import { internalHost } from "../gameSystems/internalHost.ts";
 import { checkArchiveSystem } from "../backups/application/backupCommands.ts";
-import { workerData } from "node:worker_threads";
 import {
 	archiveImages,
 	hash,
@@ -46,7 +45,7 @@ type VersionRequest = {
 	replacement?: string;
 	nonce?: string;
 };
-export function createDriveSync({ system, profileRoot, accountRoot = profileRoot, mainPort = Number(process.env.PORT || 5000) }: { system: string; profileRoot: string; accountRoot?: string; mainPort?: number }) {
+export function createDriveSync({ system, profileRoot, accountRoot = profileRoot }: { system: string; profileRoot: string; accountRoot?: string }) {
 	let storage: SqliteStorage;
 	let reader: typeof syncImageReader;
 	let token: { key: string; value: string; until: number } | null = null;
@@ -81,10 +80,10 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 	const folderQuery = "mimeType='application/vnd.google-apps.folder' and appProperties has { key='" + syncKey + "' and value='v1' }";
 	const archiveKey = coc ? "prmCoc7Archive" : "prmArchive";
 	const port = Number(process.env.PORT || 5000);
-	const origin = "http://localhost:" + (coc ? mainPort : port);
+	const origin = "http://localhost:" + port;
 	const hosts = ["localhost", "127.0.0.1", "[::1]", internalHost()];
 	const origins = new Set(
-		hosts.flatMap((host) => [port, coc ? 3100 : 3000].map((p) => "http://" + host + ":" + p)),
+		hosts.flatMap((host) => [port, 3000].map((p) => "http://" + host + ":" + p)),
 	);
 	const redirect_uri = origin + "/api/drive/callback";
 	function library() {
@@ -252,24 +251,16 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 			}
 		});
 	}
-	// Keep the registered OAuth callback and pending state on the main runtime.
-	if (coc) router.post(["/login", "/disconnect"], async (req,res,next) => {
-		try {
-			if (running || scanning) throw Error("Sync in progress.");
-			const host = internalHost();
-			const base = "http://" + host + ":" + mainPort;
-			const result = await fetch(base + "/api/drive" + req.path, {
-				method:"POST", redirect:"error",
-				headers:{"Content-Type":"application/json", "X-DnD":"1", Origin:base},
-				body:JSON.stringify({...req.body, cocOrigin:req.headers.origin}),
-			});
-			if (result.ok && req.path === "/disconnect") {
-				token = catalogue = review = versions = null;
-				dirty = failed = false;
-				message = conflict = exitError = "";
-			}
-			res.status(result.status).type(result.ok ? "json" : "text").send(await result.text());
-		} catch (err) { next(err); }
+	if (coc) router.post(["/login", "/disconnect"], (req, res, next) => {
+		if (running || scanning) return next(Error("Sync in progress."));
+		res.locals.system = system;
+		if (req.path === "/disconnect") res.once("finish", () => {
+			if (res.statusCode !== 200) return;
+			token = catalogue = review = versions = null;
+			dirty = failed = false;
+			message = conflict = exitError = "";
+		});
+		drive.router(req, res, next);
 	});
 	route("post", "login", async (req, res) => {
 		const { client_id, client_secret } = req.body;
@@ -278,9 +269,7 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 		const state = crypto.randomBytes(32).toString("hex");
 		const code_verifier = crypto.randomBytes(48).toString("base64url");
 		pending = {
-			returnOrigin: hosts.some(host => req.body.cocOrigin === "http://" + host + ":" +
-				(Number(process.env.PRM_COC_PORT) || (port > 65000 ? port - 100 : port + 100)))
-				? req.body.cocOrigin : req.headers.origin,
+			returnOrigin: req.headers.origin + "/systems/" + (res.locals.system || system),
 			state,
 			code_verifier,
 			client_id,
@@ -1334,5 +1323,5 @@ export function createDriveSync({ system, profileRoot, accountRoot = profileRoot
 	});
 	return { cloudBackups, configure, router, start, markDirty, waitForSync };
 }
-export const drive = createDriveSync({ system: workerData?.system ?? "dnd55", profileRoot: process.env.LOCALAPPDATA || homedir(), accountRoot: workerData?.accountRoot, mainPort: workerData?.mainPort });
+export const drive = createDriveSync({ system: "dnd55", profileRoot: process.env.LOCALAPPDATA || homedir() });
 export const { cloudBackups, configure, router, start, markDirty, waitForSync } = drive;

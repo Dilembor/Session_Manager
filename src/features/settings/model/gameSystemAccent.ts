@@ -7,7 +7,7 @@ let temporary: boolean | undefined;
 function read() {
 	if (temporary !== undefined) return temporary;
 	try {
-		// The two local ports share this preference, but not browser storage.
+		// Keep the shared preference from earlier installations.
 		const preference = document.cookie.split("; ").find(item => item.startsWith(key + "="));
 		if (preference) return preference !== key + "=false";
 		return localStorage.getItem(key) !== "false";

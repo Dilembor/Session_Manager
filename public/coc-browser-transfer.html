@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk">
+<meta charset="utf-8">
+<title>CoC • Перенесення налаштувань</title>
+<h1>Перенесення налаштувань CoC</h1>
+<p>Збережіть файл на старому порту й відкрийте його на новому. Наявні значення залишаться без змін.</p>
+<button hidden>Зберегти файл</button>
+<input hidden type="file" accept=".json">
+<p role="status"></p>
+<a>Відкрити CoC</a>
+<script>
+const target = 0;
+const button = document.querySelector("button");
+const input = document.querySelector("input");
+const link = document.querySelector("a");
+const message = document.querySelector("[role=status]");
+const keys = new Map(["dm.scratch", "prm.sidebar.resources", "prm.imageGallery.itemSize"].map(key => [key, "prm.coc7." + key]));
+for (const key of ["prm.coc7.references.v1", "prm.coc7.conditions.v1"]) keys.set(key, key);
+function destination(key) {
+	return key.startsWith('prm.token.["coc7",') ? key : keys.get(key);
+}
+if (target) {
+	button.hidden = false;
+	link.href = location.protocol + "//" + location.hostname + ":" + target + "/coc-browser-transfer.html";
+	link.textContent = "Перейти до імпорту";
+	button.onclick = () => {
+		const items = Object.fromEntries(Object.entries(localStorage).filter(([key]) => destination(key)));
+		const a = document.createElement("a");
+		a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, items })], {type:"application/json"}));
+		a.download = "prm-coc7.json";
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+	};
+} else {
+	link.href = "/systems/coc7/";
+	input.hidden = false;
+	input.onchange = async () => {
+		try {
+			const data = JSON.parse(await input.files[0].text());
+			if (data.version !== 1 || !data.items || typeof data.items !== "object") throw Error();
+			let count = 0;
+			for (const [key, value] of Object.entries(data.items)) {
+				const name = destination(key);
+				if (!name || typeof value !== "string" || localStorage.getItem(name) !== null) continue;
+				localStorage.setItem(name, value.replaceAll("/api/images/", "/api/systems/coc7/images/"));
+				count++;
+			}
+			message.textContent = "Перенесено " + count;
+		} catch { message.textContent = "Не вдалося завершити імпорт. Перевірте файл і доступне місце."; }
+	};
+}
+</script>
+</html>

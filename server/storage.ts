@@ -1,4 +1,3 @@
-import { workerData } from "node:worker_threads";
 import path from "node:path";
 import { migrateLegacyJsonToSqlite, type MigrationReceipt } from "./db/migrateFromJson.ts";
 import { initializeSchema } from "./db/schema.ts";
@@ -515,8 +514,7 @@ export type SqliteStorage = {
 const defaultDataDir = process.env.PRM_DATA_DIR || path.join(ROOT_DIR, "data");
 export const storage: SqliteStorage = createSqliteStorage({
 	dataDir: defaultDataDir,
-	dbPath: workerData?.system === "coc7" ? path.join(defaultDataDir, "coc7.sqlite") : undefined,
-	rootDir: workerData?.system === "coc7" ? defaultDataDir : ROOT_DIR,
+	rootDir: ROOT_DIR,
 });
 
 export default storage;

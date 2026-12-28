@@ -1,3 +1,4 @@
+import { systemBase } from "../../../shared/lib/gameSystem.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { lang, makeDomId } from "../../../shared/lib/index.js";
@@ -81,7 +82,7 @@ export default function SidebarCampaignSection({
 				campaign.slug,
 			)}
 			active={activeCampaignId === campaign.slug}
-			href={`/campaign/${encodeURIComponent(campaign.slug)}`}
+			href={`${systemBase()}/campaign/${encodeURIComponent(campaign.slug)}`}
 			onClick={() => {
 				setOpen(false);
 				onSelectCampaign(campaign.slug);

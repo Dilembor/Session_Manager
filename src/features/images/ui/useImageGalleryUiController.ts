@@ -1,3 +1,4 @@
+import { systemKey } from "../../../shared/lib/gameSystem.ts";
 import React from "react";
 import type ReactList from "react-list";
 
@@ -147,7 +148,7 @@ function readStoredGalleryItemSize(): number {
 	if (typeof window === "undefined") return GALLERY_ITEM_SIZE_DEFAULT;
 	try {
 		return normalizeGalleryItemSize(
-			window.localStorage.getItem(GALLERY_ITEM_SIZE_STORAGE_KEY),
+			window.localStorage.getItem(systemKey(GALLERY_ITEM_SIZE_STORAGE_KEY)),
 		);
 	} catch {
 		return GALLERY_ITEM_SIZE_DEFAULT;
@@ -157,7 +158,7 @@ function readStoredGalleryItemSize(): number {
 function writeStoredGalleryItemSize(size: number): void {
 	if (typeof window === "undefined") return;
 	try {
-		window.localStorage.setItem(GALLERY_ITEM_SIZE_STORAGE_KEY, String(size));
+		window.localStorage.setItem(systemKey(GALLERY_ITEM_SIZE_STORAGE_KEY), String(size));
 	} catch {
 		// Ignore localStorage quota or privacy-mode errors
 	}

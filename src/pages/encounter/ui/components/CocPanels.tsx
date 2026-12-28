@@ -1,3 +1,4 @@
+import { systemApi } from "../../../../shared/lib/gameSystem.ts";
 import { withQuickRules, QuickRule, QuickSection, quickSections, quickCost, spellRows, type GrimoireSpell, DamageTable, RuleText, TermContext, buildTerms, type Entry, WeaponTable,  combatRules, CocRollTable, referenceTable, conditions, CocFlowcharts } from "../../../../widgets/rules-reference-modal/index.js";
 import { Icon } from "../../../../shared/ui/index.js";
 import cards from "../../../../../shared/cocQuickRules.json";
@@ -16,7 +17,7 @@ type Skill = Row & {entries:string[];base:string};
 type Item = {kind:string;name:string;data:Record<string,unknown>};
 
 async function loadRows(signal:AbortSignal) {
-	const response = await fetch("/api/coc7/reference",{signal});
+	const response = await fetch(systemApi("/coc7/reference"),{signal});
 	if (!response.ok) throw Error("CoC reference unavailable");
 	const {rules,skills,spells}:{spells?:GrimoireSpell[];rules:Row[];skills:{skill:Skill[]}} = await response.json();
 	const uk = lang.getLanguage()==="uk";

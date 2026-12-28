@@ -57,7 +57,7 @@ function resolveImagePathname(imageUrl: string, baseOrigin?: string): string {
 }
 
 function getImagePathParts(imageUrl: string, baseOrigin?: string): string[] {
-	return resolveImagePathname(imageUrl, baseOrigin).split("/").filter(Boolean);
+	return resolveImagePathname(imageUrl, baseOrigin).replace(/^\/api\/systems\/[^/]+\//, "/api/").split("/").filter(Boolean);
 }
 
 function hasImageGalleryApiPrefix(parts: readonly string[]): boolean {

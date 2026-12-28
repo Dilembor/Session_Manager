@@ -1,3 +1,4 @@
+import { systemBase } from "../../shared/lib/gameSystem.ts";
 import { useSyncExternalStore } from "react";
 import {
 	SET_LANGUAGE,
@@ -212,7 +213,7 @@ export function navigateTo(
 ): void {
 	const url = buildNavigationUrl(slug, fileName, encounterId);
 	if (openInNewTab) {
-		window.open(url, "_blank");
+		window.open(systemBase() + url, "_blank");
 		return;
 	}
 	appStore.dispatch(
@@ -230,8 +231,8 @@ export function navigateTo(
 	if (routerNavigate) {
 		routerNavigate(url, { replace });
 	} else if (replace) {
-		window.history.replaceState({}, "", url);
+		window.history.replaceState({}, "", systemBase() + url);
 	} else {
-		window.history.pushState({}, "", url);
+		window.history.pushState({}, "", systemBase() + url);
 	}
 }

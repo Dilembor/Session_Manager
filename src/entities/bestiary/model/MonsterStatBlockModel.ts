@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 ﻿import {
 	getBestiaryTokenName,
 	getBestiaryTokenSource,
@@ -275,7 +276,7 @@ export default class MonsterStatBlockModel {
 	}
 
 	get localTokenSrc() {
-		return `/api/bestiary/tokens/${encodeURIComponent(getBestiaryTokenSource(this.monster.source))}/${this.encodedImageName}.webp`;
+		return `${systemApi("/bestiary/tokens/")}${encodeURIComponent(getBestiaryTokenSource(this.monster.source))}/${this.encodedImageName}.webp`;
 	}
 
 	get externalTokenSrc() {

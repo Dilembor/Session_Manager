@@ -1,3 +1,4 @@
+import { systemApi } from "../../../shared/lib/gameSystem.ts";
 import { withQuickRules } from "../model/quickRules.ts";
 import { QuickRule, QuickSection, quickCost, sections } from "./QuickRule.tsx";
 import { compareSpells, spellRows, type GrimoireSpell } from "../model/cocSpells.ts";
@@ -111,7 +112,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		Promise.all([bestiaryApi.getBestiaryData("all",{signal:ctrl.signal}),bestiaryApi.getCustomBestiaryData({signal:ctrl.signal})])
 			.then(groups=>{if(!ctrl.signal.aborted) setCreatures(groups.flat().filter(m=>m!=null).map(m=>({tab:"bestiary",name:m.name,en:String(m.type||""),uk:String(m.type||"")})));})
 			.catch(()=>{ /* Rule links still work if the bestiary is unavailable. */ });
-		fetch("/api/coc7/reference",{signal:ctrl.signal,cache:"no-store"})
+		fetch(systemApi("/coc7/reference"),{signal:ctrl.signal,cache:"no-store"})
 			.then(res=>{if(!res.ok) throw Error(); return res.json();})
 			.then(({rules,skills,spells}:{spells?:GrimoireSpell[];rules:Rule[];skills:{skill:Skill[]}})=>{
 				setRows([...combatRules(rules),...spellRows(spells),...skills.skill.map(s=>({

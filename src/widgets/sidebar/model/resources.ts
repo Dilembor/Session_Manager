@@ -1,3 +1,4 @@
+import { systemKey } from "../../../shared/lib/gameSystem.ts";
 export const resourceIcons = [
 	"star",
 	"book",
@@ -83,7 +84,7 @@ export function validResource(item: Resource) {
 
 export function readResources(key = storageKey, fallback: Resource[] = defaults): Resource[] {
 	try {
-		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+		const saved = JSON.parse(localStorage.getItem(systemKey(key)) ?? "null");
 		if (Array.isArray(saved))
 			return saved
 				.filter(validResource)

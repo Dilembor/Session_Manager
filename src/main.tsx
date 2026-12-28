@@ -1,5 +1,5 @@
 import { GameSystemProvider, loadGameSystem } from "./app/game-systems/GameSystemProvider.tsx";
-import { initializeSystem } from "./shared/lib/gameSystem.ts";
+import { initializeSystem, systemBase } from "./shared/lib/gameSystem.ts";
 import { Suspense } from "react";
 import { DatabaseStartup } from "./features/settings/index.js";
 import ReactDOM from "react-dom/client";
@@ -16,10 +16,9 @@ const removeInterfaceSounds = installInterfaceSounds();
 if (import.meta.hot) import.meta.hot.dispose(removeInterfaceSounds);
 
 void initializeSystem().then(async id => {
-	if (!id) return;
 	const system = await loadGameSystem(id);
 	ReactDOM.createRoot(root).render(
-		<BrowserRouter>
+		<BrowserRouter basename={systemBase()}>
 			<Suspense fallback={<p>{lang.t("Loading...")}</p>}>
 				<DatabaseStartup>
 					<GameSystemProvider system={system}>

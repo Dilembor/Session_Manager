@@ -1,3 +1,4 @@
+import { systemApi } from "../../shared/lib/gameSystem.ts";
 import {
 	dataSyncReceivedAction,
 	refreshEntitiesAction,
@@ -43,7 +44,7 @@ function getSyncClientId() {
 
 function getSyncUrl() {
 	const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-	const url = new URL(`${protocol}//${window.location.host}/api/sync`);
+	const url = new URL(`${protocol}//${window.location.host}${systemApi("/sync")}`);
 	url.searchParams.set("client", getSyncClientId());
 	return url.toString();
 }

@@ -68,7 +68,7 @@ export function createRealtime() {
 
 	let markDirty = () => {};
 
-	function setupRealtime(server: http.Server, drive?: { start(mode: "startup" | "exit"): Promise<void>; markDirty(): void }): void {
+	function setupRealtime(server: http.Server, drive?: { start(mode: "startup" | "exit"): Promise<void>; markDirty(): void }, endpoints?: string[]): void {
 		markDirty = drive?.markDirty ?? (() => {});
 		const tabs = new Set();
 		const managed = !!drive;
@@ -87,7 +87,8 @@ export function createRealtime() {
 		let idleTimer: ReturnType<typeof setTimeout> | undefined;
 		server.on("upgrade", (req: http.IncomingMessage, socket: net.Socket) => {
 			const parsedUrl = new URL(req.url || "/", "http://localhost");
-			if (parsedUrl.pathname !== "/api/sync") {
+			if (endpoints && !endpoints.includes(parsedUrl.pathname)) return;
+			if (!endpoints && parsedUrl.pathname !== "/api/sync") {
 				socket.destroy();
 				return;
 			}

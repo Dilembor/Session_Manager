@@ -18,16 +18,18 @@ async function freePort() {
 test("shared routes keep campaigns, sessions and uploaded images isolated", async () => {
 	const dir = await mkdtemp(path.join(tmpdir(), "prm-routes-"));
 	const port = await freePort();
-	const second = await freePort();
+
 	const child = spawn(process.execPath, ["server/server.ts"], {
 		env: { ...process.env, PRM_HOST:"127.0.0.1", PRM_DATA_DIR:dir, LOCALAPPDATA:dir,
-			PORT:String(port), PRM_COC_PORT:String(second) }, stdio:["ignore","pipe","inherit"],
+			PORT:String(port) }, stdio:["ignore","pipe","inherit"],
 	});
 	const exit = once(child, "exit");
-	const main = "http://127.0.0.1:" + port;
-	const coc = "http://127.0.0.1:" + second;
+	const sockets = [];
+	const origin = "http://127.0.0.1:" + port;
+	const main = origin + "/api/systems/dnd55";
+	const coc = origin + "/api/systems/coc7";
 	async function api(base, url, body, method = "POST") {
-		const res = await fetch(base + "/api/" + url, body === undefined ? {} : {
+		const res = await fetch(base + "/" + url, body === undefined ? {} : {
 			method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body),
 		});
 		if (!res.ok) throw Error(url + ": " + await res.text());
@@ -37,11 +39,12 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		await Promise.race([exit.then(() => {throw Error("Startup failed");}), new Promise(resolve => {
 			child.stdout.on("data", data => { if (String(data).includes("Server running")) resolve(); });
 		})]);
-		assert.equal((await api(main, "game-system?open=coc7")).port, second);
-		assert.equal((await api(coc, "game-system")).id, "coc7");
+		assert.deepEqual((await api(origin, "api/systems")).map(s => s.id), ["dnd55", "coc7"]);
+		assert.equal((await fetch(origin + "/api/systems/unknown/campaigns")).status, 404);
+		assert.equal((await api(origin, "api/game-system")).id, "dnd55");
 		const drive = async (base,action,body={}) => {
-			const res = await fetch(base+"/api/drive/"+action,{method:"POST",headers:{
-				Origin:base,"X-DnD":"1","Content-Type":"application/json",
+			const res = await fetch(base+"/drive/"+action,{method:"POST",headers:{
+				Origin:origin,"X-DnD":"1","Content-Type":"application/json",
 			},body:JSON.stringify(body)});
 			if (!res.ok) throw Error(await res.text());
 			return res.json();
@@ -78,7 +81,7 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		const deepOne = monsters.find(m=>m.name==="Deep One");
 		assert.equal(deepOne.coc7.actions[0].skill,45);
 		for (const path of [deepOne.imageUrl, deepOne.coc7.portrait]) {
-			assert.equal((await fetch(coc + path)).headers.get("content-type"), "image/png");
+			assert.equal((await fetch(coc + path.slice(4))).headers.get("content-type"), "image/png");
 		}
 		const custom = await api(coc, "bestiary/custom", {monster:{
 			name:"Test creature", source:"CUSTOM", type:"Mythos", imageUrl:deepOne.imageUrl, coc7:deepOne.coc7,
@@ -109,15 +112,28 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			assert.deepEqual(await api(coc, url), [], url);
 		}
 		assert.deepEqual(await api(coc, "random-tables"), {tables:[]});
-		assert.equal((await fetch(coc + "/api/settings/database/update", {method:"POST"})).status, 403);
+		assert.equal((await fetch(coc + "/settings/database/update", {method:"POST"})).status, 403);
 		await api(main, "settings", {campaignAiBasePrompts:{arkham:"private"}}, "PATCH");
 		assert.deepEqual((await api(coc, "settings")).campaignAiBasePrompts, {});
 		await api(coc, "settings", {syncSoundEnabled:false}, "PATCH");
 		assert.equal((await api(main,"settings")).syncSoundEnabled, false);
+		const events = await Promise.all([main, coc].map(async base => {
+			const ws = new WebSocket(base.replace("http:", "ws:") + "/sync?client=shared");
+			sockets.push(ws);
+			await once(ws, "message");
+			const changes = [];
+			ws.onmessage = e => changes.push(JSON.parse(e.data));
+			return changes;
+		}));
 		for (const base of [main,coc]) {
 			assert.deepEqual(await api(base, "campaigns"), []);
 			const {slug} = await api(base, "campaigns", {name:"Arkham"});
 			const root = "campaigns/" + slug;
+			await api(base, "campaigns");
+			if (base === main) {
+				assert.ok(events[0].length > 0);
+				assert.equal(events[1].length, 0);
+			} else assert.ok(events[1].length > 0);
 			const people = root + "/entities/characters";
 			const basics = {age:32, motivation:"Truth", description:"Tall", injuries:"Scar", mental:"Anxious", spells:"Ward", occupation:"Reporter", dex:65, hp:12, san:55, luck:0, keySkills:"Listen 60%"};
 			await api(base, people, {firstName:"Jess", ...(base === coc ? basics : {})});
@@ -132,12 +148,12 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			await api(base, root + "/sessions", {name:base === main ? "Castle" : "Harbor", data:{scenes:[],notes:[]}});
 			const form = new FormData();
 			form.append("image", new Blob([base], {type:"image/png"}), "test.png");
-			const upload = await fetch(base + "/api/" + root + "/images/tokens", {method:"POST", body:form});
+			const upload = await fetch(base + "/" + root + "/images/tokens", {method:"POST", body:form});
 			assert.equal(upload.status, 201);
 			const {url} = await upload.json();
-			assert.equal(await (await fetch(base + url)).text(), base);
-			if (base === main) assert.notEqual(await (await fetch(coc + url)).text(), base);
-			else assert.equal(await (await fetch(main + url)).text(), main);
+			assert.equal(await (await fetch(base + url.slice(4))).text(), base);
+			if (base === main) assert.notEqual(await (await fetch(coc + url.slice(4))).text(), base);
+			else assert.equal(await (await fetch(main + url.slice(4))).text(), main);
 		}
 		assert.equal((await api(main,"campaigns/arkham/sessions"))[0].name,"Castle");
 		assert.equal((await api(coc,"campaigns/arkham/sessions"))[0].name,"Harbor");
@@ -145,21 +161,22 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 			const before = await api(to, "export-all");
 			const incoming = await api(from, "export-all");
 			for (const payload of [incoming, [...before, ...incoming], await api(from, "campaigns/arkham/export")]) {
-				const result = await fetch(to + "/api/import-all?strategy=wipe_and_replace", {
+				const result = await fetch(to + "/import-all?strategy=wipe_and_replace", {
 					method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
 				});
 				assert.equal(result.status, 400);
 				assert.deepEqual(await api(to, "export-all"), before);
 			}
-			const archive = await (await fetch(from+"/api/export-all/archive")).blob();
+			const archive = await (await fetch(from+"/export-all/archive")).blob();
 			const form = new FormData();
 			form.append("archive",archive,"backup.prma.gz");
 			for (const target of [from,to]) {
-				const preview = await fetch(target+"/api/backup-library/preview",{method:"POST",headers:{"X-PRM-Backup":"1"},body:form});
+				const preview = await fetch(target+"/backup-library/preview",{method:"POST",headers:{"X-PRM-Backup":"1"},body:form});
 				assert.equal(preview.status,target===from ? 200 : 400,await preview.text());
 			}
 		}
 	} finally {
+		for (const socket of sockets) socket.close();
 		child.kill();
 		await exit;
 		await rm(dir, {recursive:true, force:true, maxRetries:3});

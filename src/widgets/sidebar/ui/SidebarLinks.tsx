@@ -1,3 +1,4 @@
+import { systemBase } from "../../../shared/lib/gameSystem.ts";
 import { useGameManifest } from "../../../shared/ui/index.js";
 import { useLocation, useNavigate } from "react-router";
 import type { MouseEvent, ReactNode } from "react";
@@ -100,7 +101,7 @@ export default function SidebarLinks({
 				icon="swords"
 				label={lang.t(terminology.screen)}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.dmScreen}
-				href={onOpenDmScreen ? "#" : "/encounters"}
+				href={onOpenDmScreen ? "#" : systemBase() + "/encounters"}
 				active={isDmScreenLinkActive}
 				onClick={() => (onOpenDmScreen ? onOpenDmScreen() : navigate("/encounters"))}
 			/>

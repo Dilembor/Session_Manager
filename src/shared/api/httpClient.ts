@@ -1,3 +1,4 @@
+import { systemApi } from "../lib/gameSystem.ts";
 import { lang } from "../lib/localization.js";
 
 declare global {
@@ -11,7 +12,18 @@ export interface HttpRequestError extends Error {
 	data?: unknown;
 }
 
-const API_BASE = "/api";
+// Image references stay portable on disk and in exported archives.
+function mediaPaths(value: unknown): unknown {
+	if (typeof value === "string") return value.replace(/(^|[\s("'=])\/api\/(images|bestiary\/tokens|coc7)\//g,
+		(_, prefix, folder) => prefix + systemApi("/" + folder + "/"));
+	if (Array.isArray(value)) return value.map(mediaPaths);
+	if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, mediaPaths(item)]));
+	return value;
+}
+function portableBody(body: RequestInit["body"]) {
+	return typeof body === "string" ? body.replaceAll(systemApi("/images/"), "/api/images/")
+		.replaceAll(systemApi("/bestiary/tokens/"), "/api/bestiary/tokens/") .replaceAll(systemApi("/coc7/"), "/api/coc7/") : body;
+}
 export const API_MUTATION_EVENT = "prm:api-mutation-complete";
 
 function getSyncClientHeader(): Record<string, string> {
@@ -48,8 +60,9 @@ export async function request<TResult = unknown>(
 	options: RequestInit = {},
 ): Promise<TResult | null> {
 	const isFormData = options.body instanceof FormData;
-	const response = await fetch(`${API_BASE}${path}`, {
+	const response = await fetch(systemApi(path), {
 		...options,
+		body: portableBody(options.body),
 		headers: requestHeaders(options, !isFormData),
 	});
 	const notifyMutation = () => {
@@ -80,15 +93,16 @@ export async function request<TResult = unknown>(
 		throw error;
 	}
 	notifyMutation();
-	return data as TResult;
+	return mediaPaths(data) as TResult;
 }
 
 export async function requestBlob(
 	path: string,
 	options: RequestInit = {},
 ): Promise<Blob> {
-	const response = await fetch(`${API_BASE}${path}`, {
+	const response = await fetch(systemApi(path), {
 		...options,
+		body: portableBody(options.body),
 		headers: requestHeaders(options, false),
 	});
 	if (!response.ok) {

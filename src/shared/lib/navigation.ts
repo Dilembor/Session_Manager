@@ -18,7 +18,7 @@ export const parseUrl = (pathname: string | null = null): ParsedNavigationRoute 
 	const path =
 		pathname ??
 		(typeof window !== "undefined" ? window.location.pathname : "/");
-	const parts = path.split("/").filter(Boolean);
+	const parts = path.replace(/^\/systems\/[^/]+/, "").split("/").filter(Boolean);
 	let campaign: CampaignSlug | null = null;
 	let session: SessionFileName | null = null;
 	let encounter: string | null = null;
