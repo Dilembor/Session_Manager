@@ -82,7 +82,6 @@ const shortcutModalSelectors: Partial<
 	dmScreen: ".DmScreenCatalogModal",
 	playerQuestions: ".PlayerQuestionsModalContent__modal",
 	settings: ".SettingsModal__modal",
-	newCampaign: ".CreateCampaignModalContent",
 	importData: ".Sidebar__importStrategyModal",
 	globalSearch: ".GlobalSearchModal",
 };
@@ -409,11 +408,6 @@ export default function Sidebar({
 		dmScreen: () => handleOpenDmScreen?.(),
 		playerQuestions: handleOpenPlayerQuestions,
 		settings: handleOpenSettings,
-		newCampaign: () => {
-			onClose?.();
-			setIsSidebarPinnedOpen(false);
-			onCreateCampaign();
-		},
 		exportData: () => {
 			void handleExport();
 		},
@@ -428,11 +422,6 @@ export default function Sidebar({
 		dmScreen: () => handleOpenDmScreen?.(),
 		playerQuestions: handleOpenPlayerQuestions,
 		settings: handleOpenSettings,
-		newCampaign: () => {
-			onClose?.();
-			setIsSidebarPinnedOpen(false);
-			onCreateCampaign();
-		},
 		exportData: () => {
 			void handleExport();
 		},

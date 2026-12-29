@@ -55062,8 +55062,7 @@ await run("sidebar keeps campaign navigation and ordering policies stable", () =
 		dmScreen: "CTRL+E",
 		diceCalculator: "CTRL+D",
 		playerQuestions: "CTRL+P",
-		settings: "CTRL+,",
-		newCampaign: "ALT+N",
+		settings: "CTRL+I",
 		exportData: "CTRL+SHIFT+E",
 		importData: "CTRL+SHIFT+I",
 		undo: "CTRL+Z",
@@ -55080,9 +55079,10 @@ await run("sidebar keeps campaign navigation and ordering policies stable", () =
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "Period", key: "." }), null);
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "KeyG", key: "п" }), "gallery");
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "KeyP", key: "з" }), "playerQuestions");
-	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "Comma", key: "б" }), "settings");
-	assert.equal(getSidebarShortcutAction({ ctrlKey: true, key: "," }), "settings");
-	assert.equal(getSidebarShortcutAction({ altKey: true, code: "KeyN", key: "т" }), "newCampaign");
+	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "KeyI", key: "ш" }), "settings");
+	assert.equal(getSidebarShortcutAction({ ctrlKey: true, key: "i" }), "settings");
+	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "Comma", key: "б" }), null);
+	assert.equal(getSidebarShortcutAction({ altKey: true, code: "KeyN", key: "т" }), null);
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, shiftKey: true, code: "KeyE", key: "у" }), "exportData");
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, shiftKey: true, code: "KeyI", key: "ш" }), "importData");
 	assert.equal(getSidebarShortcutAction({ ctrlKey: true, code: "KeyK", key: "л" }), "globalSearch");
@@ -67380,10 +67380,9 @@ await run(
 			"Ctrl+/ — Rules Reference",
 			"Ctrl+G — Gallery",
 			"Ctrl+D — Dice calculator",
-			"Ctrl+P — Player questions",
-			"Ctrl+, — Settings",
-			"Alt+N — New campaign",
-			"Ctrl+K — Global search",
+			"Ctrl+P — Random tables",
+			"Ctrl+I — Settings",
+			"Ctrl+K — Global campaign search",
 			"Ctrl+J — AI assistant",
 		]) {
 			assert.equal(typeof uk[key], "string", `${key} is translated`);

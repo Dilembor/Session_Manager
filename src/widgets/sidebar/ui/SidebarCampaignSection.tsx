@@ -11,7 +11,6 @@ import {
 import { makeHistoryTargetId } from "../../../entities/history/index.js";
 import {
 	getSidebarCampaignMonogram,
-	SIDEBAR_SHORTCUT_LABELS,
 	type SidebarCampaign,
 	type SidebarCampaignGroup,
 	type SidebarCampaignGroups,
@@ -119,20 +118,18 @@ export default function SidebarCampaignSection({
 				{historyActions}
 			</div>
 			<div className="Sidebar__campaignActions" ref={actions}>
-				<Tooltip delay={1200} content={SIDEBAR_SHORTCUT_LABELS.newCampaign}>
-					<Button
-						variant="create"
-						icon="plus"
-						onClick={() => {
-							setOpen(false);
-							onCreateCampaign();
-						}}
-					>
-						<span className="Sidebar__buttonLabel">
-							{lang.t("New campaign")}
-						</span>
-					</Button>
-				</Tooltip>
+				<Button
+					variant="create"
+					icon="plus"
+					onClick={() => {
+						setOpen(false);
+						onCreateCampaign();
+					}}
+				>
+					<span className="Sidebar__buttonLabel">
+						{lang.t("New campaign")}
+					</span>
+				</Button>
 				{hasCompleted && (
 					<Button
 						ref={trigger}

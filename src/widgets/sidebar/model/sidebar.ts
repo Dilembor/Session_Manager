@@ -99,8 +99,7 @@ export const SIDEBAR_SHORTCUT_LABELS = Object.freeze({
 	dmScreen: "CTRL+E",
 	diceCalculator: "CTRL+D",
 	playerQuestions: "CTRL+P",
-	settings: "CTRL+,",
-	newCampaign: "ALT+N",
+	settings: "CTRL+I",
 	exportData: "CTRL+SHIFT+E",
 	importData: "CTRL+SHIFT+I",
 	undo: "CTRL+Z",
@@ -117,7 +116,6 @@ export type SidebarShortcutAction =
 	| "dmScreen"
 	| "playerQuestions"
 	| "settings"
-	| "newCampaign"
 	| "exportData"
 	| "importData"
 	| "globalSearch"
@@ -170,11 +168,6 @@ export function getSidebarShortcutAction(
 	const code = String(input.code || "");
 	const hasPrimaryMod = Boolean(input.ctrlKey || input.metaKey);
 
-	if (!hasPrimaryMod && Boolean(input.altKey) && !input.shiftKey) {
-		if (code === "KeyN" || key === "n" || key === "т") return "newCampaign";
-		return null;
-	}
-
 	if (hasPrimaryMod && !input.altKey && Boolean(input.shiftKey)) {
 		if (code === "KeyE" || key === "e" || key === "у") return "exportData";
 		if (code === "KeyI" || key === "i" || key === "ш") return "importData";
@@ -192,7 +185,7 @@ export function getSidebarShortcutAction(
 		if (code === "KeyG" || key === "g" || key === "п") return "gallery";
 		if (code === "KeyE" || key === "e" || key === "у") return "dmScreen";
 		if (code === "KeyP" || key === "p" || key === "з") return "playerQuestions";
-		if (code === "Comma" || key === "," || (code !== "KeyB" && key === "б")) {
+		if (code === "KeyI" || key === "i" || key === "ш") {
 			return "settings";
 		}
 		if (code === "KeyK" || key === "k" || key === "л") return "globalSearch";

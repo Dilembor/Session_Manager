@@ -27,10 +27,9 @@ const NAVIGATION_HOTKEYS = [
 	"Ctrl+G — Gallery",
 	"Ctrl+E — DM Screen",
 	"Ctrl+D — Dice calculator",
-	"Ctrl+P — Player questions",
-	"Ctrl+, — Settings",
-	"Alt+N — New campaign",
-	"Ctrl+K — Global search",
+	"Ctrl+P — Random tables",
+	"Ctrl+I — Settings",
+	"Ctrl+K — Global campaign search",
 	"Ctrl+J — AI assistant",
 ] as const;
 
