@@ -264,9 +264,17 @@ export default function MentionPickerModalContent({
 	const handleAppendQuickDie = (sides: number) => {
 		setDiceFormula((current) => {
 			const trimmed = current.trim();
-			if (!trimmed) return `1d${sides}`;
-			if (/[+-]\s*$/.test(trimmed)) return `${trimmed} 1d${sides}`;
-			return `${trimmed} + 1d${sides}`;
+			const dieRegex = new RegExp(`(?:(\\d+))?d${sides}(\\b)`, "i");
+			const match = trimmed.match(dieRegex);
+			if (match) {
+				const count = Number.parseInt(match[1] || "1", 10);
+				return trimmed.replace(dieRegex, `${count + 1}d${sides}`);
+			}
+			const die = `1d${sides}`;
+			if (!trimmed || /[+\-*/]$/.test(trimmed)) {
+				return `${trimmed}${die}`;
+			}
+			return `${trimmed}+${die}`;
 		});
 	};
 
@@ -397,7 +405,7 @@ export default function MentionPickerModalContent({
 									placeholder={lang.t("Enter formula (e.g. 2d10 + 3 or +5)")}
 									autoFocus
 								/>
-								<Tooltip content={formulaHelp} delay={200}>
+								<Tooltip content={formulaHelp} delay={200} interactive>
 									<span
 										className="MentionPickerModalContent__helpIcon"
 										tabIndex={0}
@@ -431,13 +439,17 @@ export default function MentionPickerModalContent({
 							</button>
 						))}
 					</div>
-					{tabDiceTag && parsedTabDiceTag && parsedTabDiceTag.kind === "dice" && (
-						<div className="MentionPickerModalContent__dicePreview">
-							<span className="muted">{lang.t("Preview")}:</span>
-							<span className="RollDice">{parsedTabDiceTag.displayText}</span>
-							<code className="MentionPickerModalContent__scope">{tabDiceTag}</code>
-						</div>
-					)}
+					<div className="MentionPickerModalContent__dicePreview">
+						<span className="muted">{lang.t("Preview")}:</span>
+						{tabDiceTag && parsedTabDiceTag && parsedTabDiceTag.kind === "dice" ? (
+							<>
+								<span className="RollDice">{parsedTabDiceTag.displayText}</span>
+								<code className="MentionPickerModalContent__scope">{tabDiceTag}</code>
+							</>
+						) : (
+							<span className="muted">—</span>
+						)}
+					</div>
 				</div>
 			)}
 

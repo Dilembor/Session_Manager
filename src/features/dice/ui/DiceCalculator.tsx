@@ -514,7 +514,7 @@ export default function DiceCalculator({
 								}
 							}}
 						/>
-						<Tooltip content={formulaHelp} delay={200}>
+						<Tooltip content={formulaHelp} delay={200} interactive>
 							<span
 								className="DiceCalculator__helpIcon"
 								tabIndex={0}
