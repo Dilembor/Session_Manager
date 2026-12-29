@@ -14,6 +14,7 @@ import {
 	SYSTEM_PHASE_IDS,
 	activate,
 	convertResourcesForInitiativeMode,
+	isParticipantInPhase,
 	participantPhase,
 	available,
 	step,
@@ -243,6 +244,11 @@ export function Phases({
 		if (!edit) return;
 		const phases = b.phases.filter((x) => x.id !== edit.p.id);
 		if (p) phases.splice(index, 0, p);
+		const nextActive = phases.some(
+			(x) => x.id === b.active && x.id !== skip && available(x, b.round),
+		)
+			? b.active
+			: skip === "p1" ? "p2" : "p1";
 		patch({
 			resources: p
 				? b.resources
@@ -257,12 +263,20 @@ export function Phases({
 						]),
 					),
 			phases,
-			active: phases.some((x) => x.id === b.active && x.id !== skip && available(x, b.round))
-				? b.active
-				: skip === "p1" ? "p2" : "p1",
+			active: nextActive,
+			...(nextActive !== b.active ? { acted: [] } : {}),
 		});
 		setEdit(null);
 	}
+	const activePhaseParticipants = monsters.filter(
+		(m) =>
+			isParticipantInPhase(m, b.dc, b.active) &&
+			(m.participantType === "character" || Number(m.currentHp ?? 1) > 0),
+	);
+	const actedSet = new Set(b.acted ?? []);
+	const allPhaseActed =
+		activePhaseParticipants.length > 0 &&
+		activePhaseParticipants.every((m) => actedSet.has(String(m.instanceId ?? m.id ?? "")));
 	return (
 		<div className="EncounterBoard__phases">
 			<div className="EncounterBoard__phasesRow">
@@ -275,13 +289,18 @@ export function Phases({
 							{lang.t("‹ Prev")}
 						</button>
 					</Tooltip>
-					<button className="EncounterBoard__active" onClick={() => begin(step(b, 1, skip))}>
+					<button
+						className={
+							allPhaseActed ? "EncounterBoard__active is_phaseReady" : "EncounterBoard__active"
+						}
+						onClick={() => begin(step(b, 1, skip))}
+					>
 						{lang.t("Next phase ›")}
 					</button>
 					<Tooltip content={lang.t("Reset to round 1")} delay={500}>
 						<button
 							aria-label={lang.t("Reset to round 1")}
-							onClick={() => patch({ round: 1, active: skip === "p1" ? "p2" : "p1" })}
+							onClick={() => patch({ round: 1, active: skip === "p1" ? "p2" : "p1", acted: [] })}
 						>
 							↺
 						</button>

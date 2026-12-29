@@ -1,10 +1,11 @@
 import { useEncounterRules } from "../../../../shared/ui/index.js";
 import {
 	emptyPlayerPhase,
+	isParticipantInPhase,
 	normalizeBoardState,
 	orderGroupInitiativeParticipants,
-	participantPhase,
 	step,
+	toggleBoardActed,
 	type Board,
 } from "../../model/board.ts";
 import BoardView from "./BoardView.tsx";
@@ -280,10 +281,19 @@ export default function EncounterPageContent({ controller }: Props) {
 								onOpenConditionPicker={setConditionTarget}
 								getParticipantInstanceId={getParticipantInstanceId}
 								isCurrentTurn={
-									board.custom ? participantPhase(monster, board.dc) === board.active :
-									encounter.currentTurnId != null &&
-									String(encounter.currentTurnId) === String(getParticipantInstanceId(monster))
+									board.custom
+										? isParticipantInPhase(monster, board.dc, board.active) &&
+											!(board.acted ?? []).includes(getParticipantInstanceId(monster))
+										: encounter.currentTurnId != null &&
+											String(encounter.currentTurnId) === String(getParticipantInstanceId(monster))
 								}
+								canToggleTurnDone={board.custom && isParticipantInPhase(monster, board.dc, board.active)}
+								isTurnDone={
+									board.custom &&
+									isParticipantInPhase(monster, board.dc, board.active) &&
+									(board.acted ?? []).includes(getParticipantInstanceId(monster))
+								}
+								onToggleTurnDone={(id) => patch({ acted: toggleBoardActed(board, id).acted })}
 							/>
 						)}
 					/>

@@ -1,6 +1,21 @@
 import { groupPhases, SYSTEM_PHASE_IDS } from "./game-systems/mechanics/groupInitiative.ts";
 import { basicEncounter } from "./game-systems/contracts/EncounterRules.ts";
 export { SYSTEM_PHASE_IDS, participantPhase, orderGroupInitiativeParticipants, emptyPlayerPhase } from "./game-systems/mechanics/groupInitiative.ts";
+import { participantPhase } from "./game-systems/mechanics/groupInitiative.ts";
+
+export function isParticipantInPhase(
+	m: BoardMonsterLike,
+	dc: number,
+	activePhase: string,
+): boolean {
+	const phase = participantPhase(m, dc);
+	if (phase === activePhase) return true;
+	return (
+		m.participantType === "character" &&
+		phase === null &&
+		(activePhase === "p1" || activePhase === "p2")
+	);
+}
 
 export type ResourceReset = "Manual" | "DM" | "Phase" | "Round" | "Recharge";
 
@@ -78,6 +93,7 @@ export type Board = {
 	phases: Phase[];
 	tiles: Tile[];
 	hidden: string[];
+	acted?: string[];
 	ac: Record<string, number>;
 	resources: Record<string, Resource[]>;
 	hiddenResources?: Record<string, string[]>;
@@ -120,6 +136,7 @@ export const initial: Board = {
 	phases: groupPhases.map(phase => ({ ...phase })),
 	tiles: [{ id: "tracker", kind: "tracker", name: "Initiative Tracker", x: 0, y: 0, w: 1, h: 2 }],
 	hidden: [],
+	acted: [],
 	ac: {},
 	resources: {},
 	sidebar: true,
@@ -317,6 +334,9 @@ export function normalizeBoardState(
 			? raw.tiles.map((t) => ({ ...t }))
 			: initial.tiles.map((t) => ({ ...t })),
 		hidden: Array.isArray(raw?.hidden) ? [...raw.hidden] : [],
+		acted: Array.isArray(raw?.acted)
+			? raw.acted.filter((id): id is string => typeof id === "string")
+			: [],
 		ac: raw?.ac && typeof raw.ac === "object" ? { ...raw.ac } : {},
 		resources:
 			raw?.resources && typeof raw.resources === "object"
@@ -1199,7 +1219,15 @@ export function activate(b: Board, active: string, round = b.round, forward = tr
 			),
 		]),
 	);
-	return { ...b, round, active, resources: updated };
+	return { ...b, round, active, acted: [], resources: updated };
+}
+
+export function toggleBoardActed(b: Board, instanceId: string): Board {
+	const current = Array.isArray(b.acted) ? b.acted : [];
+	const acted = current.includes(instanceId)
+		? current.filter((id) => id !== instanceId)
+		: [...current, instanceId];
+	return { ...b, acted };
 }
 
 export function step(b: Board, d: number, skip: string | null = null) {
@@ -1231,6 +1259,8 @@ export function importBoard(board: Board, ids: Map<string, string>, error: strin
 		!Array.isArray(board.phases) ||
 		!Array.isArray(board.hidden) ||
 		board.hidden.some((name) => typeof name !== "string") ||
+		(board.acted !== undefined &&
+			(!Array.isArray(board.acted) || board.acted.some((id) => typeof id !== "string"))) ||
 		[...SYSTEM_PHASE_IDS].some((id) => !board.phases.some((p) => p?.id === id)) ||
 		!board.phases.some((p) => p?.id === board.active) ||
 		!Number.isSafeInteger(board.round) ||
@@ -1340,6 +1370,9 @@ export function importBoard(board: Board, ids: Map<string, string>, error: strin
 		phases: mappedPhases,
 		tiles: mappedTiles,
 		hidden: board.hidden.map(remapName),
+		acted: Array.isArray(board.acted)
+			? board.acted.flatMap((id) => (ids.has(id) ? [ids.get(id)!] : []))
+			: [],
 		resources: trackers,
 		hiddenResources: remap(board.hiddenResources ?? {}),
 		ac: remap(board.ac),

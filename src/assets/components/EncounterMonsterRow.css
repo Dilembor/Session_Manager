@@ -51,6 +51,14 @@
 	opacity: 0.55;
 }
 
+.EncounterMonsterRow.is_turn_done {
+	opacity: 0.62;
+}
+
+.EncounterMonsterRow.is_turn_done:hover {
+	opacity: 0.85;
+}
+
 .EncounterMonsterRow.is_defeated .EncounterMonsterRow__name {
 	text-decoration: line-through;
 	color: var(--muted);
@@ -110,6 +118,11 @@
 	text-overflow: ellipsis;
 }
 
+.EncounterMonsterRow__character .EncounterMonsterRow__name:hover {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
 .EncounterMonsterRow__renameBtn {
 	flex: 0 0 auto;
 	padding: 0 !important;
@@ -127,6 +140,27 @@
 .EncounterMonsterRow__renameBtn svg {
 	width: 13px;
 	height: 13px;
+}
+
+.EncounterMonsterRow__turnDoneBtn {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-xs, 4px);
+	background: transparent;
+	color: var(--success, #22c55e);
+	cursor: pointer;
+	transition: background 0.15s ease, filter 0.15s ease;
+}
+
+.EncounterMonsterRow__turnDoneBtn:hover {
+	background: color-mix(in srgb, var(--success, #22c55e), transparent 85%);
+	filter: brightness(1.1);
 }
 
 .EncounterMonsterRow__stats {

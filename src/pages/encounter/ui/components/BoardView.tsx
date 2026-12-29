@@ -55,6 +55,7 @@ import {
 	MAX_BOARD_COLS,
 	MAX_BOARD_ROWS,
 	findFreeCell,
+	isParticipantInPhase,
 	normalizeBoardState,
 	planResizeBoardWithRemoval,
 	resizeBoard,
@@ -706,6 +707,22 @@ export default function BoardView({
 								const isPhaseActiveLinked = phaseLinks.activeLinkedTileIds.has(t.id);
 								const isPhaseHoverLinked = phaseLinks.hoverLinkedTileIds.has(t.id);
 								const isLinkTarget = phaseLinks.linkTargetTileId === t.id;
+								const isTileTurnDone = (() => {
+									if (!b.custom || t.kind !== "live") return false;
+									const actedSet = new Set(b.acted ?? []);
+									const tileParticipants = encounter.monsters.filter(
+										(m) =>
+											species(m) === t.name &&
+											isParticipantInPhase(m, b.dc, b.active) &&
+											(m.participantType === "character" || Number(m.currentHp ?? 1) > 0),
+									);
+									return (
+										tileParticipants.length > 0 &&
+										tileParticipants.every((m) =>
+											actedSet.has(String(m.instanceId ?? m.id ?? "")),
+										)
+									);
+								})();
 								return (
 									<section
 										key={t.id}
@@ -715,7 +732,8 @@ export default function BoardView({
 											(t.y === 0 && t.x + t.w === b.cols ? " EncounterBoard__corner" : "") +
 											(isPhaseActiveLinked ? " is_phaseActiveLinked" : "") +
 											(isPhaseHoverLinked ? " is_phaseHoverLinked" : "") +
-											(isLinkTarget ? " is_linkTarget" : "")
+											(isLinkTarget ? " is_linkTarget" : "") +
+											(isTileTurnDone ? " is_turnDone" : "")
 										}
 										style={pos}
 										onPointerEnter={() => phaseLinks.setHoveredTileId(t.id)}

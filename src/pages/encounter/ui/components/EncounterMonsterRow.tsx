@@ -36,6 +36,9 @@ interface EncounterMonsterRowProps {
 	hpDrafts: Record<string, string>;
 	selectedInstanceId?: string;
 	isCurrentTurn?: boolean;
+	canToggleTurnDone?: boolean;
+	isTurnDone?: boolean;
+	onToggleTurnDone?: (instanceId: string) => void;
 	trackers?: React.ReactNode;
 	ac?: number;
 	changeAc?: (value: number) => void;
@@ -343,6 +346,9 @@ export default function EncounterMonsterRow({
 	changeAc,
 	trackers,
 	isCurrentTurn,
+	canToggleTurnDone,
+	isTurnDone,
+	onToggleTurnDone,
 	view,
 	onSelect,
 	onHpChange,
@@ -389,12 +395,30 @@ export default function EncounterMonsterRow({
 				EncounterMonsterRow__character: isCharacter,
 				is_active: selectedInstanceId === instanceId,
 				is_current_turn: isCurrentTurn,
+				is_turn_done: Boolean(isTurnDone),
 				is_defeated: isDefeated,
 				is_dragging: isDragging,
 			})}
 			onClick={() => onSelect(monster)}
 		>
-			<div className="EncounterMonsterRow__content">
+			<div
+				className="EncounterMonsterRow__content"
+				onClick={(event) => {
+					if (isCharacter) {
+						const target = event.target as HTMLElement | null;
+						const clickedCharacterTrigger = Boolean(
+							target?.closest(
+								".EncounterMonsterRow__token, .EncounterMonsterRow__tokenFallback, .EncounterMonsterRow__name",
+							),
+						);
+						if (clickedCharacterTrigger) return;
+						event.stopPropagation();
+					}
+					if (canToggleTurnDone && !isTurnDone && onToggleTurnDone) {
+						onToggleTurnDone(instanceId);
+					}
+				}}
+			>
 				<div className="EncounterMonsterRow__identity">
 					{tokenSrc && (
 						<img
@@ -424,6 +448,22 @@ export default function EncounterMonsterRow({
 						<Icon name={isCharacter ? "user" : "skull"} size={16} />
 					</span>
 					<div className="EncounterMonsterRow__name">{renderMentionText(displayName)}</div>
+					{canToggleTurnDone && isTurnDone && onToggleTurnDone && (
+						<Tooltip content={lang.t("Undo turn done")} delay={400}>
+							<button
+								type="button"
+								className="EncounterMonsterRow__turnDoneBtn"
+								aria-label={lang.t("Undo turn done")}
+								onPointerDown={(event) => event.stopPropagation()}
+								onClick={(event) => {
+									event.stopPropagation();
+									onToggleTurnDone(instanceId);
+								}}
+							>
+								<Icon name="check" size={14} />
+							</button>
+						</Tooltip>
+					)}
 					<EncounterMonsterRowActions
 						monster={monster}
 						instanceId={instanceId}
