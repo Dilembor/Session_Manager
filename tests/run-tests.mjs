@@ -7572,6 +7572,65 @@ await run("Board uses the hovered tile and skips empty player groups in both dir
 	assert.deepEqual(tileAtPointer(board, tile, 2, 0, true), { ...tile, x: 2, y: 0, w: 2, h: 2 });
 });
 
+await run("Dragging a tile preserves size when it fits and adapts to available space otherwise", async () => {
+	const { initial, tileAtPointer, planTileChange } = await import("../src/pages/encounter/model/board.ts");
+
+	// Empty-cell move preserves full dimensions (including shifting at board edge).
+	const wide = { id: "w", kind: "notes", name: "Wide", x: 0, y: 0, w: 2, h: 1 };
+	const boardEdge = { ...initial, cols: 4, rows: 2, tiles: [wide] };
+	const edgeTarget = tileAtPointer(boardEdge, wide, 3, 1, false);
+	assert.deepEqual(edgeTarget, { ...wide, x: 3, y: 1 });
+	const edgePlan = planTileChange(boardEdge, wide, edgeTarget, true);
+	assert.equal(edgePlan.valid, true);
+	assert.deepEqual(edgePlan.preview[0], { ...wide, x: 2, y: 1, w: 2, h: 1 });
+
+	// Moving a 1x2 tile into a 1x1 gap below an occupied tile shrinks height to 1.
+	const tall = { id: "t", kind: "tracker", name: "Tall", x: 0, y: 0, w: 1, h: 2 };
+	const blockerTop = { id: "b1", kind: "notes", name: "Top", x: 1, y: 0, w: 1, h: 1 };
+	const blockerRight = { id: "b2", kind: "notes", name: "Right", x: 2, y: 0, w: 2, h: 2 };
+	const constrained = { ...initial, cols: 4, rows: 2, tiles: [tall, blockerTop, blockerRight] };
+	const gapTarget = tileAtPointer(constrained, tall, 1, 1, false);
+	assert.deepEqual(gapTarget, { ...tall, x: 1, y: 1 });
+	const gapPlan = planTileChange(constrained, tall, gapTarget, true);
+	assert.equal(gapPlan.valid, true);
+	assert.deepEqual(gapPlan.preview[0], { ...tall, x: 1, y: 1, w: 1, h: 1 });
+
+	// Moving a 2x2 tile into a 2x1 free strip adapts to 2x1; into a 1x1 pocket adapts to 1x1.
+	const big = { id: "big", kind: "notes", name: "Big", x: 0, y: 0, w: 2, h: 2 };
+	const stripBlocker = { id: "sb", kind: "notes", name: "SB", x: 2, y: 0, w: 2, h: 1 };
+	const stripBoard = { ...initial, cols: 4, rows: 2, tiles: [big, stripBlocker] };
+	const stripPlan = planTileChange(stripBoard, big, tileAtPointer(stripBoard, big, 3, 1, false), true);
+	assert.equal(stripPlan.valid, true);
+	assert.deepEqual(stripPlan.preview[0], { ...big, x: 2, y: 1, w: 2, h: 1 });
+
+	const pocketBlocker = { id: "pb", kind: "notes", name: "PB", x: 2, y: 1, w: 1, h: 1 };
+	const pocketBoard = { ...initial, cols: 4, rows: 2, tiles: [big, stripBlocker, pocketBlocker] };
+	const pocketPlan = planTileChange(pocketBoard, big, tileAtPointer(pocketBoard, big, 3, 1, false), true);
+	assert.equal(pocketPlan.valid, true);
+	assert.deepEqual(pocketPlan.preview[0], { ...big, x: 3, y: 1, w: 1, h: 1 });
+
+	// Swapping a larger tile onto a smaller tile surrounded by others adapts to available space.
+	const small = { id: "s", kind: "notes", name: "Small", x: 3, y: 1, w: 1, h: 1 };
+	const swapBoard = {
+		...initial,
+		cols: 4,
+		rows: 2,
+		tiles: [
+			big,
+			{ id: "n1", kind: "notes", name: "N1", x: 2, y: 0, w: 2, h: 1 },
+			{ id: "n2", kind: "notes", name: "N2", x: 2, y: 1, w: 1, h: 1 },
+			small,
+		],
+	};
+	const swapPlan = planTileChange(swapBoard, big, tileAtPointer(swapBoard, big, 3, 1, false), true);
+	assert.equal(swapPlan.valid, true);
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "big"), { ...big, x: 3, y: 1, w: 1, h: 1 });
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "s"), { ...small, x: 0, y: 0, w: 1, h: 1 });
+
+	// Resize mode still rejects overlapping resizes without shrinking.
+	assert.equal(planTileChange(constrained, blockerTop, { ...blockerTop, w: 2 }, false).valid, false);
+});
+
 await run("DM screen keeps copies independent and advances optional phases", async () => {
 	const { resources } = await import("../shared/game-systems/systems/dnd55/resources.ts");
 	const { initial, place, step, fits } = await import("../src/pages/encounter/model/board.ts");

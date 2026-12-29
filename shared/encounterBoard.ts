@@ -955,22 +955,110 @@ export function tileAtPointer(
 	);
 	return {
 		...tile,
-		x: target?.x ?? Math.min(x, board.cols - tile.w),
-		y: target?.y ?? Math.min(y, board.rows - tile.h),
+		x: target?.x ?? Math.max(0, Math.min(board.cols - 1, x)),
+		y: target?.y ?? Math.max(0, Math.min(board.rows - 1, y)),
 	};
+}
+
+function fitTileAt(
+	board: Board,
+	tile: Tile,
+	anchorX: number,
+	anchorY: number,
+	occupied: Tile[],
+): Tile | null {
+	const maxW = Math.min(tile.w, board.cols);
+	const maxH = Math.min(tile.h, board.rows);
+	let best: Tile | null = null;
+	let bestArea = -1;
+	let bestOffset = Infinity;
+	let bestReduction = Infinity;
+
+	for (let rw = 1; rw <= maxW; rw++) {
+		for (let rh = 1; rh <= maxH; rh++) {
+			const minX = Math.max(0, anchorX - rw + 1);
+			const maxX = Math.min(board.cols - rw, anchorX);
+			const minY = Math.max(0, anchorY - rh + 1);
+			const maxY = Math.min(board.rows - rh, anchorY);
+			for (let rx = minX; rx <= maxX; rx++) {
+				for (let ry = minY; ry <= maxY; ry++) {
+					const candidate: Tile = { ...tile, x: rx, y: ry, w: rw, h: rh };
+					if (!fits(board, candidate, occupied)) continue;
+					const area = rw * rh;
+					const offset = Math.abs(rx - anchorX) + Math.abs(ry - anchorY);
+					const reduction = Math.abs(rw - tile.w) + Math.abs(rh - tile.h);
+					if (
+						best === null ||
+						area > bestArea ||
+						(area === bestArea && offset < bestOffset) ||
+						(area === bestArea && offset === bestOffset && reduction < bestReduction) ||
+						(area === bestArea &&
+							offset === bestOffset &&
+							reduction === bestReduction &&
+							(rw > best.w ||
+								(rw === best.w && ry < best.y) ||
+								(rw === best.w && ry === best.y && rx < best.x)))
+					) {
+						best = candidate;
+						bestArea = area;
+						bestOffset = offset;
+						bestReduction = reduction;
+					}
+				}
+			}
+		}
+	}
+
+	return best;
 }
 
 export function planTileChange(board: Board, from: Tile, next: Tile, swap: boolean) {
 	const dest = swap
 		? board.tiles.find((t) => t.id !== from.id && t.x === next.x && t.y === next.y)
 		: undefined;
-	const tiles = board.tiles.map((t) =>
+	const fallbackTiles = board.tiles.map((t) =>
 		t.id === from.id ? next : t === dest ? { ...t, x: from.x, y: from.y } : t,
 	);
+	if (!swap) {
+		return {
+			tiles: fallbackTiles,
+			valid: fallbackTiles.every((t) => fits(board, t, fallbackTiles)),
+			preview: fallbackTiles.filter((t) => t.id === from.id),
+		};
+	}
+
+	const others = board.tiles.filter((t) => t.id !== from.id && t.id !== dest?.id);
+	if (dest) {
+		const placedFrom = fitTileAt(board, from, dest.x, dest.y, others);
+		const placedDest = placedFrom
+			? fitTileAt(board, dest, from.x, from.y, [...others, placedFrom])
+			: null;
+		if (placedFrom && placedDest) {
+			const tiles = board.tiles.map((t) =>
+				t.id === from.id ? placedFrom : t.id === dest.id ? placedDest : t,
+			);
+			return {
+				tiles,
+				valid: true,
+				preview: tiles.filter((t) => t.id === from.id || t.id === dest.id),
+			};
+		}
+	} else {
+		const placedFrom = fitTileAt(board, from, next.x, next.y, others);
+		if (placedFrom) {
+			const tiles = board.tiles.map((t) => (t.id === from.id ? placedFrom : t));
+			return {
+				tiles,
+				valid: true,
+				preview: [placedFrom],
+			};
+		}
+	}
+
 	return {
-		tiles,
-		valid: tiles.every((t) => fits(board, t, tiles)),
-		preview: tiles.filter((t) => t.id === from.id || t.id === dest?.id),
+		tiles: fallbackTiles,
+		valid: false,
+		preview: fallbackTiles.filter((t) => t.id === from.id || t.id === dest?.id),
 	};
 }
 
