@@ -282,7 +282,7 @@ function buildEnglishContent(): CocDemoCampaignContent {
 			},
 			noteTile: {
 				title: "Ambush Tactics",
-				text: `- Ready firearms act at DEX + 50; toggle firearm readiness directly in the tracker.\n- Call for SAN rolls when ${mention(n.foreman)} drops the lantern or the Deep One surfaces (0/1D6).\n- The hybrids try to shove investigators toward the flooded grates while the cantor channels Breath of the Deep.`,
+				text: `- Ready firearms act at DEX + 50 ({@variantrule Firearms · Range||Firearms Rules}); toggle firearm readiness directly in the tracker.\n- Call for {@variantrule SAN Roll · Глузд||SAN rolls} ({@dice 1d100}) when ${mention(n.foreman)} drops the lantern or the {@creature Deep One|COC7} surfaces (0/{@dice 1d6}).\n- The hybrids try to shove investigators toward the flooded grates while the cantor channels {@spell Breath of the Deep}.`,
 			},
 		},
 	};
@@ -490,7 +490,7 @@ function buildUkrainianContent(): CocDemoCampaignContent {
 			},
 			noteTile: {
 				title: "Тактика засідки",
-				text: `- Готова до пострілу вогнепальна зброя діє на DEX + 50; прапорець готовності перемикається прямо в трекері.\n- Попросіть перевірку SAN, коли ${mention(n.foreman)} опускає ліхтар або Глибоководний виринає з води (0/1D6).\n- Гібриди намагаються відтіснити дослідників до затоплених ґрат, поки кантор творить Breath of the Deep.`,
+				text: `- Готова до пострілу вогнепальна зброя діє на DEX + 50 ({@variantrule Firearms · Range||Правила стрільби}); прапорець готовності перемикається прямо в трекері.\n- Попросіть {@variantrule SAN Roll · Глузд||перевірку SAN} ({@dice 1d100}), коли ${mention(n.foreman)} опускає ліхтар або {@creature Deep One|COC7|Глибоководний} виринає з води (0/{@dice 1d6}).\n- Гібриди намагаються відтіснити дослідників до затоплених ґрат, поки кантор творить {@spell Breath of the Deep}.`,
 			},
 		},
 	};

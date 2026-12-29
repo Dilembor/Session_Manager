@@ -240,7 +240,7 @@ function buildEnglishContent(): DemoCampaignContent {
 			ruleTileTitle: "Cover",
 			noteTile: {
 				title: "Ambush Tactics",
-				text: `- Archers hide behind fallen logs and thick brush (Half Cover: +2 AC and DEX saves).\n- On each volley round, goblins target exposed heroes before using Nimble Escape to duck back.\n- If ${mention(n.boss)} falls, the remaining archers flee toward ${mention(n.cave)}.`,
+				text: `- Archers hide behind fallen logs and thick brush ({@variantrule Cover|XPHB|Half Cover}: +2 AC and DEX saves).\n- On each volley round, goblins target exposed heroes ({@hit +4} to hit, {@damage 1d6+2} piercing) before using Nimble Escape ({@skill Stealth|XPHB}) to duck back.\n- If ${mention(n.boss)} falls, the remaining archers flee toward ${mention(n.cave)}.`,
 			},
 		},
 	};
@@ -401,7 +401,7 @@ function buildUkrainianContent(): DemoCampaignContent {
 			ruleTileTitle: "Cover",
 			noteTile: {
 				title: "Тактика засідки",
-				text: `- Лучники ховаються за поваленими колодами та кущами (Напівукриття: +2 до КБ та ряткидків Спритності).\n- У раунд залпу гобліни ціляться у відкритих героїв, а потім відступають через Спритну втечу.\n- Якщо ${mention(n.boss)} падає, решта лучників тікає до ${mention(n.cave)}.`,
+				text: `- Лучники ховаються за поваленими колодами та кущами ({@variantrule Cover|XPHB|Напівукриття}: +2 до КБ та ряткидків Спритності).\n- У раунд залпу гобліни ціляться у відкритих героїв ({@hit +4} на влучання, {@damage 1d6+2} колючої шкоди), а потім відступають через Спритну втечу ({@skill Stealth|XPHB|Скритність}).\n- Якщо ${mention(n.boss)} падає, решта лучників тікає до ${mention(n.cave)}.`,
 			},
 		},
 	};
