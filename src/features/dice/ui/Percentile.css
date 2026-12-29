@@ -19,7 +19,9 @@
 .CocInputs label {display:flex;align-items:center;gap:6px;margin-right:3px}
 .CocInputs .Input {width:52px;padding:4px;text-align:center;appearance:textfield}
 .CocInputs input::-webkit-inner-spin-button {appearance:none}
-.CocInputs button {background:var(--panel-soft);border:1px solid var(--border);border-radius:8px;color:inherit;cursor:pointer;font:inherit;height:32px;padding:0}
+.CocInputs .Tooltip__wrapper,
+.CocInputs > span {display:block;width:100%;min-width:0}
+.CocInputs button {width:100%;background:var(--panel-soft);border:1px solid var(--border);border-radius:8px;color:inherit;cursor:pointer;font:inherit;height:32px;padding:0}
 .CocInputs button:hover {border-color:var(--accent)}
 .DiceCalculator__group.PercentileDice {display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 .PercentileDice .Button {min-width:0;padding-inline:0;font-size:12px}

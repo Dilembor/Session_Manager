@@ -59,6 +59,8 @@ export default function DiceCalculator({
 	const rules = useDiceRules();
 	const { percentile } = rules;
 	const [isOpen, setIsOpen] = useState(false);
+	const isOpenRef = useRef(isOpen);
+	isOpenRef.current = isOpen;
 	const [modalOwnerId, setModalOwnerId] = useState<string | undefined>();
 	const [isPanelMounted, setIsPanelMounted] = useState(false);
 	const [isRolling, setIsRolling] = useState(false);
@@ -124,6 +126,7 @@ export default function DiceCalculator({
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (isDicePanelShortcut(event)) {
 				event.preventDefault();
+				event.stopPropagation();
 				if (!rootRef.current?.contains(document.activeElement)) {
 					openingElementRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 				}
@@ -133,9 +136,9 @@ export default function DiceCalculator({
 			}
 		};
 
-		window.addEventListener("keydown", handleKeyDown);
+		window.addEventListener("keydown", handleKeyDown, true);
 		return () => {
-			window.removeEventListener("keydown", handleKeyDown);
+			window.removeEventListener("keydown", handleKeyDown, true);
 		};
 	}, []);
 
@@ -255,6 +258,7 @@ export default function DiceCalculator({
 					resultEntry.expressionBreakdown = check.candidates.join(" / ");
 				}
 			}
+			const wasOpen = isOpenRef.current;
 			setLastResult(resultEntry);
 			setHistory((prev) => prependDiceHistory(prev, resultEntry));
 			setIsOpen(true);
@@ -264,10 +268,11 @@ export default function DiceCalculator({
 				clearTimeout(autoCloseTimeoutRef.current);
 				autoCloseTimeoutRef.current = null;
 			}
-			const source = context as {type?:string; kind?:string; keepOpen?:boolean} | null;
+			const source = context as {type?:string; kind?:string; keepOpen?:boolean; autoCloseIfHidden?:boolean} | null;
 			if ((source?.type === "cocTable" && !source.keepOpen) ||
 				(rules.closeOnQuestion && isPlayerQuestionsRollContext(context)) ||
-				source?.kind === "encounter_recharge") {
+				source?.kind === "encounter_recharge" ||
+				(source?.autoCloseIfHidden && !wasOpen)) {
 				autoCloseTimeoutRef.current = setTimeout(() => {
 					setIsOpen(false);
 					autoCloseTimeoutRef.current = null;

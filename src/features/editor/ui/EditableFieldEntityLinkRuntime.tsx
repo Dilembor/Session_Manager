@@ -68,7 +68,7 @@ export interface EditableFieldEntityLinkRuntime {
 	EntityLinkResolverContext: Context<EditableFieldEntityLinkResolver | null>;
 	EntityModal: EditableFieldEntityModal;
 	openEntityLinkModal: EditableFieldOpenEntityLinkModal;
-	RollDice?: ComponentType<{ formula: string; children?: ReactNode }>;
+	RollDice?: ComponentType<{ formula: string; context?: unknown; children?: ReactNode }>;
 	RulesLink?: ComponentType<{ type?: NoteRulesReferenceType; name?: string; children?: ReactNode }>;
 }
 

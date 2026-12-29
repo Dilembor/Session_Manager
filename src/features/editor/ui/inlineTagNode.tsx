@@ -42,7 +42,12 @@ function InlineTagDecorator({ rawTag }: { rawTag: string }) {
 				onClick={stopEditorEvent}
 			>
 				{RollDice ? (
-					<RollDice formula={parsed.formula}>{parsed.displayText}</RollDice>
+					<RollDice
+						formula={parsed.formula}
+						context={{ kind: "note_inline_roll", autoCloseIfHidden: true }}
+					>
+						{parsed.displayText}
+					</RollDice>
 				) : (
 					<span className="RollDice">{parsed.displayText}</span>
 				)}
