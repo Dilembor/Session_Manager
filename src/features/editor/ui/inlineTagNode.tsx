@@ -2,8 +2,9 @@ import type { TextMatchTransformer } from "@lexical/markdown";
 import {
 	$applyNodeReplacement,
 	DecoratorNode,
+	type DOMConversionMap,
+	type DOMConversionOutput,
 	type DOMExportOutput,
-	type LexicalEditor,
 	type LexicalNode,
 	type SerializedLexicalNode,
 	type Spread,
@@ -24,6 +25,12 @@ export type SerializedInlineTagNode = Spread<
 
 function stopEditorEvent(event: MouseEvent<HTMLElement>) {
 	event.stopPropagation();
+}
+
+function convertInlineTagElement(domNode: HTMLElement): DOMConversionOutput | null {
+	const rawTag = domNode.dataset.inlineTag;
+	if (!rawTag || !parseNoteInlineTag(rawTag)) return null;
+	return { node: $createInlineTagNode(rawTag) };
 }
 
 function InlineTagDecorator({ rawTag }: { rawTag: string }) {
@@ -91,6 +98,18 @@ export class InlineTagNode extends DecoratorNode<ReactNode> {
 		this.__rawTag = rawTag;
 	}
 
+	static importDOM(): DOMConversionMap | null {
+		return {
+			span: (domNode: HTMLElement) => {
+				if (!domNode.hasAttribute("data-inline-tag")) return null;
+				return {
+					conversion: convertInlineTagElement,
+					priority: 1,
+				};
+			},
+		};
+	}
+
 	static importJSON(serializedNode: SerializedInlineTagNode): InlineTagNode {
 		return $createInlineTagNode(serializedNode.rawTag);
 	}
@@ -119,9 +138,10 @@ export class InlineTagNode extends DecoratorNode<ReactNode> {
 		return false;
 	}
 
-	exportDOM(_editor: LexicalEditor): DOMExportOutput {
+	exportDOM(): DOMExportOutput {
 		const span = document.createElement("span");
 		const parsed = parseNoteInlineTag(this.__rawTag);
+		span.dataset.inlineTag = this.__rawTag;
 		span.textContent = parsed ? parsed.displayText : this.__rawTag;
 		return { element: span };
 	}

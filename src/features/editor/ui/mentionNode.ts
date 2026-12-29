@@ -2,6 +2,8 @@ import type { TextMatchTransformer } from "@lexical/markdown";
 import {
 	$applyNodeReplacement,
 	TextNode,
+	type DOMConversionMap,
+	type DOMConversionOutput,
 	type DOMExportOutput,
 	type EditorConfig,
 	type LexicalEditor,
@@ -42,6 +44,13 @@ function setMentionDomAttributes(
 	element.setAttribute("data-mention-tooltip", lang.t(MENTION_TOOLTIP_KEY));
 }
 
+function convertMentionElement(domNode: HTMLElement): DOMConversionOutput | null {
+	const mentionName = domNode.dataset.mention?.trim();
+	if (!mentionName) return null;
+	const text = domNode.textContent?.trim() || mentionName;
+	return { node: $createMentionNode(text, mentionName) };
+}
+
 export class MentionNode extends TextNode {
 	__mentionName: string;
 
@@ -55,6 +64,20 @@ export class MentionNode extends TextNode {
 
 	static clone(node: MentionNode): MentionNode {
 		return new MentionNode(node.__text, node.__key, node.__mentionName);
+	}
+
+	static importDOM(): DOMConversionMap | null {
+		const matchMention = (domNode: HTMLElement) => {
+			if (!domNode.hasAttribute("data-mention")) return null;
+			return {
+				conversion: convertMentionElement,
+				priority: 1 as const,
+			};
+		};
+		return {
+			a: matchMention,
+			span: matchMention,
+		};
 	}
 
 	static importJSON(serializedNode: SerializedTextNode): MentionNode {
@@ -90,10 +113,15 @@ export class MentionNode extends TextNode {
 			anchor.href = url;
 			anchor.target = "_blank";
 			anchor.rel = "noopener noreferrer";
+			anchor.dataset.mention = url;
 			anchor.textContent = this.getTextContent();
 			return { element: anchor };
 		}
-		return super.exportDOM(editor);
+		const output = super.exportDOM(editor);
+		if (output.element instanceof HTMLElement) {
+			output.element.dataset.mention = this.__mentionName;
+		}
+		return output;
 	}
 
 	exportJSON() {
