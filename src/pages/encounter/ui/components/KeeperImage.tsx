@@ -29,6 +29,8 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 		const media = img.firstElementChild;
 		const commit = () => save.current(scale===1 ? undefined : view);
 		let drag: {id:number; x:number; y:number} | undefined;
+		const pointers = new Map<number, {x:number; y:number}>();
+		let pinch: {dist:number; midX:number; midY:number} | undefined;
 
 		// Translate in viewport pixels. At 1x the image always returns to its fitted position.
 		function render() {
@@ -52,12 +54,13 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 			render();
 		};
 		const wheel = (event:WheelEvent) => {
-			if (!frame || drag || event.ctrlKey || !event.deltaY) return;
+			if (!frame || drag || pinch || !event.deltaY) return;
 			event.preventDefault();
 			event.stopPropagation();
 			const rect = box.getBoundingClientRect();
 			const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-			const next = Math.max(1, Math.min(10, scale * Math.exp(-event.deltaY * unit * 0.002)));
+			const sensitivity = event.ctrlKey ? 0.006 : 0.002;
+			const next = Math.max(1, Math.min(10, scale * Math.exp(-event.deltaY * unit * sensitivity)));
 			if (next === scale) return;
 			const ratio = next / scale;
 			// Keep the image point under the pointer stationary.
@@ -69,19 +72,73 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 		};
 		const start = (e:PointerEvent) => {
 			if (e.target instanceof Element && e.target.closest(".KeeperQuick .RulesLink")) return;
-			if (!frame || scale === 1 || e.button !== 0 || drag) return;
+			if (!frame) return;
+			if (e.pointerType !== "mouse") {
+				pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+				box.setPointerCapture(e.pointerId);
+				if (pointers.size === 2) {
+					drag = undefined;
+					const [p1, p2] = pointers.values();
+					const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 1);
+					const midX = (p1.x + p2.x) / 2;
+					const midY = (p1.y + p2.y) / 2;
+					pinch = {dist, midX, midY};
+					render();
+					return;
+				}
+				if (pointers.size > 2) return;
+				if (scale > 1) {
+					drag = {id:e.pointerId,x:e.clientX-x,y:e.clientY-y};
+					render();
+				}
+				return;
+			}
+			if (scale === 1 || e.button !== 0 || drag) return;
 			box.setPointerCapture(e.pointerId);
 			drag = {id:e.pointerId,x:e.clientX-x,y:e.clientY-y};
 			render();
 		};
 		const move = (e:PointerEvent) => {
+			if (pointers.has(e.pointerId)) {
+				pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+			}
+			if (pinch && pointers.size >= 2) {
+				const [p1, p2] = pointers.values();
+				const dist = Math.max(Math.hypot(p2.x - p1.x, p2.y - p1.y), 1);
+				const midX = (p1.x + p2.x) / 2;
+				const midY = (p1.y + p2.y) / 2;
+				const next = Math.max(1, Math.min(10, scale * (dist / pinch.dist)));
+				const ratio = next / scale;
+				const rect = box.getBoundingClientRect();
+				x = (x - (pinch.midX - rect.left)) * ratio + (midX - rect.left);
+				y = (y - (pinch.midY - rect.top)) * ratio + (midY - rect.top);
+				scale = next;
+				pinch = {dist, midX, midY};
+				render();
+				return;
+			}
 			if (drag?.id !== e.pointerId) return;
 			x = e.clientX - drag.x;
 			y = e.clientY - drag.y;
 			render();
 		};
-		const end = () => { if (drag) { drag = undefined; render(); commit(); } };
-		const reset = () => { scale = 1; drag = undefined; render(); commit(); };
+		const end = (e:PointerEvent) => {
+			pointers.delete(e.pointerId);
+			if (pinch && pointers.size < 2) {
+				pinch = undefined;
+				if (pointers.size === 1 && scale > 1) {
+					const [[remId, remPos]] = pointers.entries();
+					drag = {id: remId, x: remPos.x - x, y: remPos.y - y};
+				}
+				render();
+				commit();
+			} else if (drag?.id === e.pointerId) {
+				drag = undefined;
+				render();
+				commit();
+			}
+		};
+		const reset = () => { scale = 1; drag = undefined; pinch = undefined; pointers.clear(); render(); commit(); };
 		const observer = new ResizeObserver(fit);
 		observer.observe(box);
 		if (fitChart && img.firstElementChild) observer.observe(img.firstElementChild);
@@ -90,6 +147,8 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 		box.addEventListener("wheel", wheel, {passive:false});
 		box.addEventListener("pointerdown", start);
 		box.addEventListener("pointermove", move);
+		box.addEventListener("pointerup", end);
+		box.addEventListener("pointercancel", end);
 		box.addEventListener("lostpointercapture", end);
 		box.addEventListener("dblclick", reset);
 		return () => {
@@ -98,6 +157,8 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 			box.removeEventListener("wheel", wheel);
 			box.removeEventListener("pointerdown", start);
 			box.removeEventListener("pointermove", move);
+			box.removeEventListener("pointerup", end);
+			box.removeEventListener("pointercancel", end);
 			box.removeEventListener("lostpointercapture", end);
 			box.removeEventListener("dblclick", reset);
 		};
@@ -106,7 +167,7 @@ export function KeeperZoom({children, fitChart = false, zoom, onZoom}: ZoomProps
 	return <Tooltip
 		className="EncounterBoard__keeperImageTrigger"
 		delay={800}
-		content={lang.getLanguage()==="uk" ? "Колесо — масштаб · Перетягування — рух · Подвійний клік — скинути" : "Scroll to zoom · Drag to pan · Double-click to reset"}
+		content={lang.getLanguage()==="uk" ? "Колесо або pinch — масштаб · Перетягування — рух · Подвійний клік — скинути" : "Scroll or pinch to zoom · Drag to pan · Double-click to reset"}
 	>
 		<div ref={viewport} className="EncounterBoard__keeperImage">
 			<div ref={image} className="EncounterBoard__zoomContent">{children}</div>
