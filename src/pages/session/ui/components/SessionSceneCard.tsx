@@ -50,6 +50,12 @@ export default function SessionSceneCard(props: SessionSceneCardProps) {
 				encounterName={encounterLabel}
 			/>
 				<div className="SessionSceneCard__content">
+					<SceneCardMedia
+						number={props.number}
+						imageUrl={props.imageUrl}
+						campaignSlug={props.campaignSlug}
+						onImageChange={props.onImageChange}
+					/>
 					<div className="SessionSceneCard__textSide">
 						<SceneCardFields
 							EditableField={EditableField}
@@ -67,12 +73,6 @@ export default function SessionSceneCard(props: SessionSceneCardProps) {
 							renderNoteCard={props.renderNoteCard}
 						/>
 					</div>
-					<SceneCardMedia
-						number={props.number}
-						imageUrl={props.imageUrl}
-						campaignSlug={props.campaignSlug}
-						onImageChange={props.onImageChange}
-					/>
 				</div>
 		</div>
 	);

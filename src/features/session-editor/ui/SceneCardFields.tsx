@@ -26,7 +26,7 @@ export default function SceneCardFields({
 	return (
 		<div className="SessionSceneCard__grid">
 			{fields.map((field) => (
-				<div key={field.key} className="SceneCardFields__item">
+				<div key={field.key} className={`SceneCardFields__item SceneCardFields__item--${field.key}`}>
 					<div className="SceneCardFields__title">{lang.t(field.title)}</div>
 					<EditableField
 						data-history-field={onUpdateField ? field.key : undefined}
