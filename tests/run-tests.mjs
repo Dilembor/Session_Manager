@@ -53671,9 +53671,42 @@ await run("campaign search policies index campaign and session content", async (
 		["exact", "prefix", "word"],
 	);
 	assert.deepEqual(getCampaignSearchHighlightTerms("а ліс  ліс брама"), ["ліс", "брама"]);
-	assert.equal(campaignSearchValueToText({ name: "видиме", _private: "ні", imageUrl: "ні" }), "видиме");
+	assert.equal(campaignSearchValueToText({ id: "scene-uuid", encounterId: "enc-uuid", images: ["/api/images/a.png"], name: "видиме", _private: "ні", imageUrl: "ні" }), "видиме");
 	assert.match(buildCampaignSearchSnippet(`${"початок ".repeat(20)}ключ далі`, "ключ"), /^\.\.\./);
-	assert.deepEqual([...toggleCampaignSearchFilter(new Set(["notes"]), "notes")], ["notes"]);
+	assert.deepEqual([...toggleCampaignSearchFilter(new Set(["notes"]), "notes")], []);
+	assert.deepEqual([...toggleCampaignSearchFilter(new Set(), "notes")], ["notes"]);
+	assert.deepEqual(filterCampaignSearchResults(index, "", new Set()), []);
+	const imageSnippet = buildCampaignSearchSnippet(`${"x".repeat(175)}![alt](/api/images/a.png) далі`, "");
+	assert.equal(imageSnippet, `${"x".repeat(175)}![alt](/api/images/a.png)...`);
+	const mediaIndex = buildCampaignSearchIndex(
+		{
+			campaign: {
+				slug: "media",
+				name: "Media",
+				notes: [{ id: "n1", title: "Нотатка", text: "Текст", images: ["/api/images/n.png"] }],
+			},
+			entities: {
+				characters: [],
+				npc: [],
+				locations: [{ id: "loc-1", name: "Порт", imageUrl: "/api/images/loc.png" }],
+			},
+			sessions: [{
+				fileName: "s1.json",
+				detail: {
+					name: "Сесія 1",
+					data: {
+						scenes: [{ id: "ea98a46b-e869-413b-ab2f-1d3f244ad4e8", title: "Сцена", text: "Під дошками", imageUrl: "/api/images/s.png" }],
+					},
+				},
+			}],
+		},
+		translate,
+	);
+	assert.deepEqual(mediaIndex.find((item) => item.title === "Нотатка")?.images, ["/api/images/n.png"]);
+	assert.deepEqual(mediaIndex.find((item) => item.filter === "locations")?.images, ["/api/images/loc.png"]);
+	const sceneMediaResult = mediaIndex.find((item) => item.filter === "scenes");
+	assert.deepEqual(sceneMediaResult?.images, ["/api/images/s.png"]);
+	assert.equal(sceneMediaResult?.text.includes("ea98a46b-e869-413b-ab2f-1d3f244ad4e8"), false);
 
 	const calls = [];
 	const loaded = await loadCampaignSearchIndex({

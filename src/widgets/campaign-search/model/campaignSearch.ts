@@ -2,8 +2,12 @@ import {
 	ENTITY_MENTION_PATTERN,
 	makeDomId,
 	mapWithConcurrency,
+	normalizeNoteImages,
 	rankSearchResultsByName,
 } from "../../../shared/lib/index.js";
+
+const MARKDOWN_IMAGE_PATTERN = /!\[[^\]]*\]\([^)]+\)/g;
+const NON_SEARCHABLE_CAMPAIGN_KEYS = new Set(["imageUrl", "images", "id", "encounterId"]);
 
 export const CAMPAIGN_SEARCH_FILTERS = ["notes", "scenes", "npc", "locations"] as const;
 export const CAMPAIGN_SEARCH_RESULT_LIMIT = 80;
@@ -24,6 +28,7 @@ export interface CampaignSearchResult {
 	title: string;
 	subtitle: string;
 	text: string;
+	images?: string[];
 	target: CampaignSearchTarget;
 	searchText: string;
 }
@@ -36,6 +41,8 @@ export interface CampaignSearchRecord extends Record<string, unknown> {
 	title?: string;
 	firstName?: string;
 	lastName?: string;
+	imageUrl?: string | null;
+	images?: unknown;
 	notes?: CampaignSearchRecord[];
 }
 
@@ -103,7 +110,21 @@ function getCampaignSearchValueKind(value: unknown): CampaignSearchValueKind {
 }
 
 function isSearchableCampaignEntry([key]: [string, unknown]): boolean {
-	return [!key.startsWith("_"), key !== "imageUrl"].every(Boolean);
+	return !key.startsWith("_") && !NON_SEARCHABLE_CAMPAIGN_KEYS.has(key);
+}
+
+function extractCampaignSearchImages(record: CampaignSearchRecord): string[] {
+	const images: string[] = [];
+	const seen = new Set<string>();
+	const add = (value: string) => {
+		const trimmed = value.trim();
+		if (!trimmed || seen.has(trimmed)) return;
+		seen.add(trimmed);
+		images.push(trimmed);
+	};
+	if (typeof record.imageUrl === "string") add(record.imageUrl);
+	for (const url of normalizeNoteImages(record.images)) add(url);
+	return images;
 }
 
 function getCampaignSearchArrayText(value: unknown): string {
@@ -162,6 +183,11 @@ export function buildCampaignSearchSnippet(text: unknown, query: unknown): strin
 		if (match.index < start && matchEnd > start) start = match.index;
 		if (match.index < end && matchEnd > end) end = matchEnd;
 	}
+	for (const match of source.matchAll(MARKDOWN_IMAGE_PATTERN)) {
+		const matchEnd = match.index + match[0].length;
+		if (match.index < start && matchEnd > start) start = match.index;
+		if (match.index < end && matchEnd > end) end = matchEnd;
+	}
 	const snippet = source.slice(start, end);
 	const prefix = getCampaignSearchEllipsis(start > 0);
 	const suffix = getCampaignSearchEllipsis(end < source.length);
@@ -195,12 +221,14 @@ interface NoteOptions {
 
 function pushNote(results: CampaignSearchResult[], note: CampaignSearchRecord, options: NoteOptions): void {
 	const title = String(note.title || "").trim();
+	const images = extractCampaignSearchImages(note);
 	pushResult(results, {
 		id: `${options.idPrefix}:${String(note.id || title || "note")}`,
 		filter: "notes",
 		title,
 		subtitle: options.subtitle,
 		text: [note.title, note.text].filter(Boolean).join("\n"),
+		...(images.length > 0 ? { images } : {}),
 		target: options.target,
 	});
 }
@@ -213,12 +241,14 @@ interface EntityOptions extends NoteOptions {
 function pushEntity(results: CampaignSearchResult[], entity: CampaignSearchRecord, options: EntityOptions): void {
 	const title = options.title(entity);
 	const notes = normalizeCampaignSearchRecords(entity.notes);
+	const images = extractCampaignSearchImages(entity);
 	pushResult(results, {
 		id: `${options.idPrefix}:${String(entity.id || entity.slug || title)}`,
 		filter: options.filter,
 		title,
 		subtitle: options.subtitle,
 		text: [title, entity.race, entity.class, entity.motivation, entity.description, entity.trait, campaignSearchValueToText(notes)].join("\n"),
+		...(images.length > 0 ? { images } : {}),
 		target: options.target,
 	});
 	notes.forEach((note, index) => pushNote(results, note, {
@@ -271,7 +301,8 @@ function appendSceneResults(results: CampaignSearchResult[], scene: CampaignSear
 	const identity = getCampaignSearchIdentity(scene.id, index);
 	const title = getCampaignSearchSceneTitle(scene, index, translate);
 	const sceneTarget: CampaignSearchTarget = { ...target, tab: "scenes", hash: makeDomId("session", "scene", identity) };
-	pushResult(results, { id: `session-${fileName}-scene-${String(identity)}`, filter: "scenes", title, subtitle: `${translate("Scene")} · ${sessionName}`, text: campaignSearchValueToText(scene), target: sceneTarget });
+	const images = extractCampaignSearchImages(scene);
+	pushResult(results, { id: `session-${fileName}-scene-${String(identity)}`, filter: "scenes", title, subtitle: `${translate("Scene")} · ${sessionName}`, text: campaignSearchValueToText(scene), ...(images.length > 0 ? { images } : {}), target: sceneTarget });
 	appendCampaignSearchSceneNotes(results, scene, { identity, title, fileName, target: sceneTarget, translate });
 }
 
@@ -339,7 +370,7 @@ export function toggleCampaignSearchFilter(active: ReadonlySet<CampaignSearchFil
 	const next = new Set(active);
 	if (next.has(filter)) next.delete(filter);
 	else next.add(filter);
-	return next.size > 0 ? next : new Set([filter]);
+	return next;
 }
 
 export async function loadCampaignSearchIndex(

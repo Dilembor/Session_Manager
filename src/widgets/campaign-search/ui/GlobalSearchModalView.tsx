@@ -51,7 +51,7 @@ function CampaignSearchContentState({ isLoading, error, results, query, onOpen }
 >) {
 	if (isLoading) {
 		return (
-			<div className="GlobalSearchModal__results" aria-busy="true" aria-label={lang.t("Loading...")}>
+			<div className="GlobalSearchModal__results is_loading" aria-busy="true" aria-label={lang.t("Loading...")}>
 				<span className="sr-only">{lang.t("Loading...")}</span>
 				{Array.from({ length: 4 }).map((_, i) => (
 					<div key={i} className="GlobalSearchModal__result Skeleton--card" style={{ cursor: "default" }}>
