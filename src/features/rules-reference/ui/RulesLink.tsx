@@ -359,7 +359,23 @@ function RulesLink({
 				referenceName,
 				RULES_REFERENCE_RESOLVERS,
 			);
-			if (target) navigate(target.tab, target.name);
+			if (target) {
+				navigate(target.tab, target.name);
+				return;
+			}
+			const baseName = referenceName.split("|")[0].trim();
+			if (!baseName) return;
+			const fallbackTabs: Record<string, string> = {
+				spell: "spells",
+				creature: "bestiary",
+				condition: "conditions",
+				status: "conditions",
+				disease: "diseases",
+				skill: "skills",
+				sense: "senses",
+				variantrule: "variantrules",
+			};
+			navigate(fallbackTabs[type] || "variantrules", baseName);
 		} catch (error) {
 			showLoadError(error);
 		}

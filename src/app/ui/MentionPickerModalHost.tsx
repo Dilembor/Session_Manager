@@ -5,7 +5,10 @@ import { campaignApi } from "../../entities/campaign/index.js";
 import { sessionApi } from "../../entities/session/index.js";
 import { EncounterBestiary } from "../../pages/encounter/index.js";
 import { MonsterStatBlock } from "../../widgets/monster-stat-block/index.js";
-import { createRulesReferenceModalContentComponent } from "../../widgets/rules-reference-modal/index.js";
+import {
+	useReferenceContent,
+	type ReferenceContent,
+} from "../../widgets/rules-reference-modal/index.js";
 import { SpellsBrowser } from "../../widgets/spells-browser/index.js";
 import "../../assets/components/MentionPickerModalHost.css";
 import {
@@ -40,6 +43,7 @@ function closeActiveModal(): void {
 
 export default function MentionPickerModalHost() {
 	const dispatch = useAppDispatch();
+	const referenceContent = useReferenceContent();
 	const mentionPickerRequest = useAppSelector(
 		(state) => state.mentionPickerRequest,
 	);
@@ -57,8 +61,9 @@ export default function MentionPickerModalHost() {
 			activeSessionFileName,
 			currentLanguage,
 			dispatch,
+			referenceContent,
 		);
-	}, [activeCampaignSlug, activeSessionFileName, currentLanguage, dispatch, mentionPickerRequest]);
+	}, [activeCampaignSlug, activeSessionFileName, currentLanguage, dispatch, mentionPickerRequest, referenceContent]);
 
 	if (modalConfig) {
 		const cancelAction = modalConfig.onCancelAction;
@@ -89,6 +94,7 @@ async function runMentionPickerModalRequest(
 	sessionFileName: string | null,
 	currentLanguage: string,
 	dispatch: AppDispatch,
+	referenceContent: ReferenceContent | null,
 ): Promise<void> {
 	const context = prepareMentionPickerModal(request, campaignSlug, dispatch);
 	if (!context) return;
@@ -101,9 +107,15 @@ async function runMentionPickerModalRequest(
 			},
 			currentLanguage,
 			dispatch,
+			referenceContent,
 		);
 	}
-	return runMentionPickerModalWorkflow({ ...context, sessionFileName }, currentLanguage, dispatch);
+	return runMentionPickerModalWorkflow(
+		{ ...context, sessionFileName },
+		currentLanguage,
+		dispatch,
+		referenceContent,
+	);
 }
 
 function prepareMentionPickerModal(
@@ -229,6 +241,7 @@ async function runMentionPickerModalWorkflow(
 	context: MentionPickerModalContext,
 	currentLanguage: string,
 	dispatch: AppDispatch,
+	referenceContent: ReferenceContent | null,
 ): Promise<void> {
 	try {
 		const includeBestiary = shouldIncludeBestiaryMentions(
@@ -273,10 +286,11 @@ async function runMentionPickerModalWorkflow(
 				context.callbacks,
 				dispatch,
 				bestiaryMonsters,
+				referenceContent,
 			);
 			return;
 		}
-		openMentionPickerModal(entities, context.callbacks, dispatch);
+		openMentionPickerModal(entities, context.callbacks, dispatch, [], referenceContent);
 	} catch (err) {
 		console.error("Error opening mention picker:", err);
 		cancelMentionPicker(context.callbacks, dispatch);
@@ -308,18 +322,12 @@ async function loadMentionPickerEntities(
 	);
 }
 
-const MentionPickerRulesReferenceContent =
-	createRulesReferenceModalContentComponent({
-		BestiaryBrowser: EncounterBestiary,
-		MonsterStatBlock,
-		SpellsBrowser,
-	});
-
 function openMentionPickerModal(
 	entities: AppMentionEntityOption[],
 	callbacks: AppMentionPickerCallbacks,
 	dispatch: AppDispatch,
 	bestiaryMonsters: BestiaryMentionOption[] = [],
+	ReferenceContentComponent: ReferenceContent | null = null,
 ): void {
 	const { select } = callbacks;
 	openModalRequest({
@@ -335,15 +343,22 @@ function openMentionPickerModal(
 			<MentionPickerModalContent
 				entities={entities}
 				bestiaryMonsters={bestiaryMonsters}
-				renderRulesReference={({ initialName, onSelectTag }) => (
-					<MentionPickerRulesReferenceContent
-						initialName={initialName}
-						selectionActionLabel={lang.t("Insert link")}
-						onSelectReference={(selection) => {
-							if (selection.tag) onSelectTag(selection.tag);
-						}}
-					/>
-				)}
+				renderRulesReference={
+					ReferenceContentComponent
+						? ({ initialName, onSelectTag }) => (
+								<ReferenceContentComponent
+									initialName={initialName}
+									BestiaryBrowser={EncounterBestiary}
+									MonsterStatBlock={MonsterStatBlock}
+									SpellsBrowser={SpellsBrowser}
+									selectionActionLabel={lang.t("Insert link")}
+									onSelectReference={(selection) => {
+										if (selection.tag) onSelectTag(selection.tag);
+									}}
+								/>
+							)
+						: undefined
+				}
 				initialQuery={callbacks.query}
 				onSelect={(name, label) => {
 					select(name, label);

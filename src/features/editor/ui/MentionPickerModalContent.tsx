@@ -24,6 +24,7 @@ import {
 	Icon,
 	ListCard,
 	Tooltip,
+	useDiceRules,
 } from "../../../shared/ui/index.js";
 import {
 	filterMentionEntities,
@@ -49,8 +50,6 @@ export interface MentionPickerModalContentProps {
 	onCancel: () => void;
 	initialQuery?: string;
 }
-
-const QUICK_DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
 
 function getMonsterSizeText(monster: BestiaryMentionOption): string {
 	return String(
@@ -171,6 +170,7 @@ export default function MentionPickerModalContent({
 	onCancel,
 	initialQuery = "",
 }: MentionPickerModalContentProps) {
+	const diceRules = useDiceRules();
 	const [mode, setMode] = useState<"entities" | "rules" | "dice">("entities");
 	const [query, setQuery] = useState(initialQuery);
 	const [diceFormula, setDiceFormula] = useState(() =>
@@ -415,12 +415,12 @@ export default function MentionPickerModalContent({
 								value={label}
 								onChange={(event) => setLabel(event.target.value)}
 								onKeyDown={handleFieldKeyDown}
-								placeholder={diceFormula.trim() || "2d10"}
+								placeholder={diceFormula.trim() || diceRules.initialFormula}
 							/>
 						</label>
 					</div>
 					<div className="MentionPickerModalContent__quickDice">
-						{QUICK_DICE_SIDES.map((sides) => (
+						{diceRules.sides.map((sides) => (
 							<button
 								key={sides}
 								type="button"

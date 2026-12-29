@@ -14,6 +14,6 @@ export { conditions, conditionEntry, readCondition } from "./model/cocConditions
 export { ConditionPicker } from "./ui/CocConditions.tsx";
 export { default as CocFlowcharts } from "./ui/CocFlowcharts.tsx";
 
-export { ReferenceContentProvider } from "./ui/ReferenceContent.ts";
+export { ReferenceContentProvider, useReferenceContent } from "./ui/ReferenceContent.ts";
 export { default as KeeperReference, keeperTabs } from "./ui/CocReference.tsx";
 export { default as DungeonReference } from "./ui/RulesReferenceModalContent.tsx";
