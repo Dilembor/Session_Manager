@@ -55,6 +55,7 @@ import {
 	KEY_DOWN_COMMAND,
 	OUTDENT_CONTENT_COMMAND,
 	PASTE_COMMAND,
+	TextNode,
 	type EditorState,
 	type LexicalEditor,
 	type LexicalNode,
@@ -83,7 +84,14 @@ import {
 } from "../../../entities/history/index.js";
 import "../../../assets/components/EditableField.css";
 import "../../../assets/components/EntityLink.css";
-import { classNames, lang, normalizeExternalUrl, parseUrl } from "../../../shared/lib/index.js";
+import {
+	classNames,
+	lang,
+	normalizeExternalUrl,
+	NOTE_INLINE_TAG_PATTERN,
+	parseNoteInlineTag,
+	parseUrl,
+} from "../../../shared/lib/index.js";
 import { requestMentionSelection } from "../model/mentionPicker.ts";
 import { applyHistoryCaretSourceOffset } from "../model/historyCaret.ts";
 import {
@@ -98,7 +106,7 @@ import {
 } from "./EditableFieldEntityLinkRuntime.tsx";
 import { useEditorMentionPickerRuntime } from "./EditorMentionPickerRuntime.tsx";
 import { MentionNode, MENTION_TRANSFORMER, MENTION_TOOLTIP_KEY, $createMentionNode, $isMentionNode } from "./mentionNode.ts";
-import { InlineTagNode, INLINE_TAG_TRANSFORMER } from "./inlineTagNode.tsx";
+import { $createInlineTagNode, InlineTagNode, INLINE_TAG_TRANSFORMER } from "./inlineTagNode.tsx";
 import {
 	createEditableFieldChangeEvent,
 	getEditableClickPlan,
@@ -243,6 +251,19 @@ function $selectEditorEnd() {
 		root.selectEnd();
 	}
 	return $getSelection();
+}
+
+function $insertInlineTagAtSelection(rawTag: string): boolean {
+	let selection = $getSelection();
+	if (!$isRangeSelection(selection)) {
+		selection = $selectEditorEnd();
+	}
+	if (!$isRangeSelection(selection)) return false;
+
+	const boundaryNode = createMentionBoundaryNode();
+	selection.insertNodes([$createInlineTagNode(rawTag), boundaryNode]);
+	boundaryNode.select(1, 1);
+	return true;
 }
 
 function $insertMentionAtSelection(name: string, label = name) {
@@ -532,6 +553,13 @@ function useCommandHandlers({
 			editor.focus();
 			editor.update(() => {
 				if (savedSelection) $setSelection(savedSelection);
+				if (
+					isTextareaType(type) &&
+					parseNoteInlineTag(result.name) &&
+					$insertInlineTagAtSelection(result.name)
+				) {
+					return;
+				}
 				$insertMentionAtSelection(result.name, result.label || result.name);
 			});
 		},
@@ -607,9 +635,37 @@ function useCommandHandlers({
 			},
 			COMMAND_PRIORITY_HIGH,
 		);
+		const unregisterInlineTagTransform = isTextareaType(type)
+			? editor.registerNodeTransform(TextNode, (textNode) => {
+					if (!textNode.isSimpleText()) return;
+					const text = textNode.getTextContent();
+					if (!text.includes("{@")) return;
+					const match = NOTE_INLINE_TAG_PATTERN.exec(text);
+					if (!match || !parseNoteInlineTag(match[0])) return;
+					const start = match.index;
+					const end = start + match[0].length;
+					const selection = $getSelection();
+					const wasAtEnd =
+						$isRangeSelection(selection) &&
+						selection.isCollapsed() &&
+						selection.anchor.key === textNode.getKey() &&
+						selection.anchor.offset === end;
+					const targetNode =
+						start === 0
+							? textNode.splitText(end)[0]
+							: textNode.splitText(start, end)[1];
+					if (!targetNode) return;
+					const tagNode = $createInlineTagNode(match[0]);
+					targetNode.replace(tagNode);
+					if (wasAtEnd) {
+						tagNode.selectNext(0, 0);
+					}
+				})
+			: () => {};
 		return () => {
 			unregisterKeyDown();
 			unregisterPaste();
+			unregisterInlineTagTransform();
 		};
 	}, [editor, handleKeyDown, isDisabled, type]);
 }

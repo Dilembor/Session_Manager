@@ -8,7 +8,10 @@ export { isJsonObject, isJsonString } from "./json.js";
 export { lang } from "./localization.js";
 export { plainNoteText, notePreview } from "../../../shared/notePreview.ts";
 export {
+	applyNoteInlineTagLabel,
+	formatNoteDiceTag,
 	formatNoteInlineTagsAsPlainText,
+	formatNoteRulesLinkTag,
 	NOTE_INLINE_TAG_PATTERN,
 	parseNoteInlineTag,
 } from "../../../shared/noteInlineTags.ts";

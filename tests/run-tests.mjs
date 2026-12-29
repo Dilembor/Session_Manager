@@ -7942,6 +7942,54 @@ await run("Note inline tags parse dice/rules links, format previews, allow note 
 	assert.equal(ops[0].note.text, "Кидок {@dice 2d10} ({@condition Prone|XPHB|Збитий з ніг}) і КС 14.");
 	assert.equal(ops[1].patch.title, "Fireball");
 	assert.equal(ops[1].patch.text, "Шкода {@damage 2d10}, Рятівний кидок Спритності КС 15.");
+
+	// formatNoteRulesLinkTag round-trip with parseNoteInlineTag
+	const { formatNoteRulesLinkTag } = await import("../shared/noteInlineTags.ts");
+	assert.equal(formatNoteRulesLinkTag("spell", "Fireball", "XPHB", "Вогняна куля"), "{@spell Fireball|XPHB|Вогняна куля}");
+	assert.equal(formatNoteRulesLinkTag("condition", "Prone", undefined, "Збитий з ніг"), "{@condition Prone||Збитий з ніг}");
+	assert.equal(formatNoteRulesLinkTag("sense", "darkvision", "XPHB"), "{@sense darkvision|XPHB}");
+	assert.equal(formatNoteRulesLinkTag("condition", "Prone"), "{@condition Prone}");
+	assert.deepEqual(
+		parseNoteInlineTag(formatNoteRulesLinkTag("spell", "Fireball", "XPHB", "Вогняна куля")),
+		{
+			kind: "rules",
+			rawTag: "{@spell Fireball|XPHB|Вогняна куля}",
+			referenceType: "spell",
+			name: "Fireball|XPHB",
+			displayText: "Вогняна куля",
+		},
+	);
+	assert.deepEqual(
+		parseNoteInlineTag(formatNoteRulesLinkTag("condition", "Prone", undefined, "Збитий з ніг")),
+		{
+			kind: "rules",
+			rawTag: "{@condition Prone||Збитий з ніг}",
+			referenceType: "condition",
+			name: "Prone",
+			displayText: "Збитий з ніг",
+		},
+	);
+
+	// formatNoteDiceTag & applyNoteInlineTagLabel
+	const { formatNoteDiceTag, applyNoteInlineTagLabel } = await import("../shared/noteInlineTags.ts");
+	assert.equal(formatNoteDiceTag("2d10"), "{@dice 2d10}");
+	assert.equal(formatNoteDiceTag("2d6 + 3"), "{@dice 2d6+3}");
+	assert.equal(formatNoteDiceTag("2d6 + 3", "Шкода"), "{@dice 2d6+3|Шкода}");
+	assert.equal(formatNoteDiceTag("+5"), "{@hit +5}");
+	assert.equal(formatNoteDiceTag("-2"), "{@hit -2}");
+	assert.equal(formatNoteDiceTag("+5", "Атака балісти"), "{@dice 1d20+5|Атака балісти}");
+	assert.equal(formatNoteDiceTag("not dice"), null);
+	assert.equal(formatNoteDiceTag("hello 2d6"), null);
+	assert.equal(applyNoteInlineTagLabel("{@spell Fireball|XPHB}", "Вогняна куля"), "{@spell Fireball|XPHB|Вогняна куля}");
+	assert.equal(applyNoteInlineTagLabel("{@condition Prone}", "Збитий з ніг"), "{@condition Prone||Збитий з ніг}");
+	assert.equal(applyNoteInlineTagLabel("{@sense darkvision}", ""), "{@sense darkvision}");
+	assert.equal(applyNoteInlineTagLabel("{@dice 2d10}", "Залп"), "{@dice 2d10|Залп}");
+	assert.deepEqual(parseNoteInlineTag(formatNoteDiceTag("+5", "Атака балісти")), {
+		kind: "dice",
+		rawTag: "{@dice 1d20+5|Атака балісти}",
+		formula: "1d20+5",
+		displayText: "Атака балісти",
+	});
 });
 
 await run("DM screen keeps copies independent and advances optional phases", async () => {

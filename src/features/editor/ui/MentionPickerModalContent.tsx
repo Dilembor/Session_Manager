@@ -1,7 +1,8 @@
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactList from "react-list";
 import "../../../assets/components/Bestiary.css";
 import "../../../assets/components/MentionPickerModalContent.css";
+import "../../../assets/components/RollDice.css";
 
 import {
 	getMonsterTypeString,
@@ -9,7 +10,14 @@ import {
 	type BestiaryMonster,
 } from "../../../entities/bestiary/index.js";
 import { getSourceFullName } from "../../../entities/reference/index.js";
-import { lang, normalizeExternalUrl, rankSearchResultsByName } from "../../../shared/lib/index.js";
+import {
+	applyNoteInlineTagLabel,
+	formatNoteDiceTag,
+	lang,
+	normalizeExternalUrl,
+	parseNoteInlineTag,
+	rankSearchResultsByName,
+} from "../../../shared/lib/index.js";
 import {
 	Button,
 	highlightText,
@@ -33,10 +41,16 @@ export interface BestiaryMentionOption extends BestiaryMonster {
 export interface MentionPickerModalContentProps {
 	entities: EditorMentionEntity[];
 	bestiaryMonsters?: BestiaryMentionOption[];
+	renderRulesReference?: (props: {
+		initialName?: string;
+		onSelectTag: (rawTag: string) => void;
+	}) => ReactNode;
 	onSelect: (name: string, label?: string) => void;
 	onCancel: () => void;
 	initialQuery?: string;
 }
+
+const QUICK_DICE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
 
 function getMonsterSizeText(monster: BestiaryMentionOption): string {
 	return String(
@@ -152,13 +166,23 @@ function BestiaryMentionListItem({
 export default function MentionPickerModalContent({
 	entities,
 	bestiaryMonsters = [],
+	renderRulesReference,
 	onSelect,
 	onCancel,
 	initialQuery = "",
 }: MentionPickerModalContentProps) {
+	const [mode, setMode] = useState<"entities" | "rules" | "dice">("entities");
 	const [query, setQuery] = useState(initialQuery);
-	const [label, setLabel] = useState(() => (normalizeExternalUrl(initialQuery) ? "" : initialQuery));
+	const [diceFormula, setDiceFormula] = useState(() =>
+		formatNoteDiceTag(initialQuery) ? initialQuery.trim() : "",
+	);
+	const [label, setLabel] = useState(() =>
+		normalizeExternalUrl(initialQuery) || formatNoteDiceTag(initialQuery)
+			? ""
+			: initialQuery,
+	);
 	const searchId = useId();
+	const formulaId = useId();
 	const labelId = useId();
 	const bestiaryListContainerRef = useRef<HTMLDivElement>(null);
 	const bestiaryListRef = useRef<ReactList>(null);
@@ -205,165 +229,372 @@ export default function MentionPickerModalContent({
 		}
 	}, [query]);
 
+	const inlineDiceTag = useMemo(
+		() => (externalUrl ? null : formatNoteDiceTag(query, label)),
+		[externalUrl, label, query],
+	);
+	const parsedInlineDiceTag = useMemo(
+		() => (inlineDiceTag ? parseNoteInlineTag(inlineDiceTag) : null),
+		[inlineDiceTag],
+	);
+	const tabDiceTag = useMemo(
+		() => formatNoteDiceTag(diceFormula, label),
+		[diceFormula, label],
+	);
+	const parsedTabDiceTag = useMemo(
+		() => (tabDiceTag ? parseNoteInlineTag(tabDiceTag) : null),
+		[tabDiceTag],
+	);
+
 	const handleSubmitExternalUrl = () => {
-		if (!externalUrl) return;
+		if (!externalUrl || mode !== "entities") return;
 		onSelect(externalUrl, label.trim() || undefined);
 	};
 
+	const handleSubmitInlineDice = () => {
+		if (!inlineDiceTag || mode !== "entities") return;
+		onSelect(inlineDiceTag);
+	};
+
+	const handleSubmitTabDice = () => {
+		if (!tabDiceTag || mode !== "dice") return;
+		onSelect(tabDiceTag);
+	};
+
+	const handleAppendQuickDie = (sides: number) => {
+		setDiceFormula((current) => {
+			const trimmed = current.trim();
+			if (!trimmed) return `1d${sides}`;
+			if (/[+-]\s*$/.test(trimmed)) return `${trimmed} 1d${sides}`;
+			return `${trimmed} + 1d${sides}`;
+		});
+	};
+
 	const handleFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-		if (event.key === "Enter" && externalUrl) {
+		if (event.key !== "Enter") return;
+		if (mode === "entities") {
+			if (externalUrl) {
+				event.preventDefault();
+				handleSubmitExternalUrl();
+			} else if (inlineDiceTag) {
+				event.preventDefault();
+				handleSubmitInlineDice();
+			}
+		} else if (mode === "dice" && tabDiceTag) {
 			event.preventDefault();
-			handleSubmitExternalUrl();
+			handleSubmitTabDice();
 		}
 	};
 
+	const formulaHelp = (
+		<div className="MentionPickerModalContent__formulaHelp">
+			<div className="MentionPickerModalContent__formulaHelpTitle">
+				{lang.t("Formula syntax")}
+			</div>
+			<ul>
+				<li>{lang.t("NdM — roll N dice with M sides, e.g. 2d20")}</li>
+				<li>{lang.t("+/- number — add or subtract modifiers, e.g. 1d20+5")}</li>
+				<li>{lang.t("* and () — multiply and group, e.g. (1d6-1)*100")}</li>
+				<li>{lang.t("hN — keep N highest dice, e.g. 5d6h3")}</li>
+				<li>{lang.t("lN — keep N lowest dice, e.g. 4d6l2")}</li>
+			</ul>
+		</div>
+	);
+
+	const showRulesTab = Boolean(renderRulesReference);
+
 	return (
 		<div className="MentionPickerModalContent">
-			<div className="MentionPickerModalContent__fields">
-				<label className="MentionPickerModalContent__field" htmlFor={searchId}>
-					<span>{lang.t("Entity or URL")}</span>
-					<Input
-						id={searchId}
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-						onKeyDown={handleFieldKeyDown}
-						placeholder={lang.t("Search entity or paste URL...")}
-						autoFocus
-					/>
-				</label>
-				<label className="MentionPickerModalContent__field" htmlFor={labelId}>
-					<span>{lang.t("Link text")}</span>
-					<Input
-						id={labelId}
-						value={label}
-						onChange={(event) => setLabel(event.target.value)}
-						onKeyDown={handleFieldKeyDown}
-						placeholder={lang.t("Use entity name")}
-					/>
-				</label>
-			</div>
-
-			{externalUrl && (
+			<div className="MentionPickerModalContent__tabs" role="tablist">
 				<button
 					type="button"
-					className="MentionPickerModalContent__urlOption"
-					onClick={handleSubmitExternalUrl}
+					role="tab"
+					aria-selected={mode === "entities"}
+					className={`MentionPickerModalContent__tab${mode === "entities" ? " is_active" : ""}`}
+					onClick={() => setMode("entities")}
 				>
-					<span className="MentionPickerModalContent__urlOptionMain">
-						<span className="MentionPickerModalContent__urlOptionLabel">
-							{label.trim() || externalUrl}
-						</span>
-						{label.trim() && (
-							<span className="MentionPickerModalContent__urlOptionTarget">
-								{externalUrl}
-							</span>
-						)}
-					</span>
-					<span className="MentionPickerModalContent__urlOptionHint">
-						{lang.t("Insert website link")} ↗
-					</span>
+					{lang.t("Entities")}
 				</button>
+				{showRulesTab && (
+					<button
+						type="button"
+						role="tab"
+						aria-selected={mode === "rules"}
+						className={`MentionPickerModalContent__tab${mode === "rules" ? " is_active" : ""}`}
+						onClick={() => setMode("rules")}
+					>
+						{lang.t("Rules")}
+					</button>
+				)}
+				<button
+					type="button"
+					role="tab"
+					aria-selected={mode === "dice"}
+					className={`MentionPickerModalContent__tab${mode === "dice" ? " is_active" : ""}`}
+					onClick={() => setMode("dice")}
+				>
+					{lang.t("Dice Roll")}
+				</button>
+			</div>
+
+			{mode === "entities" && (
+				<div className="MentionPickerModalContent__fields">
+					<label className="MentionPickerModalContent__field" htmlFor={searchId}>
+						<span>{lang.t("Entity or URL")}</span>
+						<Input
+							id={searchId}
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+							onKeyDown={handleFieldKeyDown}
+							placeholder={lang.t("Search entity or paste URL...")}
+							autoFocus
+						/>
+					</label>
+					<label className="MentionPickerModalContent__field" htmlFor={labelId}>
+						<span>{lang.t("Link text")}</span>
+						<Input
+							id={labelId}
+							value={label}
+							onChange={(event) => setLabel(event.target.value)}
+							onKeyDown={handleFieldKeyDown}
+							placeholder={lang.t("Use entity name")}
+						/>
+					</label>
+				</div>
 			)}
 
-			<div
-				className={`MentionPickerModalContent__columns${hasBestiary ? " has-bestiary" : ""}${hasBestiary && !hasCampaignEntities ? " only-bestiary" : ""}`}
-			>
-				{(!hasBestiary || hasCampaignEntities) &&
-					groups.map((group) => (
-						<section key={group.key} className="MentionPickerModalContent__column">
-							<h4 className="MentionPickerModalContent__columnTitle">
-								{lang.t(group.label)}
-							</h4>
-							<div className="MentionPickerModalContent__list">
-								{group.items.length > 0 ? (
-									group.items.map((entity) => {
-										const ambiguous = duplicateNames.has(String(entity.name || "").trim().toLowerCase());
-										return (
-										<Tooltip
-											key={`${entity.type}-${entity.scope || "campaign"}-${entity.id}-${entity.name}`}
-											content={ambiguous ? lang.t("Rename duplicate entities to create a link.") : undefined}
-											disabled={!ambiguous}
-										>
-											<button
-												type="button"
-												className="MentionPickerModalContent__item"
-												disabled={ambiguous}
-												onClick={() => onSelect(String(entity.name || ""), label || undefined)}
-											>
-												<span className="MentionPickerModalContent__itemName">{entity.name}</span>
-												{entity.scope === "session" && <span className="MentionPickerModalContent__scope">{lang.t("Session")}</span>}
-												{ambiguous && <span className="MentionPickerModalContent__duplicate">{lang.t("Duplicate name")}</span>}
-											</button>
-										</Tooltip>
-										);
-									})
+			{mode === "rules" && renderRulesReference && (
+				<div className="MentionPickerModalContent__rules">
+					<label className="MentionPickerModalContent__field" htmlFor={labelId}>
+						<span>{lang.t("Display text (optional)")}</span>
+						<Input
+							id={labelId}
+							value={label}
+							onChange={(event) => setLabel(event.target.value)}
+							placeholder={lang.t("Use entity name")}
+						/>
+					</label>
+					<div className="MentionPickerModalContent__rulesEmbedded">
+						{renderRulesReference({
+							initialName: query.trim() || undefined,
+							onSelectTag: (rawTag) => onSelect(applyNoteInlineTagLabel(rawTag, label)),
+						})}
+					</div>
+				</div>
+			)}
+
+			{mode === "dice" && (
+				<div className="MentionPickerModalContent__dicePanel">
+					<div className="MentionPickerModalContent__fields">
+						<label className="MentionPickerModalContent__field" htmlFor={formulaId}>
+							<span>{lang.t("Formula")}</span>
+							<div className="MentionPickerModalContent__formulaRow">
+								<Input
+									id={formulaId}
+									value={diceFormula}
+									onChange={(event) => setDiceFormula(event.target.value)}
+									onKeyDown={handleFieldKeyDown}
+									placeholder={lang.t("Enter formula (e.g. 2d10 + 3 or +5)")}
+									autoFocus
+								/>
+								<Tooltip content={formulaHelp} delay={200}>
+									<span
+										className="MentionPickerModalContent__helpIcon"
+										tabIndex={0}
+										aria-label={lang.t("Formula syntax")}
+									>
+										<Icon name="help" size={18} />
+									</span>
+								</Tooltip>
+							</div>
+						</label>
+						<label className="MentionPickerModalContent__field" htmlFor={labelId}>
+							<span>{lang.t("Display text (optional)")}</span>
+							<Input
+								id={labelId}
+								value={label}
+								onChange={(event) => setLabel(event.target.value)}
+								onKeyDown={handleFieldKeyDown}
+								placeholder={diceFormula.trim() || "2d10"}
+							/>
+						</label>
+					</div>
+					<div className="MentionPickerModalContent__quickDice">
+						{QUICK_DICE_SIDES.map((sides) => (
+							<button
+								key={sides}
+								type="button"
+								className="MentionPickerModalContent__ruleFilter"
+								onClick={() => handleAppendQuickDie(sides)}
+							>
+								d{sides}
+							</button>
+						))}
+					</div>
+					{tabDiceTag && parsedTabDiceTag && parsedTabDiceTag.kind === "dice" && (
+						<div className="MentionPickerModalContent__dicePreview">
+							<span className="muted">{lang.t("Preview")}:</span>
+							<span className="RollDice">{parsedTabDiceTag.displayText}</span>
+							<code className="MentionPickerModalContent__scope">{tabDiceTag}</code>
+						</div>
+					)}
+				</div>
+			)}
+
+			{mode === "entities" && (
+				<>
+					{externalUrl && (
+						<button
+							type="button"
+							className="MentionPickerModalContent__urlOption"
+							onClick={handleSubmitExternalUrl}
+						>
+							<span className="MentionPickerModalContent__urlOptionMain">
+								<span className="MentionPickerModalContent__urlOptionLabel">
+									{label.trim() || externalUrl}
+								</span>
+								{label.trim() && (
+									<span className="MentionPickerModalContent__urlOptionTarget">
+										{externalUrl}
+									</span>
+								)}
+							</span>
+							<span className="MentionPickerModalContent__urlOptionHint">
+								{lang.t("Insert website link")} ↗
+							</span>
+						</button>
+					)}
+
+					{inlineDiceTag && parsedInlineDiceTag && parsedInlineDiceTag.kind === "dice" && (
+						<button
+							type="button"
+							className="MentionPickerModalContent__urlOption"
+							onClick={handleSubmitInlineDice}
+						>
+							<span className="MentionPickerModalContent__urlOptionMain">
+								<span className="MentionPickerModalContent__urlOptionLabel">
+									<span className="RollDice">{parsedInlineDiceTag.displayText}</span>
+								</span>
+								<span className="MentionPickerModalContent__urlOptionTarget">
+									{inlineDiceTag}
+								</span>
+							</span>
+							<span className="MentionPickerModalContent__urlOptionHint">
+								{lang.t("Insert dice roll")} ↵
+							</span>
+						</button>
+					)}
+
+					<div
+						className={`MentionPickerModalContent__columns${hasBestiary ? " has-bestiary" : ""}${hasBestiary && !hasCampaignEntities ? " only-bestiary" : ""}`}
+					>
+						{(!hasBestiary || hasCampaignEntities) &&
+							groups.map((group) => (
+								<section key={group.key} className="MentionPickerModalContent__column">
+									<h4 className="MentionPickerModalContent__columnTitle">
+										{lang.t(group.label)}
+									</h4>
+									<div className="MentionPickerModalContent__list">
+										{group.items.length > 0 ? (
+											group.items.map((entity) => {
+												const ambiguous = duplicateNames.has(String(entity.name || "").trim().toLowerCase());
+												return (
+												<Tooltip
+													key={`${entity.type}-${entity.scope || "campaign"}-${entity.id}-${entity.name}`}
+													content={ambiguous ? lang.t("Rename duplicate entities to create a link.") : undefined}
+													disabled={!ambiguous}
+												>
+													<button
+														type="button"
+														className="MentionPickerModalContent__item"
+														disabled={ambiguous}
+														onClick={() => onSelect(String(entity.name || ""), label || undefined)}
+													>
+														<span className="MentionPickerModalContent__itemName">{entity.name}</span>
+														{entity.scope === "session" && <span className="MentionPickerModalContent__scope">{lang.t("Session")}</span>}
+														{ambiguous && <span className="MentionPickerModalContent__duplicate">{lang.t("Duplicate name")}</span>}
+													</button>
+												</Tooltip>
+												);
+											})
+										) : (
+											<p className="muted MentionPickerModalContent__empty">
+												{lang.t("Nothing found.")}
+											</p>
+										)}
+									</div>
+								</section>
+							))}
+						{hasBestiary && (
+							<section className="MentionPickerModalContent__column MentionPickerModalContent__column--bestiary Bestiary">
+								<h4 className="MentionPickerModalContent__columnTitle">
+									{lang.t("Bestiary")}
+								</h4>
+								{filteredBestiary.length > 0 ? (
+									<div
+										className="Bestiary__list MentionPickerModalContent__bestiaryList"
+										ref={bestiaryListContainerRef}
+									>
+										<ReactList
+											key={query.trim().toLocaleLowerCase()}
+											ref={bestiaryListRef}
+											itemRenderer={(index) => {
+												const monster = filteredBestiary[index];
+												if (!monster) return null;
+												return (
+													<BestiaryMentionListItem
+														key={`bestiary-${monster.source || "all"}-${monster.name}`}
+														monster={monster}
+														search={query}
+														onSelect={() =>
+															onSelect(
+																String(monster.name || ""),
+																label || undefined,
+															)
+														}
+													/>
+												);
+											}}
+											length={filteredBestiary.length}
+											scrollParentGetter={() =>
+												bestiaryListContainerRef.current ||
+												getFallbackScrollParent()
+											}
+											scrollParentViewportSizeGetter={() =>
+												bestiaryListContainerRef.current?.clientHeight ||
+												getFallbackScrollParent()?.innerHeight ||
+												0
+											}
+											type="uniform"
+										/>
+									</div>
 								) : (
 									<p className="muted MentionPickerModalContent__empty">
 										{lang.t("Nothing found.")}
 									</p>
 								)}
-							</div>
-						</section>
-					))}
-				{hasBestiary && (
-					<section className="MentionPickerModalContent__column MentionPickerModalContent__column--bestiary Bestiary">
-						<h4 className="MentionPickerModalContent__columnTitle">
-							{lang.t("Bestiary")}
-						</h4>
-						{filteredBestiary.length > 0 ? (
-							<div
-								className="Bestiary__list MentionPickerModalContent__bestiaryList"
-								ref={bestiaryListContainerRef}
-							>
-								<ReactList
-									key={query.trim().toLocaleLowerCase()}
-									ref={bestiaryListRef}
-									itemRenderer={(index) => {
-										const monster = filteredBestiary[index];
-										if (!monster) return null;
-										return (
-											<BestiaryMentionListItem
-												key={`bestiary-${monster.source || "all"}-${monster.name}`}
-												monster={monster}
-												search={query}
-												onSelect={() =>
-													onSelect(
-														String(monster.name || ""),
-														label || undefined,
-													)
-												}
-											/>
-										);
-									}}
-									length={filteredBestiary.length}
-									scrollParentGetter={() =>
-										bestiaryListContainerRef.current ||
-										getFallbackScrollParent()
-									}
-									scrollParentViewportSizeGetter={() =>
-										bestiaryListContainerRef.current?.clientHeight ||
-										getFallbackScrollParent()?.innerHeight ||
-										0
-									}
-									type="uniform"
-								/>
-							</div>
-						) : (
-							<p className="muted MentionPickerModalContent__empty">
-								{lang.t("Nothing found.")}
-							</p>
+							</section>
 						)}
-					</section>
-				)}
-			</div>
-			{duplicateNames.size > 0 && (
-				<p className="MentionPickerModalContent__hint">{lang.t("Rename duplicate entities to create a link.")}</p>
+					</div>
+					{duplicateNames.size > 0 && (
+						<p className="MentionPickerModalContent__hint">{lang.t("Rename duplicate entities to create a link.")}</p>
+					)}
+				</>
 			)}
 
 			<div className="MentionPickerModalContent__actions">
 				<Button variant="ghost" onClick={onCancel}>
 					{lang.t("Cancel")}
 				</Button>
+				{mode === "dice" && (
+					<Button
+						variant="primary"
+						disabled={!tabDiceTag}
+						onClick={handleSubmitTabDice}
+					>
+						{lang.t("Insert")}
+					</Button>
+				)}
 			</div>
 		</div>
 	);

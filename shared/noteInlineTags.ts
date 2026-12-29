@@ -106,6 +106,78 @@ export function parseNoteInlineTag(rawTag: string): ParsedNoteInlineTag | null {
 	return null;
 }
 
+export function formatNoteRulesLinkTag(
+	type: NoteRulesReferenceType,
+	name: string,
+	source?: string,
+	label?: string,
+): string {
+	const cleanName = String(name || "").trim();
+	const cleanSource = String(source || "").trim();
+	const cleanLabel = String(label || "").trim();
+	if (cleanLabel && cleanLabel !== cleanName) {
+		return `{@${type} ${cleanName}|${cleanSource}|${cleanLabel}}`;
+	}
+	if (cleanSource) {
+		return `{@${type} ${cleanName}|${cleanSource}}`;
+	}
+	return `{@${type} ${cleanName}}`;
+}
+
+const SIGNED_MODIFIER_PATTERN = /^[+-]\d+$/;
+const DICE_EXPRESSION_PATTERN = /^(?=.*\d+d\d+)[\ddhl+\-*()\s]+$/i;
+
+export function formatNoteDiceTag(
+	formulaInput: string,
+	label?: string,
+): string | null {
+	const raw = String(formulaInput ?? "").trim();
+	if (!raw) return null;
+	const cleanLabel = String(label ?? "").trim();
+
+	if (SIGNED_MODIFIER_PATTERN.test(raw)) {
+		const value = Number.parseInt(raw, 10);
+		if (!Number.isFinite(value)) return null;
+		const sign = value >= 0 ? "+" : "-";
+		const abs = Math.abs(value);
+		const normalizedMod = `${sign}${abs}`;
+		if (cleanLabel && cleanLabel !== normalizedMod) {
+			return `{@dice 1d20${normalizedMod}|${cleanLabel}}`;
+		}
+		return `{@hit ${normalizedMod}}`;
+	}
+
+	if (DICE_EXPRESSION_PATTERN.test(raw)) {
+		const formula = raw.replace(/\s+/g, "");
+		if (cleanLabel && cleanLabel !== formula) {
+			return `{@dice ${formula}|${cleanLabel}}`;
+		}
+		return `{@dice ${formula}}`;
+	}
+
+	return null;
+}
+
+export function applyNoteInlineTagLabel(
+	rawTag: string,
+	label?: string,
+): string {
+	const cleanLabel = String(label ?? "").trim();
+	if (!cleanLabel) return rawTag;
+	const parsed = parseNoteInlineTag(rawTag);
+	if (!parsed) return rawTag;
+	if (parsed.kind === "rules") {
+		const [baseName = "", source = ""] = parsed.name.split("|");
+		return formatNoteRulesLinkTag(
+			parsed.referenceType,
+			baseName,
+			source || undefined,
+			cleanLabel,
+		);
+	}
+	return `{@dice ${parsed.formula}|${cleanLabel}}`;
+}
+
 export function formatNoteInlineTagsAsPlainText(text: unknown): string {
 	const value = String(text ?? "");
 	if (!value.includes("{@")) return value;

@@ -14,6 +14,27 @@
 	width: min(96vw, 680px);
 }
 
+.MentionPickerModalHost__modal:has(.MentionPickerModalContent__rules) {
+	width: 96vw;
+	max-width: 96vw;
+	height: 92vh;
+	max-height: 92vh;
+	display: flex;
+	flex-direction: column;
+}
+
+.MentionPickerModalHost__modal:has(.MentionPickerModalContent__rules) .Modal__body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.MentionPickerModalHost__modal:has(.MentionPickerModalContent__rules) .MentionPickerModalContent {
+	flex: 1;
+	min-height: 0;
+}
+
 @media (max-width: 767px) {
 	.MentionPickerModalHost__modal {
 		width: 100vw;

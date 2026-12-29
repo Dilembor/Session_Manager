@@ -11,7 +11,7 @@ const emblems = [
 ];
 
 const HOTKEYS = [
-	"Ctrl+K — Add character/NPC/location link",
+	"Ctrl+K — Insert entity, rules link, or dice roll",
 	"Ctrl+B — Bold",
 	"Ctrl+I — Italic",
 	"Ctrl+] — List",

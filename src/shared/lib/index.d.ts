@@ -1,7 +1,10 @@
 export function idsEqual(left: unknown, right: unknown): boolean;
 export { plainNoteText, notePreview } from "../../../shared/notePreview.ts";
 export {
+	applyNoteInlineTagLabel,
+	formatNoteDiceTag,
 	formatNoteInlineTagsAsPlainText,
+	formatNoteRulesLinkTag,
 	NOTE_INLINE_TAG_PATTERN,
 	parseNoteInlineTag,
 	type NoteRulesReferenceType,

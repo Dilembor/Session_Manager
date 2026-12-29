@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { bestiaryApi, type BestiaryMonster } from "../../entities/bestiary/index.js";
 import { campaignApi } from "../../entities/campaign/index.js";
 import { sessionApi } from "../../entities/session/index.js";
+import { EncounterBestiary } from "../../pages/encounter/index.js";
+import { MonsterStatBlock } from "../../widgets/monster-stat-block/index.js";
+import { createRulesReferenceModalContentComponent } from "../../widgets/rules-reference-modal/index.js";
+import { SpellsBrowser } from "../../widgets/spells-browser/index.js";
 import "../../assets/components/MentionPickerModalHost.css";
 import {
 	getAmbiguousMentionNames,
@@ -304,6 +308,13 @@ async function loadMentionPickerEntities(
 	);
 }
 
+const MentionPickerRulesReferenceContent =
+	createRulesReferenceModalContentComponent({
+		BestiaryBrowser: EncounterBestiary,
+		MonsterStatBlock,
+		SpellsBrowser,
+	});
+
 function openMentionPickerModal(
 	entities: AppMentionEntityOption[],
 	callbacks: AppMentionPickerCallbacks,
@@ -324,6 +335,15 @@ function openMentionPickerModal(
 			<MentionPickerModalContent
 				entities={entities}
 				bestiaryMonsters={bestiaryMonsters}
+				renderRulesReference={({ initialName, onSelectTag }) => (
+					<MentionPickerRulesReferenceContent
+						initialName={initialName}
+						selectionActionLabel={lang.t("Insert link")}
+						onSelectReference={(selection) => {
+							if (selection.tag) onSelectTag(selection.tag);
+						}}
+					/>
+				)}
 				initialQuery={callbacks.query}
 				onSelect={(name, label) => {
 					select(name, label);
