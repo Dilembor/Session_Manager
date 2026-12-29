@@ -301,11 +301,13 @@
 .EncounterBoard__edgeAdd {
 	position: absolute;
 	z-index: 6;
+	box-sizing: border-box;
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 0;
 	margin: 0;
+	line-height: 0;
 	border: 1px dashed var(--border);
 	border-radius: var(--radius-md);
 	background: var(--panel);
@@ -316,7 +318,20 @@
 		opacity var(--anim-duration-fast) var(--anim-ease-standard),
 		color var(--anim-duration-fast) var(--anim-ease-standard),
 		border-color var(--anim-duration-fast) var(--anim-ease-standard),
-		background-color var(--anim-duration-fast) var(--anim-ease-standard);
+		background-color var(--anim-duration-fast) var(--anim-ease-standard),
+		width var(--anim-duration-fast) var(--anim-ease-standard),
+		height var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.EncounterBoard__edgeAdd > * {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 0;
+}
+
+.EncounterBoard__edgeAdd svg {
+	display: block;
 }
 
 .EncounterBoard__edgeAdd:hover,
@@ -352,6 +367,22 @@
 
 .EncounterBoard__gridFrame.has_addColumn .EncounterBoard__edgeAdd_row {
 	right: 32px;
+}
+
+.EncounterBoard__gridFrame.is_edgeAddCompact .EncounterBoard__edgeAdd_column {
+	width: 18px;
+}
+
+.EncounterBoard__gridFrame.is_edgeAddCompact .EncounterBoard__edgeAdd_row {
+	height: 18px;
+}
+
+.EncounterBoard__gridFrame.is_edgeAddCompact.has_addRow .EncounterBoard__edgeAdd_column {
+	bottom: 20px;
+}
+
+.EncounterBoard__gridFrame.is_edgeAddCompact.has_addColumn .EncounterBoard__edgeAdd_row {
+	right: 20px;
 }
 
 .EncounterBoard__tile,
@@ -1390,7 +1421,7 @@
 
 .EncounterBoard__tile .EncounterBoard__handle {
 	position: absolute;
-	z-index: 5;
+	z-index: 7;
 	top: var(--space-0-5);
 	right: var(--space-1-25);
 	min-height: 0;

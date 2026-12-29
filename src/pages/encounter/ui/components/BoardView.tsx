@@ -148,8 +148,8 @@ export default function BoardView({
 	const patch: Patch = (values, delay) => view.updateBoard({ ...b, ...values }, delay);
 	const single = b.single;
 	const isGridFull = !single && !findFreeCell(b, 1, 1);
-	const canAddColumn = isGridFull && !b.locked && b.cols < MAX_BOARD_COLS;
-	const canAddRow = isGridFull && !b.locked && b.rows < MAX_BOARD_ROWS;
+	const canAddColumn = !single && !b.locked && b.cols < MAX_BOARD_COLS;
+	const canAddRow = !single && !b.locked && b.rows < MAX_BOARD_ROWS;
 	const phaseLinks = usePhaseTileLinks({
 		board: b,
 		boardRef,
@@ -631,7 +631,8 @@ export default function BoardView({
 							className={
 								"EncounterBoard__gridFrame" +
 								(canAddColumn ? " has_addColumn" : "") +
-								(canAddRow ? " has_addRow" : "")
+								(canAddRow ? " has_addRow" : "") +
+								(!isGridFull ? " is_edgeAddCompact" : "")
 							}
 						>
 							<div
