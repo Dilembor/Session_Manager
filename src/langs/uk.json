@@ -1784,6 +1784,8 @@
 	"DC": "КС",
 	"First round": "Перший раунд",
 	"Not enough room. Close or shrink a panel first.": "Бракує місця. Закрийте або зменште одну з панелей.",
+	"Resize grid": "Зменшення сітки",
+	"Shrinking the grid will remove {count} panel(s) that do not fit. Continue?": "Зменшення сітки видалить панелі ({count}), які не поміщаються. Продовжити?",
 	"Reset to round 1": "Повернутися до першого раунду",
 	"Some sources are unavailable.": "Деякі джерела недоступні.",
 	"More results": "Більше результатів",

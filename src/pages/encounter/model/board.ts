@@ -16,6 +16,7 @@ export {
 	orderGroupInitiativeParticipants,
 	participantPhase,
 	place,
+	planResizeBoardWithRemoval,
 	planTileChange,
 	prunePhaseTileLinks,
 	rechargeTargets,

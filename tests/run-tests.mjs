@@ -7631,6 +7631,38 @@ await run("Dragging a tile preserves size when it fits and adapts to available s
 	assert.equal(planTileChange(constrained, blockerTop, { ...blockerTop, w: 2 }, false).valid, false);
 });
 
+await run("planResizeBoardWithRemoval keeps fitting tiles and removes only blocking ones", async () => {
+	const { initial, fits, planResizeBoardWithRemoval, resizeBoard } = await import("../src/pages/encounter/model/board.ts");
+	const tracker = { id: "tracker", kind: "tracker", name: "Initiative Tracker", x: 0, y: 0, w: 1, h: 2 };
+	const live = { id: "live:goblin", kind: "live", name: "goblin|mm", x: 1, y: 0, w: 1, h: 1 };
+	const note = { id: "n1", kind: "notes", name: "Note", x: 2, y: 0, w: 1, h: 1 };
+	const board = {
+		...initial,
+		cols: 3,
+		rows: 2,
+		tiles: [tracker, live, note],
+		phases: [{ id: "custom", name: "Custom", tileIds: ["tracker", "live:goblin"] }],
+		hidden: [],
+	};
+
+	const fitting = planResizeBoardWithRemoval(board, 2, 2);
+	assert.equal(fitting.removed.length, 0);
+	assert.deepEqual(fitting.board, resizeBoard(board, 2, 2));
+
+	const shrunk = planResizeBoardWithRemoval(board, 1, 2);
+	assert.deepEqual(
+		shrunk.removed.map((t) => t.id),
+		["live:goblin", "n1"],
+	);
+	assert.deepEqual(
+		shrunk.board.tiles.map((t) => t.id),
+		["tracker"],
+	);
+	assert.equal(shrunk.board.tiles.every((t) => fits(shrunk.board, t)), true);
+	assert.deepEqual(shrunk.board.phases[0].tileIds, ["tracker"]);
+	assert.deepEqual(shrunk.board.hidden, ["goblin|mm"]);
+});
+
 await run("DM screen keeps copies independent and advances optional phases", async () => {
 	const { resources } = await import("../shared/game-systems/systems/dnd55/resources.ts");
 	const { initial, place, step, fits } = await import("../src/pages/encounter/model/board.ts");

@@ -49,12 +49,14 @@ import {
 	getVariantRuleByName,
 } from "../../../../features/rules-reference/model.js";
 import type { EncounterViewParticipant as Monster } from "../../model/contracts.ts";
+import { useEncounterPageRuntime } from "../../model/EncounterPageRuntime.tsx";
 import type { useEncounterPageController } from "../../model/useEncounterPageController.ts";
 import {
 	MAX_BOARD_COLS,
 	MAX_BOARD_ROWS,
 	findFreeCell,
 	normalizeBoardState,
+	planResizeBoardWithRemoval,
 	resizeBoard,
 	fits,
 	linkPhaseTile,
@@ -110,6 +112,7 @@ export default function BoardView({
 	detail,
 }: Props) {
 	const { view, gridMonsters } = controller;
+	const { requestConfirmation } = useEncounterPageRuntime();
 	const encounter = view.encounter!;
 
 	const average = Math.max(1, Math.round(Number(view.initiativeStats.average)) || 11);
@@ -166,7 +169,24 @@ export default function BoardView({
 		try {
 			patch(resizeBoard(b, cols, rows));
 		} catch {
-			warn(lang.t("Not enough room. Close or shrink a panel first."));
+			try {
+				const plan = planResizeBoardWithRemoval(b, cols, rows);
+				if (plan.removed.length === 0) {
+					warn(lang.t("Not enough room. Close or shrink a panel first."));
+					return;
+				}
+				void requestConfirmation({
+					title: lang.t("Resize grid"),
+					message: lang.t(
+						"Shrinking the grid will remove {count} panel(s) that do not fit. Continue?",
+						{ count: plan.removed.length },
+					),
+				}).then((confirmed) => {
+					if (confirmed) patch(plan.board);
+				});
+			} catch {
+				warn(lang.t("Not enough room. Close or shrink a panel first."));
+			}
 		}
 	};
 	function change(tile: Tile, delay = 0) {

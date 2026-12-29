@@ -343,7 +343,12 @@ function isValidBoardRows(n: unknown): n is number {
 	return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= MAX_BOARD_ROWS;
 }
 
-export function resizeBoard(board: Board, cols: number, rows: number): Board {
+function layoutTilesForResize(
+	board: Board,
+	cols: number,
+	rows: number,
+	dropUnfit: boolean,
+): { board: Board; removed: Tile[] } {
 	if (!isValidBoardCols(cols) || !isValidBoardRows(rows)) {
 		throw new BoardValidationError(
 			`Board cols must be 1–${MAX_BOARD_COLS} and rows must be 1–${MAX_BOARD_ROWS}.`,
@@ -351,6 +356,7 @@ export function resizeBoard(board: Board, cols: number, rows: number): Board {
 	}
 	const grownRows = rows > board.rows;
 	const placed: Tile[] = [];
+	const removed: Tile[] = [];
 	const sorted = [...board.tiles].sort((a, b) => {
 		const aTracker = a.kind === "tracker" && a.x === 0 && a.y === 0 ? 1 : 0;
 		const bTracker = b.kind === "tracker" && b.x === 0 && b.y === 0 ? 1 : 0;
@@ -378,6 +384,10 @@ export function resizeBoard(board: Board, cols: number, rows: number): Board {
 		if (!fits(nextBoard, next, placed)) {
 			const free = findFreeCell(nextBoard, next.w, next.h, placed, tile.kind === "tracker");
 			if (!free) {
+				if (dropUnfit) {
+					removed.push(tile);
+					continue;
+				}
 				throw new BoardValidationError(
 					`Not enough room for existing tiles in a ${cols}x${rows} grid. Remove or shrink tiles first.`,
 				);
@@ -387,7 +397,29 @@ export function resizeBoard(board: Board, cols: number, rows: number): Board {
 		}
 		placed.push(next);
 	}
-	return { ...board, cols, rows, tiles: placed };
+	if (removed.length === 0) {
+		return { board: { ...board, cols, rows, tiles: placed }, removed };
+	}
+	const phases = prunePhaseTileLinks(board.phases, placed);
+	const hidden = [...board.hidden];
+	for (const tile of removed) {
+		if (tile.kind === "live" && !hidden.includes(tile.name)) {
+			hidden.push(tile.name);
+		}
+	}
+	return { board: { ...board, cols, rows, tiles: placed, phases, hidden }, removed };
+}
+
+export function resizeBoard(board: Board, cols: number, rows: number): Board {
+	return layoutTilesForResize(board, cols, rows, false).board;
+}
+
+export function planResizeBoardWithRemoval(
+	board: Board,
+	cols: number,
+	rows: number,
+): { board: Board; removed: Tile[] } {
+	return layoutTilesForResize(board, cols, rows, true);
 }
 
 export interface BoardSettingsPatch {
