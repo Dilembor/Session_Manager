@@ -41,7 +41,11 @@ export default function AiContextAnchorBarV2({
 					</button>
 				</Tooltip>
 
-				<Tooltip content={contextAnchor.title} delay={500}>
+				<Tooltip
+					className="AiContextAnchorBarV2__titleTooltip"
+					content={contextAnchor.title}
+					delay={500}
+				>
 					<span className="AiContextAnchorBarV2__title">
 						{contextAnchor.title}
 					</span>

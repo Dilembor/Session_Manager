@@ -152,6 +152,12 @@
 	white-space: nowrap;
 }
 
+.AiAssistantHeaderV2__sessionTitleTooltip {
+	display: flex;
+	min-width: 0;
+	flex: 0 1 auto;
+}
+
 .AiAssistantHeaderV2__sessionTitleBtn {
 	display: flex;
 	align-items: center;
@@ -163,7 +169,7 @@
 	color: var(--text);
 	cursor: pointer;
 	min-width: 0;
-	max-width: 170px;
+	max-width: min(170px, 100%);
 	transition: background 0.15s, border-color 0.15s;
 }
 
@@ -241,6 +247,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 6px;
 	padding: 8px 14px;
 	height: 38px;
 	min-height: 38px;
@@ -256,6 +263,16 @@
 	gap: 6px;
 	min-width: 0;
 	flex: 1;
+}
+
+.AiContextAnchorBarV2__left > .Tooltip__trigger {
+	flex-shrink: 0;
+}
+
+.AiContextAnchorBarV2__left > .AiContextAnchorBarV2__titleTooltip {
+	display: flex;
+	min-width: 0;
+	flex: 0 1 auto;
 }
 
 .AiContextAnchorBarV2__pin,
@@ -282,6 +299,9 @@
 }
 
 .AiContextAnchorBarV2__title {
+	display: block;
+	min-width: 0;
+	max-width: 100%;
 	font-weight: 500;
 	color: var(--text-bright);
 	overflow: hidden;
@@ -334,6 +354,7 @@
 .AiContextAnchorBarV2__right {
 	display: flex;
 	align-items: center;
+	flex-shrink: 0;
 }
 
 .AiContextAnchorBarV2__settingsBtn {

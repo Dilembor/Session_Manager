@@ -28,7 +28,11 @@ export default function AiAssistantHeaderV2({
 					<span className="AiAssistantHeaderV2__brandTitle">{lang.t("AI assistant")}</span>
 				</div>
 
-				<Tooltip content={lang.t("View chat history")} delay={500}>
+				<Tooltip
+					className="AiAssistantHeaderV2__sessionTitleTooltip"
+					content={lang.t("View chat history")}
+					delay={500}
+				>
 					<button
 						type="button"
 						className={`AiAssistantHeaderV2__sessionTitleBtn ${isHistoryOpen ? "is-active" : ""}`}
