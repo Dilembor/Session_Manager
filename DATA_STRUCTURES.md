@@ -1,13 +1,17 @@
 # PRM data structures
 
-`data/` is the local runtime store. It is ignored by Git and holds a single SQLite database (`data/prm.sqlite`, WAL mode) for all structured application data plus image assets under `data/images/` and optional model weights under `data/ai/models/`. This reference describes the storage layout and JSON record schemas carried in SQLite columns and interchange archives, not the contents of a particular installation. The bundled D&D reference catalog lives in `database/`, outside this store.
+PRM keeps one SQLite library per game system. The default data root is `data/` and can be overridden with `PRM_DATA_DIR`. The paths below assume the default. Git ignores runtime data. See [system contexts](server/modules/gameSystems/databases.ts) for the storage mapping.
 
 ## Directory and SQLite map
 
 ```text
 data/
-  prm.sqlite                    (primary SQLite WAL database + FTS5 search index)
+  prm.sqlite                    (D&D library and shared configuration)
   prm.sqlite-wal / -shm         (transient SQLite WAL sidecar files)
+  systems/coc7/
+    coc7.sqlite                 (CoC library, WAL and FTS5)
+    images/                     (CoC media)
+    database/                   (installed CoC reference catalog)
   ai/models/                    (optional GGUF download root)
     .<uuid>.part/               (partial files at their repository paths)
     <uuid>/                     (verified files after the directory rename)
@@ -16,7 +20,11 @@ data/
   _migration-backups/           (one-time legacy JSON backups archived on first SQLite boot)
 ```
 
+Each open database can have its own `-wal` and `-shm` files. D&D retains its original database and uses the project-level `database/` catalog. Additional libraries use `systems/<id>/<id>.sqlite`. Scope a record by library before looking up a campaign slug, session filename or entity ID. Identical values can occur in different libraries.
+
 ### AI connections and GGUF library
+
+Provider connections and model preferences managed by the connection repository use the root database. Conversation records, pending plans and action history belong to the active library.
 
 | SQLite table | Persisted data |
 | --- | --- |
@@ -31,7 +39,7 @@ The `ai_connections_initialized` marker in `schema_meta` prevents repeat seeding
 
 Standard campaign and application archives omit these machine-specific tables, credentials, weights and partial files. Restoring campaign data does not restore connections or create inference processes. Reconnect the providers and rescan directories on a new installation. A raw SQLite copy contains credentials and is distinct from a PRM export.
 
-Structured records live in `data/prm.sqlite` managed via Node's built-in `node:sqlite`:
+The following tables are managed through Node’s built-in `node:sqlite` in each library.
 - `schema_meta`: schema version (currently `4`) and one-time legacy migration receipt (`json_to_sqlite_v1`, using two-phase `stage: "pending_backup"` crash recovery).
 - `campaigns`: campaign rows (`slug`, `id`, `name`, `sort_order`, `completed`, `completed_at`, `created_at`, `data_json`).
 - `campaign_entities`: PCs, NPCs, and locations (`campaign_slug`, `type`, `slug`, `id`, `sort_order`, `display_name`, `data_json`, `ON DELETE CASCADE`).
@@ -46,9 +54,9 @@ Structured records live in `data/prm.sqlite` managed via Node's built-in `node:s
 
 Logical record paths below (e.g. `_campaign.json`, `sessions/<fileName>`, `characters/<slug>/info.json`) correspond to virtual resource keys used by exports, archives, and AI history snapshots. Existing legacy JSON files under `data/` are imported once into `prm.sqlite` on startup and moved under `_migration-backups/`. In code and API calls, `fileName` means the session key including `.json`. Empty collections may have zero rows.
 
-## Authoring content outside Gemini
+## Authoring campaign content
 
-1. Confirm the intended campaign and scope. Inspect only the relevant local records. For a new campaign, choose a unique directory slug and set `_campaign.json.slug` to match. Slugs and filenames can contain Ukrainian characters. Keep each path segment free of separators and traversal components.
+1. Confirm the system, campaign and scope. Inspect only the relevant local records. For a new campaign, choose a slug unique within that library and set `_campaign.json.slug` to match. Slugs and filenames can contain Ukrainian characters. Keep each path segment free of separators and traversal components.
 2. Prefer app commands or their API endpoints where they support the requested change. If the user asks for direct file authoring, create or update only the requested content. Keep existing IDs, slugs, timestamps, and unrelated fields. Use a fresh UUID for each new record or instance, and ISO 8601 timestamps where the record calls for them. Existing record IDs may be numeric, including zero, or strings.
 3. Write valid UTF-8 JSON. In editable campaign text, use bracketed display names such as `[Ілара Вельн]` for entity mentions. Use the actual display name from the intended scope. Brackets are not entity IDs and should not be used for PRM entity mentions in custom Bestiary fields.
 4. Keep internal links consistent. A scene links to an encounter in the same session by ID. Image references are URLs, and need the corresponding file. Use the app's rename, move, delete, and import commands when references or history must follow the change.
@@ -66,12 +74,14 @@ The note shape in the campaign, session, scene, and entity collections is `{ id,
 
 | Scope | Storage | Content |
 | --- | --- | --- |
-| Campaign player character | `characters/<slug>/info.json` | `firstName`, `lastName`, optional `race`, `class`, `level`, and character details |
+| Campaign player character | `characters/<slug>/info.json` | `firstName`, `lastName`, system-specific fields and character details |
 | Campaign NPC | `npc/<slug>/info.json` | Same person fields, with `motivation`, `trait`, and other NPC details as applicable |
 | Campaign location or faction | `locations/<slug>/info.json` | `name`, `description`, and notes. The location collection also holds factions |
 | Session NPC or location | Session `data.npcs[]` or `data.locations[]` | Inline entity with its own `id` and the corresponding person or location fields |
 
-Campaign entity records include `id`, `slug`, and `order`. The directory name is authoritative for the returned slug. Both scopes can have `notes`, `imageUrl` (string or null), `collapsed`, and `isNotesCollapsed`. Person display names use first and last name, with a legacy `name` or `title` fallback. Locations use `name` with a `title` fallback. An empty string is supported for a person whose level is unspecified.
+Campaign entity records include `id`, `slug`, and `order`. Use the slug returned by the library API. Both scopes can have `notes`, `imageUrl` (string or null), `collapsed`, and `isNotesCollapsed`. Person display names use first and last name, with a legacy `name` or `title` fallback. Locations use `name` with a `title` fallback. D&D supports `race`, `class` and `level`, including an empty string for an unspecified level.
+
+CoC uses numeric `age`, `dex`, `hp`, `san` and `luck` and text fields `occupation`, `keySkills`, `injuries`, `mental` and `spells`. Preserve zero values. The [character adapter](shared/game-systems/contracts/CharacterRules.ts) also reads nested `systemData` and keeps the existing layout when updating a record.
 
 ### Session and scene records
 
@@ -105,13 +115,22 @@ A session lives at `campaigns/<slug>/sessions/<fileName>`. Its outer record has 
 
 `texts.location` is display text, not a foreign key. Put the scene heading in `texts.summary` or a note title so it appears in the session UI. Optional `scene.npcs[]` can hold lightweight `{ name, description }` context for the scene. Use `data.npcs[]` for full session NPC cards. `result_text` stores session outcome text. Session `data` can also contain section collapse state and goal, conflict, social, exploration, and combat checklist flags. Preserve optional or legacy fields already present when editing a session.
 
+Session routes omit the trailing `.json`. Preserve the session filename and extension in storage, API operations and archive keys.
+
 ### Encounters and participants
 
 `data.encounters[]` contains `{ id, name, monsters: [] }`. The `monsters` list includes all participant types, including player characters and NPCs. Every combatant has a unique `instanceId`. Linked monsters store a `bestiaryRef` (`source`, last known `name`, and `id` for CUSTOM) alongside their display name, optional local `nameOverride`, and combat state. The application reads their stat block from the current Bestiary. The first encounter-only stat change stores an independent inline stat block. Older inline participants are read as local creatures.
 
-For an authored monster participant, include `name`, `source`, `ac`, `hp`, and any stat block fields needed to run it. Track the initial/current combat state with `armor_class`, `hit_points` (maximum), and `currentHp`. Bestiary-derived snapshots can retain `originalBestiaryName` for source matching. Character snapshots use `participantType: "character"` and can reference `originalCharacterId` and `originalCharacterSlug`. Keep existing source/link metadata, `_localOverride`, and instance state when making targeted edits. `scene.encounterId` is null or the ID of an encounter in that session. Give each linked encounter one owning scene because deleting a scene also deletes its linked encounter.
+For an authored D&D monster participant, include `name`, `source`, `ac`, `hp`, and any stat block fields needed to run it. Track the initial/current combat state with `armor_class`, `hit_points` (maximum), and `currentHp`. Bestiary-derived snapshots can retain `originalBestiaryName` for source matching. Character snapshots use `participantType: "character"` and can reference `originalCharacterId` and `originalCharacterSlug`. Keep existing source/link metadata, `_localOverride`, and instance state when making targeted edits. `scene.encounterId` is null or the ID of an encounter in that session. Give each linked encounter one owning scene because deleting a scene also deletes its linked encounter.
 
 Relevant contracts: [storage](server/storage.ts), [campaign entity commands](server/modules/campaign/application/campaignEntityCommands.ts), [session view model](src/entities/session/model/SessionViewModel.ts), [scene encounter creation](server/modules/session/application/createSceneEncounter.ts), and [participant synchronization](src/features/encounter-editor/model/participantSynchronization.ts).
+
+### Encounter board and CoC panels
+
+An encounter can carry `dmBoard`. The [board contract](shared/encounterBoard.ts) defines `cols`, `rows` and `tiles[]`. A tile has an `id`, `kind`, `name`, position (`x`, `y`) and span (`w`, `h`). Optional `zoom: { scale, cx, cy }` stores a fitted-media center independent of viewport pixels. Derive occupancy from tile rectangles.
+
+- A Bestiary panel uses `kind: "bestiary"`. Other CoC rule panels reuse `kind: "variantrules"`. Their `data.cocTab` identifies the originating category. Preserve `name`, `source` and whichever of `entries`, `profiles`, `quickCost` or `quickSection` the panel carries. `quickSection: "all"` represents the complete quick reference.
+- For CoC, use `coc7.stats.DEX` for creatures and `dex` for investigators. A ready firearm (`cocFirearmReady`) changes firing priority by 50. Keep the stored base DEX unchanged. Armor reduces damage.
 
 ## Images
 
@@ -127,23 +146,44 @@ Image files are stored under `images/<source>/<category>/[<subcategory>/]<filena
 | Token | `tokens/[<subcategory>/]<file>` |
 | Prop or note image | `props/<file>` or `notes/<file>` |
 
-Save a relative HTTP URL in the record, for example `/api/images/example/characters/npc/guide.png`. Percent-encode each path segment separately, including Ukrainian filenames or spaces. Keep raw names on disk. The gallery recognizes JPG, JPEG, PNG, WebP, GIF, and SVG. The image routes and repository own upload naming, collisions, moves, and reference propagation. See [image routes](server/routes/images.ts) and [image gallery presets](src/features/images/model/imageAssetField.ts).
+The HTTP client scopes media URLs to the active system on read and removes that routing prefix on write. Save a relative HTTP URL in the record, for example `/api/images/example/characters/npc/guide.png`. Percent-encode each path segment separately, including Ukrainian filenames or spaces. Keep raw names on disk. The gallery recognizes JPG, JPEG, PNG, WebP, GIF, and SVG. The image routes and repository own upload naming, collisions, moves, and reference propagation. See [image routes](server/routes/images.ts) and [image gallery presets](src/features/images/model/imageAssetField.ts).
 
 ## Application data
 
 ### Custom Bestiary and favorites
 
-`custom-bestiary.json` uses a Bestiary envelope with `_meta.sources[]` and `monster[]`. The source metadata is `{ "json": "CUSTOM", "abbreviation": "CUSTOM", "full": "Custom" }`. A custom monster has a stable `id`, a nonempty `name`, and `source: "CUSTOM"`. Typical stat blocks include `size`, `type`, `ac`, `hp: { average, formula }`, `speed`, `str`, `dex`, `con`, `int`, `wis`, `cha`, `cr`, and action or trait families. For structured actions and traits, use `{ name, entries: ["…"] }`. The writer normalizes supported families, strips app mention brackets, and derives the HP average from a valid formula when one is supplied. Keep one-off encounter stat blocks inline when they are meant to belong only to that encounter.
+`custom-bestiary.json` uses a Bestiary envelope with `_meta.sources[]` and `monster[]`. The source metadata is `{ "json": "CUSTOM", "abbreviation": "CUSTOM", "full": "Custom" }`. A custom monster has a stable `id`, a nonempty `name`, and `source: "CUSTOM"`. Typical D&D stat blocks include `size`, `type`, `ac`, `hp: { average, formula }`, `speed`, `str`, `dex`, `con`, `int`, `wis`, `cha`, `cr`, and action or trait families. For structured actions and traits, use `{ name, entries: ["…"] }`. The writer normalizes supported families, strips app mention brackets, and derives the HP average from a valid formula when one is supplied. Keep one-off encounter stat blocks inline when they are meant to belong only to that encounter.
 
 `favorites` stores `{ name, source }` references in SQLite (`favorites` table). The source distinguishes monsters with the same name. Use the custom Bestiary rename command to keep favorites synchronized. See [Bestiary commands](server/modules/bestiary/application/bestiaryCommands.ts) and [storage](server/storage.ts).
 
 ### Settings
 
-`settings.json` is one normalized object:
+### CoC creature records
+
+The installed catalog uses `COC7` and user-created creatures use `CUSTOM` with a stable ID. A minimal example of the combat fields in a custom record follows.
+
+```json
+{
+  "id": "harbor-shadow", "name": "Harbor Shadow", "source": "CUSTOM",
+  "type": "Mythos", "dex": 75, "hp": { "average": 14 },
+  "coc7": {
+    "stats": { "STR": 50, "CON": 65, "SIZ": 75, "DEX": 75, "POW": 50 },
+    "hp": 14, "armor": 2, "build": 0, "db": "0", "mov": 8, "mp": 10,
+    "san": "0/1D4", "atk": 1,
+    "actions": [{ "name": "Claw", "skill": 55, "damage": "1D6", "addDb": false }]
+  }
+}
+```
+
+Keep top-level `dex` and `hp.average` consistent with the creature profile. `san` here describes SAN loss as text. An investigator’s `san` is numeric. Action skills are percentages and `addDb` controls whether to add the damage bonus. Preserve descriptive fields and skills when editing existing profiles.
+
+### Settings scope
+
+The API combines shared settings from the root database with `theme`, `campaignAiBasePrompts` and `campaignImagePromptBasePrompts` from the active library. `settings.json` is the logical interchange record.
 
 | Keys | Values |
 | --- | --- |
-| `language`, `theme` | `uk` or `en`; `dark` or `light` |
+| `language`, `theme` | `uk` or `en` for language. Theme IDs are validated by [settings storage](server/storage/settings.ts) |
 | `encounterViewMode`, `encounterGridColumns` | `grid` or `single`; integer 1–4 with fallback 2 for an invalid column value |
 | `simplifiedNotes`, `autoApplyAiChanges`, `useSearchDebounce` | Booleans. The last two remain enabled unless explicitly set to false |
 | `aiBasePrompt`, `imagePromptBasePrompt` | Strings. An undefined image prompt receives the built-in default |
@@ -164,5 +204,7 @@ Settings storage owns defaults, recovery, and normalization. Individual campaign
 | `_schema.json`, `_migration-backups/` | Legacy file-based migration metadata and archived JSON backups moved during the one-time SQLite migration (`schema_meta.json_to_sqlite_v1`). |
 
 These records are maintained in SQLite by storage and recovery code (`schema_meta`, `ai_responses`, `ai_chats`, `ai_plan_journals`, `history_journals`, `history_pending`, `history_tombstones`). Leave them out of generated campaign content. See the [history repository](server/modules/history/infrastructure/sqliteHistoryRepository.ts), [journal normalization](server/modules/history/application/historyStack.ts), and [Bestiary AI history migration](server/modules/ai/infrastructure/bestiaryAiHistoryMigration.ts).
+
+Current JSON bundles carry `systemId`, `gameSystem` and `dataVersion`. Both built-in manifests currently use data version 1. This version is independent of the SQLite schema version. Validate against the destination library before import. Keep legacy archive compatibility in the archive validation layer.
 
 Downloaded `.prma.gz` backups are gzip UTF-8 JSON interchange files, separate from the live SQLite layout. Full and campaign archives use a versioned envelope containing campaign bundles and image records. Full archives can also include application settings, custom Bestiary, favorites, encounter catalog templates (`applicationData.encounterTemplates`), Bestiary AI history, and shared images. Partial archives record the source campaign, selected sections, a bundle, and images. Archive image entries contain `relativePath` and `base64`. Use the [backup commands](server/modules/backups/application/backupCommands.ts) for import and export.

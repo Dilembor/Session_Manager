@@ -1,8 +1,17 @@
-# D&D Session Manager
+# PRM — Prepare, Roll, Memorize
 
-A local-first campaign and session manager for Dungeons & Dragons. The app is built for preparing and running tabletop sessions from one workspace: campaign notes, session scenes, characters, NPCs, locations, encounters, images, dice, reference material, and optional AI assistance through Gemini, Ollama or OpenAI-compatible servers.
+PRM is a local-first workspace for running **Dungeons & Dragons 5.5** and **Call of Cthulhu 7th Edition**. Prepare sessions, connect clues and characters, and run encounters from the same campaign. Each game has its own SQLite library, images, history, and AI chats.
 
-All campaign data is stored locally as files. There is no external database.
+## Choose a game system
+
+Choose a system on the home screen or use the switcher above **Settings** in the sidebar. Open the two libraries in separate tabs to work in both. Switching keeps each campaign in its original library.
+
+| Library | Direct path | Rules and tools |
+| --- | --- | --- |
+| D&D 5.5 | `/systems/dnd55/` | Classes, levels, armor class, spell and monster sources, group initiative |
+| Call of Cthulhu 7e | `/systems/coc7/` | Investigators, percentile checks, SAN, Luck, armor, DEX order and the Keeper screen |
+
+In CoC, try the demo campaign or create a session and add a scene. Open its encounter, click an empty cell, then choose **Bestiary**, **Sanity**, or another rules category. The CoC reference opens on that tab. Search or switch tabs and insert the selected entry into the cell. Quick Rules lets you add a card, a section, or the whole set.
 
 ## Features
 
@@ -53,7 +62,7 @@ All campaign data is stored locally as files. There is no external database.
 ### Characters, NPCs, Locations, and Factions
 
 - Create and edit player characters, NPCs, locations, and factions.
-- Store names, levels, race, class, motivation, traits, descriptions, notes, and images.
+- Store names, motivation, traits, descriptions, notes, and images. D&D adds race, class and level. CoC adds occupation, age, DEX, HP, SAN, Luck, key skills, injuries and mental state.
 - Move entities between player characters and NPCs.
 - Attach portraits or images from the image gallery.
 - Collapse cards and note sections to keep large campaigns manageable.
@@ -75,8 +84,14 @@ All campaign data is stored locally as files. There is no external database.
 - Track hit points, initiative, and combat participants.
 - View encounters as a grid or focused monster preview.
 - Import and export encounter data.
+- Expand the board from its edges and drag panels to reposition them. Shrinking the grid asks for confirmation if panels would be removed. Pinch to zoom on Keeper images.
+- In CoC, readied firearms get a +50 priority adjustment without changing base DEX. Armor reduces incoming damage.
 
 ### Bestiary
+
+CoC uses its own catalog and custom creatures with percentile attacks, damage bonus, armor and SAN loss.
+
+#### D&D catalog
 
 - Browse local bestiary data from `database/bestiary`.
 - Search monsters by name, type, and tags.
@@ -86,7 +101,7 @@ All campaign data is stored locally as files. There is no external database.
 - Open monster token images when available.
 - Add monsters directly to an encounter.
 
-### Spells, Conditions, and Statuses
+### D&D Spells, Conditions, and Statuses
 
 - Browse local spell data from `database/spells`.
 - Search spells by name, level, school, and source.
@@ -113,12 +128,18 @@ All campaign data is stored locally as files. There is no external database.
 
 ### AI Assistance
 
+Open the assistant in a campaign or session. Connections are shared across systems. Each library keeps its own campaign prompts, conversations and changes. In CoC, the ruleset is fixed to CoC 7e.
+
+Try `@bestiary create a marsh creature with DEX 65, armor 2 and a 45% bite`. Review and apply the draft. Then open a session and try `@encounter plan an ambush with that creature and an escape route`. Use its saved name in a new chat. Use `@rules` for rules questions and `@dice` for rolls.
+
 Open **Settings → AI assistant** on localhost. The manager runs inside Settings and uses an external inference server. PRM does not install or start a model runtime.
 
 1. In **AI connections**, enable Gemini or Ollama, or choose **Add connection**. The LM Studio template uses `http://127.0.0.1:1234/v1`. Enter the API base including the server's path prefix. OpenAI-compatible servers use `/models` and `/chat/completions` relative to this base. Ollama uses its native API at `http://127.0.0.1:11434/api` by default. Start the chosen server separately.
 2. Save, then test the connection. If the server has no model listing, add the exact model ID manually. **My models → Configure → Test generation** sends a short test prompt to the selected compatible server. Check the server address before entering an optional API key. Changing the address clears a saved key.
 3. Select a default under **My models**. Each browser remembers its choice. Existing chats keep their own selection. The model picker groups local and cloud entries and displays the connection name. A missing selection requires an explicit replacement. Local text generation works without Gemini credentials. Image generation still requires Gemini.
 4. Use **Configure** for a per-model label, context limit and supported options. Ollama accepts a context size per request and starts from the legacy setting or 8192 tokens. The OpenAI-compatible context limit guides PRM's token budget. Configure the actual window on the server. Disable JSON mode if the endpoint rejects structured output options. PRM still validates changes proposed by the assistant.
+
+Star frequently used models in the picker. Model settings let you archive Gemini entries and remove installed Ollama models. Removing a model from Ollama affects that server. If a prompt exceeds the configured context, review what is selected or raise the limit within the model’s capacity.
 
 #### GGUF files and Hugging Face
 
@@ -134,7 +155,7 @@ Downloads default to `data/ai/models/`. If the data directory is a symlink or ju
 - Save a Gemini API key from the app. It is written to the local `.env` file.
 - Generate campaign story updates, notes, plot branches, scenes, outcomes, characters, NPCs, locations, and encounter suggestions.
 - Configure which context is sent to AI.
-- Choose whether AI responses should be parsed back into app fields.
+- Review proposed changes in the diff, apply or dismiss them, and undo applied changes. Auto-apply is optional.
 - Keep AI response history in the local SQLite database.
 - Generate visual prompts for scenes.
 
@@ -144,18 +165,18 @@ Gemini requires a `GEMINI_API_KEY`.
 
 - Export a single campaign as a JSON bundle.
 - Export a single campaign archive with image assets.
-- Export a full local backup archive.
+- Export a full backup of the active library.
 - Import campaign bundles or archives.
 - Choose import strategies when importing full data.
 - Campaign image assets can be moved to General or deleted when campaigns are removed, depending on settings.
 
 ### Settings
 
-- Light and dark theme switching.
+- Choose a light or dark theme separately for each library.
 - Language selection.
 - Simplified notes mode.
 - Encounter view preferences.
-- Persistent settings stored in `data/prm.sqlite` (`settings` table).
+- Language and model connections are shared. Campaign prompts and themes follow the selected library.
 
 By default the API listens on 127.0.0.1. For a trusted LAN, set PRM_HOST to the intended interface address in .env. The campaign API has no user accounts. Keep it off public networks.
 
@@ -179,17 +200,18 @@ npm install
 npm run project
 ```
 
-The project script starts the local server and the Vite client for development use.
+The project launcher checks the local client files and starts the server. For development, `npm start` runs the watched server and Vite together.
 
 ## Useful Commands
 
 ```bash
 npm test
+npm run typecheck
 npm run lint
 npm run check:uk
 ```
 
-`npm test` runs the Node-based regression suite in `tests/run-tests.mjs`.
+`npm test` runs the main regression suite plus checks for archives, Drive, encounters, system isolation and CoC rules.
 
 `npm run lint` runs ESLint and the Ukrainian encoding check.
 
@@ -197,21 +219,14 @@ npm run check:uk
 
 ## Data Storage
 
-Local data is stored under:
+The default storage root is `data/`. Set `PRM_DATA_DIR` to relocate it.
 
-```text
-data/
-```
+| Library | SQLite | Images | Reference data |
+| --- | --- | --- | --- |
+| D&D | `data/prm.sqlite` | `data/images/` | `database/` |
+| CoC | `data/systems/coc7/coc7.sqlite` | `data/systems/coc7/images/` | `data/systems/coc7/database/` |
 
-Important paths:
-
-```text
-data/prm.sqlite          SQLite WAL database (campaigns, sessions, entities, settings, favorites, AI history/chats, FTS5 search, undo/redo history)
-data/images/             General and campaign image assets
-data/_migration-backups/ One-time archived legacy JSON files after SQLite migration
-```
-
-On first open, the app starts `database:update`. Once the Bestiary bundle is ready, it starts `database:download-tokens` alongside the remaining downloads. When using the CLI directly, run both commands separately. Internet access is required. The workspace opens after both steps succeed. If a step fails, use **Update database** to retry. The local `database/.initialized` marker records successful setup. Existing installations without this marker also run setup once.
+CoC initializes its bundled catalog locally. For D&D, the first launch starts `database:update`. Once the Bestiary bundle is ready, it starts `database:download-tokens` alongside the remaining downloads. When using the CLI directly, run both commands separately. Internet access is required. The workspace opens after both steps succeed. If a step fails, use **Update database** to retry. The local `database/.initialized` marker records successful setup. Existing installations without this marker also run setup once.
 
 Reference databases are stored under:
 
@@ -220,7 +235,7 @@ database/bestiary/
 database/spells/
 ```
 
-Use built-in `.prma.gz` backup archives from the app UI/API, or back up the whole `data/` directory cleanly when the server is stopped (including `prm.sqlite-wal` / `prm.sqlite-shm` if present) along with any customized `database/` files.
+Export a `.prma.gz` backup separately for each system. To copy the entire installation, stop the server and copy the full data root, including SQLite sidecars, plus any customized D&D reference files. Raw databases may contain credentials. See [storage and archives](DATA_STRUCTURES.md).
 
 ## Project Structure
 
@@ -230,7 +245,8 @@ src/         React application (Feature-Sliced Design: app, pages, widgets, feat
 tests/       Node-based regression tests
 scripts/     Local helper scripts
 database/    Local D&D reference data
-data/        Local user data (SQLite DB + images)
+shared/      Game system registry, contracts and shared mechanics
+data/        Local libraries and assets
 ```
 
 ## Technology
@@ -241,8 +257,10 @@ data/        Local user data (SQLite DB + images)
 - Express
 - SQLite (`node:sqlite` + FTS5)
 - Local filesystem image assets
-- Gemini API integration through `@google/generative-ai`
+- Gemini, Ollama and OpenAI-compatible model connections
 
 ## Notes
 
-This is a local workspace tool. It is designed to be customized for a DM's own campaign workflow, local reference data, and table-prep style.
+This is a local workspace tool. It is designed to be customized for a GM’s campaign workflow, local reference data, and table-prep style.
+
+For developers, see [Adding a game system](docs/game-systems.md) and [the project guide](AGENTS.md).
