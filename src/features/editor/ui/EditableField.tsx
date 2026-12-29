@@ -98,6 +98,7 @@ import {
 } from "./EditableFieldEntityLinkRuntime.tsx";
 import { useEditorMentionPickerRuntime } from "./EditorMentionPickerRuntime.tsx";
 import { MentionNode, MENTION_TRANSFORMER, MENTION_TOOLTIP_KEY, $createMentionNode, $isMentionNode } from "./mentionNode.ts";
+import { InlineTagNode, INLINE_TAG_TRANSFORMER } from "./inlineTagNode.tsx";
 import {
 	createEditableFieldChangeEvent,
 	getEditableClickPlan,
@@ -170,6 +171,7 @@ const EDITOR_NODES = [
 	ListNode,
 	ListItemNode,
 	MentionNode,
+	InlineTagNode,
 ];
 
 const MARKDOWN_TRANSFORMERS: Transformer[] = [
@@ -182,6 +184,7 @@ const MARKDOWN_TRANSFORMERS: Transformer[] = [
 	ITALIC_STAR,
 	ITALIC_UNDERSCORE,
 	MENTION_TRANSFORMER,
+	INLINE_TAG_TRANSFORMER,
 ];
 
 

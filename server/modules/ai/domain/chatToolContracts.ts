@@ -16,6 +16,7 @@ import {
 import {
 	validateCreatureText,
 	validateNonCreatureText,
+	validateNoteBodyText,
 } from "./creatureTextTags.ts";
 import {
 	MAX_BOARD_COLS,
@@ -826,7 +827,7 @@ function buildEncounterSubTarget(args: Record<string, unknown>): Record<string, 
 
 add(
 	"configure_encounter_board",
-	`Configure encounter DM board settings: grid cols (1-${MAX_BOARD_COLS}), rows (1-${MAX_BOARD_ROWS}), group initiative, DC, round, active phase, lock state, view mode, or sidebar.`,
+	`Configure encounter DM board settings: grid cols (1-${MAX_BOARD_COLS}), rows (1-${MAX_BOARD_ROWS}), group initiative, DC, round, active phase, lock state, view mode, or sidebar. Call this before adding tiles when dmBoard.freeCells is 0 or there is not enough free space on dmBoard.gridMatrix.`,
 	object(
 		{
 			...encounterTargetRefSchema,
@@ -872,7 +873,7 @@ add(
 
 add(
 	"manage_encounter_tile",
-	"Add, update/move/resize, or remove a tile on the encounter DM board. Prefer keeping or placing the 'tracker' (participants) tile in the first column (x: 0, y: 0, w: 1, h: rows) unless the user asks otherwise. Reference tiles (bestiary, spells, conditions, diseases, skills, senses, variantrules, npc, characters, locations) are hydrated server-side from exact references.",
+	`Add, update/move/resize, or remove a tile on the encounter DM board. Before adding a tile, check dmBoard.gridMatrix (rows × cols; tile ID or null if free) and dmBoard.freeCells; if no free cells fit the new tile, call configure_encounter_board first in the same turn to increase cols (up to ${MAX_BOARD_COLS}) or rows (up to ${MAX_BOARD_ROWS}). Prefer keeping or placing the 'tracker' (participants) tile in the first column (x: 0, y: 0, w: 1, h: rows) unless the user asks otherwise. Reference tiles (bestiary, spells, conditions, diseases, skills, senses, variantrules, npc, characters, locations) are hydrated server-side from exact references.`,
 	object(
 		{
 			...encounterTargetRefSchema,
@@ -981,6 +982,9 @@ const OPTIONAL_EMPTY_ID_KEYS = new Set([
 
 const NUMERIC_ID_PATH_PATTERN =
 	/\.(?:id|noteId|sceneId|encounterId|instanceId|npcId|bestiaryId|clientId|targetClientId|sessionClientId|sceneClientId|encounterClientId|npcClientId|tileId|phaseId|participantId|entityId|entityClientId|activePhaseId|currentTurnId)$/;
+
+const MULTILINE_TEXT_PATH_PATTERN =
+	/\.(?:text|description|story|result|motivation|trait|injuries|mental|spells|appearance|personality|backstory|secrets|summary|goal|stakes)$|\.entries\[\d+\]$/;
 
 const SCENE_TEXT_FIELD_KEYS = ["summary", "goal", "stakes", "location"] as const;
 
@@ -1114,6 +1118,13 @@ function normalizeValueBySchema(
 		) {
 			return String(value);
 		}
+		if (
+			typeof value === "string" &&
+			MULTILINE_TEXT_PATH_PATTERN.test(path) &&
+			(value.includes("\\r\\n") || value.includes("\\n"))
+		) {
+			return value.replace(/\\r\\n|\\n/g, "\n");
+		}
 		return value;
 	}
 	if (schema.type === "NUMBER") {
@@ -1238,7 +1249,13 @@ function validateTileObject(obj: Record<string, unknown>, path: string, action: 
 		}
 	}
 	if (obj.title !== undefined) validateNonCreatureText(obj.title, `${path}.title`);
-	if (obj.text !== undefined) validateNonCreatureText(obj.text, `${path}.text`);
+	if (obj.text !== undefined) {
+		if (obj.kind === "notes" || obj.kind === undefined) {
+			validateNoteBodyText(obj.text, `${path}.text`);
+		} else {
+			validateNonCreatureText(obj.text, `${path}.text`);
+		}
+	}
 }
 
 function validateTrackerObject(obj: Record<string, unknown>, path: string, action: string): void {
@@ -1476,8 +1493,32 @@ export function resolveChatToolCall(
 		validateCreatureText(typedArgs.stats, name + ".stats");
 	} else if (contract.operation) {
 		if (typedArgs.data !== undefined) validateNonCreatureText(typedArgs.data, name + ".data");
-		if (typedArgs.patch !== undefined) validateNonCreatureText(typedArgs.patch, name + ".patch");
-		if (typedArgs.note !== undefined) validateNonCreatureText(typedArgs.note, name + ".note");
+		if (typedArgs.patch !== undefined) {
+			if (name.startsWith("updateNote_") && isObject(typedArgs.patch)) {
+				for (const [field, fieldValue] of Object.entries(typedArgs.patch)) {
+					if (field === "text") {
+						validateNoteBodyText(fieldValue, `${name}.patch.text`);
+					} else {
+						validateNonCreatureText(fieldValue, `${name}.patch.${field}`);
+					}
+				}
+			} else {
+				validateNonCreatureText(typedArgs.patch, name + ".patch");
+			}
+		}
+		if (typedArgs.note !== undefined) {
+			if (name.startsWith("appendNote_") && isObject(typedArgs.note)) {
+				for (const [field, fieldValue] of Object.entries(typedArgs.note)) {
+					if (field === "text") {
+						validateNoteBodyText(fieldValue, `${name}.note.text`);
+					} else {
+						validateNonCreatureText(fieldValue, `${name}.note.${field}`);
+					}
+				}
+			} else {
+				validateNonCreatureText(typedArgs.note, name + ".note");
+			}
+		}
 	}
 	validateEncounterControlToolArgs(name, typedArgs);
 	validateEncounterTemplateToolArgs(name, typedArgs);

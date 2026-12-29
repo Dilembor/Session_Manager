@@ -1,6 +1,13 @@
 export function idsEqual(left: unknown, right: unknown): boolean;
 export { plainNoteText, notePreview } from "../../../shared/notePreview.ts";
 export {
+	formatNoteInlineTagsAsPlainText,
+	NOTE_INLINE_TAG_PATTERN,
+	parseNoteInlineTag,
+	type NoteRulesReferenceType,
+	type ParsedNoteInlineTag,
+} from "../../../shared/noteInlineTags.ts";
+export {
 	decodeEntityMentionLabel,
 	ENTITY_MENTION_PATTERN,
 	formatEntityMention,

@@ -1,7 +1,8 @@
 import { ENTITY_MENTION_PATTERN, splitEntityMentions } from "./entityMentions.ts";
+import { formatNoteInlineTagsAsPlainText } from "./noteInlineTags.ts";
 
 export function notePreview(value: unknown): string {
-	const source = String(value || "")
+	const source = formatNoteInlineTagsAsPlainText(String(value || ""))
 		.replace(/^\s{0,3}(?:`{3,}|~{3,})[^\n]*$/gm, "")
 		.replace(/(?<!\\)!?\[([^\]]*)\]\([^\n)]*\)/g, "$1")
 		.replace(/^(\s{0,3}#{1,6}\s+.*?)\s+#+\s*$/gm, "$1")

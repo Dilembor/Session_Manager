@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { campaignApi } from "./entities/campaign/index.js";
 import { backupApi } from "./features/backup/index.js";
-import { DiceRequestRuntimeProvider } from "./features/dice/index.js";
+import { DiceRequestRuntimeProvider, RollDice } from "./features/dice/index.js";
 import { AiAttachmentAlertRuntimeProvider } from "./features/ai/ui/index.js";
 import { CampaignCreationContext } from "./app/routing/CampaignCreationContext";
 import MainContent from "./app/routing/MainContent.tsx";
@@ -35,7 +35,10 @@ import {
 	type EditableFieldEntityLinkRuntime,
 } from "./features/editor/ui/index.js";
 import { SimplifiedNotesProvider } from "./features/notes/ui/index.js";
-import { RulesReferenceRuntimeProvider } from "./features/rules-reference/index.js";
+import {
+	createRulesLinkComponent,
+	RulesReferenceRuntimeProvider,
+} from "./features/rules-reference/index.js";
 import {
 	EntityLinkContext,
 	EntityLinkResolverContext,
@@ -86,11 +89,15 @@ import { useDmScreenModal } from "./app/model/useDmScreenModal.ts";
 
 const HistoryJournalButton = createHistoryJournalButton({ CharacterCard, LocationCard, MonsterStatBlock });
 
+const AppEditableFieldRulesLink = createRulesLinkComponent({ RollDice });
+
 const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 	EntityLinkContext,
 	EntityLinkResolverContext,
 	EntityModal,
 	openEntityLinkModal,
+	RollDice,
+	RulesLink: AppEditableFieldRulesLink,
 }) satisfies EditableFieldEntityLinkRuntime;
 
 function PlainText({text}: {text: string}) { return <>{text}</>; }

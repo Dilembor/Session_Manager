@@ -4,7 +4,12 @@ import type { SqliteStorage } from "../../../storage.ts";
 import { assistantModule, assistantName, buildChatSystemInstruction } from "../../gameSystems/aiInstructions.ts";
 export { buildChatSystemInstruction };
 import { hydrateEncounterContext } from "./encounterBestiaryContext.ts";
-import { SYSTEM_PHASE_IDS, normalizeBoardState, type Board } from "../../../../shared/encounterBoard.ts";
+import {
+	SYSTEM_PHASE_IDS,
+	buildBoardGridMatrix,
+	normalizeBoardState,
+	type Board,
+} from "../../../../shared/encounterBoard.ts";
 
 export const MAX_RECENT_CHAT_MESSAGES = 12;
 export const SUMMARY_TRIGGER_UNSUMMARIZED = 14;
@@ -222,11 +227,14 @@ function findBestiaryIndexMonster(
 function compactEncounterForContext(encounter: AnyRecord): AnyRecord {
 	const monsters = Array.isArray(encounter.monsters) ? (encounter.monsters as AnyRecord[]) : [];
 	const board = normalizeBoardState(encounter.dmBoard as Partial<Board> | undefined, monsters);
+	const { gridMatrix, freeCells } = buildBoardGridMatrix(board);
 	return {
 		...encounter,
 		dmBoard: {
 			cols: board.cols,
 			rows: board.rows,
+			gridMatrix,
+			freeCells,
 			custom: board.custom,
 			dc: assistantModule()?.preferredSource ? undefined : board.dc,
 			manualDC: assistantModule()?.preferredSource ? undefined : Boolean(board.manualDC),
@@ -662,28 +670,34 @@ export async function buildChatWorkspaceContext(
 								: m.ac),
 					})),
 					...(board
-						? {
-								dmBoard: {
-									cols: board.cols,
-									rows: board.rows,
-									custom: board.custom,
-									dc: assistantModule()?.preferredSource ? undefined : board.dc,
-									phases: Array.isArray(board.phases) ? board.phases : [],
-									tiles: Array.isArray(board.tiles)
-										? (board.tiles as AnyRecord[]).map((tile) => ({
-												id: tile.id,
-												kind: tile.kind,
-												name: tile.name,
-												title: tile.title,
-												text: tile.text,
-												x: tile.x,
-												y: tile.y,
-												w: tile.w,
-												h: tile.h,
-											}))
-										: [],
-								},
-							}
+						? (() => {
+								const normalizedTplBoard = normalizeBoardState(board as Partial<Board>, monsters);
+								const { gridMatrix, freeCells } = buildBoardGridMatrix(normalizedTplBoard);
+								return {
+									dmBoard: {
+										cols: normalizedTplBoard.cols,
+										rows: normalizedTplBoard.rows,
+										gridMatrix,
+										freeCells,
+										custom: normalizedTplBoard.custom,
+										dc: assistantModule()?.preferredSource ? undefined : board.dc,
+										phases: Array.isArray(board.phases) ? board.phases : [],
+										tiles: Array.isArray(board.tiles)
+											? (board.tiles as AnyRecord[]).map((tile) => ({
+													id: tile.id,
+													kind: tile.kind,
+													name: tile.name,
+													title: tile.title,
+													text: tile.text,
+													x: tile.x,
+													y: tile.y,
+													w: tile.w,
+													h: tile.h,
+												}))
+											: [],
+									},
+								};
+							})()
 						: {}),
 				};
 			})

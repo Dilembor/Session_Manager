@@ -8,6 +8,11 @@ export { isJsonObject, isJsonString } from "./json.js";
 export { lang } from "./localization.js";
 export { plainNoteText, notePreview } from "../../../shared/notePreview.ts";
 export {
+	formatNoteInlineTagsAsPlainText,
+	NOTE_INLINE_TAG_PATTERN,
+	parseNoteInlineTag,
+} from "../../../shared/noteInlineTags.ts";
+export {
 	decodeEntityMentionLabel,
 	ENTITY_MENTION_PATTERN,
 	formatEntityMention,

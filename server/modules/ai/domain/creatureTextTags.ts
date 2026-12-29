@@ -1,3 +1,5 @@
+import { parseNoteInlineTag } from "../../../../shared/noteInlineTags.ts";
+
 // Keep the generation examples aligned with parserTags.ts and contentTokens.ts.
 const referenceTags = "spell creature condition status disease variantrule skill sense quickref";
 const textTags = "action link item book area hazard trap deck optfeature reward feat charoption background race filter note i italic b bold";
@@ -12,9 +14,12 @@ export const creatureTextInstruction = `Creature stat-block text ONLY (monster a
 - Text and formatting only: ${textTags}. Prefer plain text unless formatting is needed, e.g. {@b Important}. Keep surrounding prose in the requested language.`;
 
 export const nonCreatureTextInstruction = `NON-MONSTER TEXT TAG RULE (STRICT):
-5eTools brace-at inline tags (@spell, @skill, @dc, @actSave, @savingThrow, @ability, @condition, @status, @disease, @damage, @atk, @atkr, @hit, @h, @dice, @sense, @creature, @item, @action, @quickref, @b, @i, etc.) are ONLY rendered inside monster/creature stat-block cards (create_monster, update_monster, update_encounter_creature, or entity "monster" / "encounter-creature").
-NEVER output any brace-at inline tags inside chat replies, action titles/subtitles/descriptions, campaign descriptions, session descriptions/results, scenes (summary, goal, stakes, location), notes, characters, NPCs, locations/factions, or encounter names.
-For non-monster content, write clean plain localized prose with standard Markdown and [Exact Entity Name] / [Exact Entity Name]{Visible text} links instead (for example: "перевірка Обману (КС 14)", "рятівний кидок Мудрості (КС 13)", "закляття «Мітка мисливця»").`;
+5eTools brace-at inline tags (@dc, @actSave, @savingThrow, @ability, @atk, @atkr, @hitYourSpellAttack, @h, @recharge, @chance, @action, @quickref, @b, @i, etc.) are ONLY rendered inside monster/creature stat-block cards (create_monster, update_monster, update_encounter_creature, or entity "monster" / "encounter-creature").
+Inside NOTE body text ONLY (appendNote_*.note.text, updateNote_*.patch.text, manage_encounter_tile kind "notes" text), interactive dice and rules-link tags are supported and rendered as clickable buttons/links:
+- Dice: {@dice 2d10}, {@dice 1d20+5|Перевірка}, {@damage 2d6+3}, {@hit +5}, {@d20 +3}
+- Rules links (canonical English name, optional source, optional localized display label): {@spell Fireball|XPHB|Вогняна куля}, {@condition Prone|XPHB|Збитий з ніг}, {@status Blinded}, {@disease Sight Rot}, {@skill Perception|XPHB|Сприйняття}, {@sense darkvision|XPHB|Темний зір}, {@variantrule Cover|XPHB|Укриття}, {@creature Goblin|XMM|Гоблін}.
+NEVER output any brace-at inline tags inside chat replies, action titles/subtitles/descriptions, note titles, campaign descriptions, session descriptions/results, scenes (summary, goal, stakes, location), characters, NPCs, locations/factions, or encounter names.
+For all other non-monster content, write clean plain localized prose with standard Markdown and [Exact Entity Name] / [Exact Entity Name]{Visible text} links instead (for example: "перевірка Обману (КС 14)", "рятівний кидок Мудрості (КС 13)", "закляття «Мітка мисливця»").`;
 
 const MONSTER_ONLY_TAG_PATTERN = /\{+\s*@[a-z][a-z0-9]*(?:\s+[^{}]*)?\}+/gi;
 const STRIP_MONSTER_TAG_PATTERN = /\{+\s*@([a-z][a-z0-9]*)(?:\s+([^{}]*))?\}+/gi;
@@ -227,10 +232,25 @@ function stripMonsterOnlyTagsFromSection(value: unknown, language: string): unkn
 	return value;
 }
 
+export function stripMonsterOnlyTagsFromNoteText(text: string, language = "uk"): string {
+	const isUk = String(language ?? "uk").trim().toLowerCase().startsWith("uk");
+	let current = text;
+	for (let pass = 0; pass < 5; pass += 1) {
+		const next = current.replace(STRIP_MONSTER_TAG_PATTERN, (full, tag, arg) => {
+			if (parseNoteInlineTag(full)) return full;
+			return formatSingleMonsterOnlyTag(tag, arg, isUk);
+		});
+		if (next === current) break;
+		current = next;
+	}
+	return current;
+}
+
 export function stripMonsterOnlyTagsFromOperations<T>(operations: T, language = "uk"): T {
 	if (!Array.isArray(operations)) return operations;
 	return operations.map((operation) => {
 		if (!isPlainObject(operation)) return operation;
+		const op = String(operation.op || "").trim();
 		const entity = String(operation.entity || "").trim().toLowerCase();
 		if (MONSTER_TAG_ENTITIES.has(entity)) {
 			return operation;
@@ -240,10 +260,30 @@ export function stripMonsterOnlyTagsFromOperations<T>(operations: T, language = 
 			nextOperation.data = stripMonsterOnlyTagsFromSection(nextOperation.data, language);
 		}
 		if (Object.hasOwn(nextOperation, "patch")) {
-			nextOperation.patch = stripMonsterOnlyTagsFromSection(nextOperation.patch, language);
+			const cleanPatch = stripMonsterOnlyTagsFromSection(nextOperation.patch, language);
+			if (
+				isPlainObject(cleanPatch) &&
+				isPlainObject(nextOperation.patch) &&
+				typeof nextOperation.patch.text === "string" &&
+				(op === "updateNote" ||
+					(entity === "encounter-tile" &&
+						String(nextOperation.patch.kind || "").trim().toLowerCase() === "notes"))
+			) {
+				cleanPatch.text = stripMonsterOnlyTagsFromNoteText(nextOperation.patch.text, language);
+			}
+			nextOperation.patch = cleanPatch;
 		}
 		if (Object.hasOwn(nextOperation, "note")) {
-			nextOperation.note = stripMonsterOnlyTagsFromSection(nextOperation.note, language);
+			const cleanNote = stripMonsterOnlyTagsFromSection(nextOperation.note, language);
+			if (
+				isPlainObject(cleanNote) &&
+				isPlainObject(nextOperation.note) &&
+				typeof nextOperation.note.text === "string" &&
+				op === "appendNote"
+			) {
+				cleanNote.text = stripMonsterOnlyTagsFromNoteText(nextOperation.note.text, language);
+			}
+			nextOperation.note = cleanNote;
 		}
 		return nextOperation;
 	}) as T;
@@ -289,5 +329,17 @@ export function validateNonCreatureText(value: unknown, path: string): void {
 	if (typeof value !== "string") return;
 	for (const match of value.matchAll(MONSTER_ONLY_TAG_PATTERN)) {
 		throw new Error(`${path}: monster-only tag ${match[0].slice(0, 80)} is only allowed in monster stat-block cards (create_monster, update_monster, update_encounter_creature). Rewrite this non-monster text in plain localized prose without 5eTools tags.`);
+	}
+}
+
+export function validateNoteBodyText(value: unknown, path: string): void {
+	if (value && typeof value === "object") {
+		for (const [key, child] of Object.entries(value)) validateNoteBodyText(child, path + "." + key);
+		return;
+	}
+	if (typeof value !== "string") return;
+	for (const match of value.matchAll(MONSTER_ONLY_TAG_PATTERN)) {
+		if (parseNoteInlineTag(match[0])) continue;
+		throw new Error(`${path}: monster-only tag ${match[0].slice(0, 80)} is only allowed in monster stat-block cards (create_monster, update_monster, update_encounter_creature). In notes you may only use dice/rules inline tags ({@dice}, {@damage}, {@hit}, {@d20}, {@spell}, {@creature}, {@condition}, {@status}, {@disease}, {@variantrule}, {@skill}, {@sense}).`);
 	}
 }

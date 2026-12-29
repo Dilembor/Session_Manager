@@ -154,3 +154,12 @@
 	width: 4ch;
 	white-space: pre;
 }
+
+.EditableField__inlineTag {
+	display: inline;
+	vertical-align: baseline;
+}
+
+.EditableField__inlineTagContent {
+	display: inline;
+}

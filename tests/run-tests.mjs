@@ -7663,6 +7663,287 @@ await run("planResizeBoardWithRemoval keeps fitting tiles and removes only block
 	assert.deepEqual(shrunk.board.hidden, ["goblin|mm"]);
 });
 
+await run("AI encounter context exposes dmBoard gridMatrix/freeCells and allows expanding a full grid before adding tiles", async () => {
+	const { buildBoardGridMatrix, configureBoard, mutateTile } = await import("../shared/encounterBoard.ts");
+	const { buildChatWorkspaceContext } = await import("../server/modules/ai/application/chatPromptBuilder.ts");
+
+	const fullBoard = {
+		cols: 4,
+		rows: 2,
+		custom: false,
+		dc: 11,
+		round: 1,
+		active: "p1",
+		phases: [],
+		hidden: [],
+		ac: {},
+		resources: {},
+		sidebar: true,
+		locked: false,
+		single: false,
+		tiles: [
+			{ id: "tracker", kind: "tracker", name: "Initiative Tracker", x: 0, y: 0, w: 1, h: 2 },
+			{ id: "t1", kind: "notes", name: "N1", x: 1, y: 0, w: 2, h: 1 },
+			{ id: "t2", kind: "notes", name: "N2", x: 3, y: 0, w: 1, h: 1 },
+			{ id: "t3", kind: "notes", name: "N3", x: 1, y: 1, w: 3, h: 1 },
+		],
+	};
+	const fullMatrix = buildBoardGridMatrix(fullBoard);
+	assert.equal(fullMatrix.freeCells, 0);
+	assert.deepEqual(fullMatrix.gridMatrix, [
+		["tracker", "t1", "t1", "t2"],
+		["tracker", "t3", "t3", "t3"],
+	]);
+
+	const partialMatrix = buildBoardGridMatrix({ ...fullBoard, cols: 5 });
+	assert.equal(partialMatrix.freeCells, 2);
+	assert.equal(partialMatrix.gridMatrix[0][4], null);
+	assert.equal(partialMatrix.gridMatrix[1][4], null);
+
+	const storage = {
+		readCampaign: async () => ({ name: "Test" }),
+		listEntities: async () => [],
+		readCustomBestiary: async () => ({ monster: [] }),
+		readSession: async () => ({
+			name: "S1",
+			data: { encounters: [{ id: "e1", name: "Fight", monsters: [], dmBoard: fullBoard }] },
+		}),
+		listSessions: async () => [],
+		getBestiaryIndex: async () => new Map(),
+	};
+	const { contextPayload } = await buildChatWorkspaceContext(
+		{ storage, filterSessionDataForAiContext: (d) => d },
+		{
+			campaignSlug: "test",
+			workspaceContext: { viewType: "encounter", sessionFileName: "s1.json", encounterId: "e1" },
+		},
+	);
+	assert.equal(contextPayload.currentEncounter.dmBoard.freeCells, 0);
+	assert.deepEqual(contextPayload.currentEncounter.dmBoard.gridMatrix, fullMatrix.gridMatrix);
+
+	assert.throws(() => mutateTile(fullBoard, { action: "add", kind: "notes", title: "Ballista", text: "Fire!" }));
+	const expanded = configureBoard(fullBoard, { cols: 5 });
+	const withNote = mutateTile(expanded, { action: "add", kind: "notes", title: "Ballista", text: "Fire!" });
+	assert.equal(withNote.cols, 5);
+	assert.equal(withNote.tiles.some((t) => t.kind === "notes" && t.title === "Ballista"), true);
+	assert.equal(buildBoardGridMatrix(withNote).freeCells, 1);
+});
+
+await run("AI tool normalization converts escaped newlines in prose fields and instructions forbid literal \\n", async () => {
+	const { resolveChatToolCall } = await import("../server/modules/ai/domain/chatToolContracts.ts");
+	const { buildChatSystemInstruction } = await import("../server/modules/gameSystems/aiInstructions.ts");
+
+	const tileCall = resolveChatToolCall({
+		name: "manage_encounter_tile",
+		args: {
+			action: "add",
+			kind: "notes",
+			title: "Баліста",
+			text: "Залп балісти\\n\\n- Атака: +5\\r\\n- Шкода: 2d10",
+		},
+	});
+	assert.equal(tileCall.operation.patch.text, "Залп балісти\n\n- Атака: +5\n- Шкода: 2d10");
+
+	const phaseCall = resolveChatToolCall({
+		name: "manage_encounter_phase",
+		args: {
+			action: "add",
+			name: "Залп балісти",
+			description: "Раунд 2\\nПерезаряджання кожні 3 раунди",
+		},
+	});
+	assert.equal(phaseCall.operation.patch.description, "Раунд 2\nПерезаряджання кожні 3 раунди");
+
+	const noteCall = resolveChatToolCall({
+		name: "appendNote_campaign",
+		args: {
+			note: {
+				title: "Нотатка",
+				text: "Рядок 1\\nРядок 2",
+			},
+		},
+	});
+	assert.equal(noteCall.operation.note.text, "Рядок 1\nРядок 2");
+
+	const imageTileCall = resolveChatToolCall({
+		name: "manage_encounter_tile",
+		args: {
+			action: "add",
+			kind: "image",
+			imageUrl: "/api/images/folder\\new.png",
+		},
+	});
+	assert.equal(imageTileCall.operation.patch.imageUrl, "/api/images/folder\\new.png");
+
+	for (const useTools of [true, false]) {
+		const prompt = buildChatSystemInstruction({ useTools, responseLanguage: "uk", workspaceViewType: "encounter" });
+		assert.match(prompt, /actual newline characters/i);
+		assert.match(prompt, /\/n/);
+	}
+});
+
+await run("Note inline tags parse dice/rules links, format previews, allow note body in AI tools, and reject monster-only tags", async () => {
+	const { parseNoteInlineTag, formatNoteInlineTagsAsPlainText } = await import("../shared/noteInlineTags.ts");
+	const { notePreview } = await import("../shared/notePreview.ts");
+	const { resolveChatToolCall } = await import("../server/modules/ai/domain/chatToolContracts.ts");
+	const { stripMonsterOnlyTagsFromOperations } = await import("../server/modules/ai/domain/creatureTextTags.ts");
+
+	// Dice tags
+	assert.deepEqual(parseNoteInlineTag("{@dice 2d10}"), {
+		kind: "dice",
+		rawTag: "{@dice 2d10}",
+		formula: "2d10",
+		displayText: "2d10",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@dice 1d20 + 5|Атака балісти}"), {
+		kind: "dice",
+		rawTag: "{@dice 1d20 + 5|Атака балісти}",
+		formula: "1d20+5",
+		displayText: "Атака балісти",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@damage 2d6 + 3}"), {
+		kind: "dice",
+		rawTag: "{@damage 2d6 + 3}",
+		formula: "2d6+3",
+		displayText: "2d6 + 3",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@hit +5}"), {
+		kind: "dice",
+		rawTag: "{@hit +5}",
+		formula: "1d20+5",
+		displayText: "+5",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@d20 -2}"), {
+		kind: "dice",
+		rawTag: "{@d20 -2}",
+		formula: "1d20-2",
+		displayText: "-2",
+	});
+
+	// Rules link tags
+	assert.deepEqual(parseNoteInlineTag("{@spell Fireball|XPHB|Вогняна куля}"), {
+		kind: "rules",
+		rawTag: "{@spell Fireball|XPHB|Вогняна куля}",
+		referenceType: "spell",
+		name: "Fireball|XPHB",
+		displayText: "Вогняна куля",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@condition Prone}"), {
+		kind: "rules",
+		rawTag: "{@condition Prone}",
+		referenceType: "condition",
+		name: "Prone",
+		displayText: "Prone",
+	});
+	assert.deepEqual(parseNoteInlineTag("{@skill Perception|XPHB|Сприйняття}"), {
+		kind: "rules",
+		rawTag: "{@skill Perception|XPHB|Сприйняття}",
+		referenceType: "skill",
+		name: "Perception|XPHB",
+		displayText: "Сприйняття",
+	});
+
+	// Reject invalid and monster-only tags
+	assert.equal(parseNoteInlineTag("{@dc 14}"), null);
+	assert.equal(parseNoteInlineTag("{@actSave wis}"), null);
+	assert.equal(parseNoteInlineTag("{@atk mw}"), null);
+	assert.equal(parseNoteInlineTag("{@dice not-a-die}"), null);
+	assert.equal(parseNoteInlineTag("{@hit abc}"), null);
+
+	// Plain text & note preview
+	const sample = "Атака {@hit +5}, шкода {@damage 2d10}, закляття {@spell Fireball|XPHB|Вогняна куля}.";
+	assert.equal(
+		formatNoteInlineTagsAsPlainText(sample),
+		"Атака +5, шкода 2d10, закляття Вогняна куля.",
+	);
+	assert.equal(
+		notePreview(`**Залп**: ${sample}`),
+		"Залп: Атака +5, шкода 2d10, закляття Вогняна куля.",
+	);
+
+	// AI tool validation allows note body dice/rules tags
+	const appendCall = resolveChatToolCall({
+		name: "appendNote_scene",
+		args: {
+			id: "scene-1",
+			note: {
+				title: "Баліста",
+				text: "Атака {@hit +5}, шкода {@damage 2d10}, стан {@condition Prone|XPHB|Збитий з ніг}.",
+			},
+		},
+	});
+	assert.equal(appendCall.operation.op, "appendNote");
+
+	const updateCall = resolveChatToolCall({
+		name: "updateNote_campaign",
+		args: {
+			noteId: "n-1",
+			patch: {
+				text: "Перевірка {@skill Perception|XPHB|Сприйняття} {@dice 1d20+3}.",
+			},
+		},
+	});
+	assert.equal(updateCall.operation.op, "updateNote");
+
+	const tileCall = resolveChatToolCall({
+		name: "manage_encounter_tile",
+		args: {
+			action: "add",
+			kind: "notes",
+			title: "Баліста",
+			text: "Влучання {@hit +5}, шкода {@damage 2d10}, {@spell Fireball|XPHB|Вогняна куля}.",
+		},
+	});
+	assert.equal(tileCall.operation.entity, "encounter-tile");
+
+	// Still rejects monster-only tags in note body and any tag in note title
+	assert.throws(
+		() =>
+			resolveChatToolCall({
+				name: "appendNote_scene",
+				args: { id: "scene-1", note: { title: "Ok", text: "Save {@actSave wis} {@dc 13}" } },
+			}),
+		/monster-only tag/,
+	);
+	assert.throws(
+		() =>
+			resolveChatToolCall({
+				name: "appendNote_scene",
+				args: { id: "scene-1", note: { title: "{@dice 1d6}", text: "Ok" } },
+			}),
+		/monster-only tag/,
+	);
+
+	// stripMonsterOnlyTagsFromOperations preserves note inline tags in note body, strips others and titles
+	const ops = stripMonsterOnlyTagsFromOperations(
+		[
+			{
+				op: "appendNote",
+				entity: "scene",
+				id: "scene-1",
+				note: {
+					title: "{@skill Deception}",
+					text: "Кидок {@dice 2d10} ({@condition Prone|XPHB|Збитий з ніг}) і {@dc 14}.",
+				},
+			},
+			{
+				op: "update",
+				entity: "encounter-tile",
+				patch: {
+					kind: "notes",
+					title: "{@spell Fireball|XPHB}",
+					text: "Шкода {@damage 2d10}, {@actSave dex} {@dc 15}.",
+				},
+			},
+		],
+		"uk",
+	);
+	assert.equal(ops[0].note.title, "Deception");
+	assert.equal(ops[0].note.text, "Кидок {@dice 2d10} ({@condition Prone|XPHB|Збитий з ніг}) і КС 14.");
+	assert.equal(ops[1].patch.title, "Fireball");
+	assert.equal(ops[1].patch.text, "Шкода {@damage 2d10}, Рятівний кидок Спритності КС 15.");
+});
+
 await run("DM screen keeps copies independent and advances optional phases", async () => {
 	const { resources } = await import("../shared/game-systems/systems/dnd55/resources.ts");
 	const { initial, place, step, fits } = await import("../src/pages/encounter/model/board.ts");
@@ -10267,7 +10548,7 @@ await run(
 			);
 			assert.deepEqual(
 				factoryConsumers.createRulesLinkComponent.sort(),
-				[...expectedCompositionConsumers, "src/pages/encounter/ui/components/EncounterConditions.tsx"].sort(),
+				[...expectedCompositionConsumers, "src/App.tsx", "src/pages/encounter/ui/components/EncounterConditions.tsx"].sort(),
 			);
 			assert.deepEqual(staleRawImports, []);
 			assert.deepEqual(mentionConsumers.sort(), [

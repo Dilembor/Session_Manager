@@ -1,5 +1,6 @@
 import {
 	createContext,
+	type ComponentType,
 	type Context,
 	type ReactElement,
 	type ReactNode,
@@ -7,6 +8,7 @@ import {
 } from "react";
 
 import type { CampaignEntityResolution } from "../../../entities/campaign/index.js";
+import type { NoteRulesReferenceType } from "../../../shared/lib/index.js";
 
 export interface EditableFieldEntityIdentity {
 	scope: string;
@@ -66,6 +68,8 @@ export interface EditableFieldEntityLinkRuntime {
 	EntityLinkResolverContext: Context<EditableFieldEntityLinkResolver | null>;
 	EntityModal: EditableFieldEntityModal;
 	openEntityLinkModal: EditableFieldOpenEntityLinkModal;
+	RollDice?: ComponentType<{ formula: string; children?: ReactNode }>;
+	RulesLink?: ComponentType<{ type?: NoteRulesReferenceType; name?: string; children?: ReactNode }>;
 }
 
 export interface EditableFieldEntityLinkProviderProps {

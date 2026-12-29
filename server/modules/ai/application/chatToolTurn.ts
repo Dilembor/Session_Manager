@@ -15,6 +15,7 @@ import {
 } from "../domain/chatToolContracts.ts";
 import {
 	stripMonsterOnlyTags,
+	stripMonsterOnlyTagsFromNoteText,
 } from "../domain/creatureTextTags.ts";
 
 const MAX_TOOL_ROUNDS = 12;
@@ -479,15 +480,53 @@ function prepareBatchOperationReferences(
 }
 
 function sanitizeNonMonsterTagArgs(call: FunctionCall, language: string): FunctionCall {
+	const name = typeof call.name === "string" ? call.name : "";
 	const nonMonster =
-		typeof call.name === "string" &&
-		call.name !== "create_monster" &&
-		call.name !== "update_monster" &&
-		call.name !== "update_encounter_creature";
+		Boolean(name) &&
+		name !== "create_monster" &&
+		name !== "update_monster" &&
+		name !== "update_encounter_creature";
 	if (!nonMonster) return call;
+	const rawArgs = (call.args && typeof call.args === "object" && !Array.isArray(call.args)
+		? call.args
+		: {}) as Record<string, unknown>;
+	const cleanArgs = stripMonsterOnlyTags(rawArgs, language) as Record<string, unknown>;
+	if (name.startsWith("appendNote_")) {
+		const rawNote = rawArgs.note;
+		const cleanNote = cleanArgs.note;
+		if (
+			rawNote && typeof rawNote === "object" && !Array.isArray(rawNote) &&
+			cleanNote && typeof cleanNote === "object" && !Array.isArray(cleanNote) &&
+			typeof (rawNote as Record<string, unknown>).text === "string"
+		) {
+			(cleanNote as Record<string, unknown>).text = stripMonsterOnlyTagsFromNoteText(
+				(rawNote as Record<string, unknown>).text as string,
+				language,
+			);
+		}
+	} else if (name.startsWith("updateNote_")) {
+		const rawPatch = rawArgs.patch;
+		const cleanPatch = cleanArgs.patch;
+		if (
+			rawPatch && typeof rawPatch === "object" && !Array.isArray(rawPatch) &&
+			cleanPatch && typeof cleanPatch === "object" && !Array.isArray(cleanPatch) &&
+			typeof (rawPatch as Record<string, unknown>).text === "string"
+		) {
+			(cleanPatch as Record<string, unknown>).text = stripMonsterOnlyTagsFromNoteText(
+				(rawPatch as Record<string, unknown>).text as string,
+				language,
+			);
+		}
+	} else if (
+		name === "manage_encounter_tile" &&
+		typeof rawArgs.text === "string" &&
+		(rawArgs.kind === undefined || String(rawArgs.kind).toLowerCase() === "notes")
+	) {
+		cleanArgs.text = stripMonsterOnlyTagsFromNoteText(rawArgs.text, language);
+	}
 	return {
 		...call,
-		args: stripMonsterOnlyTags(call.args, language) as Record<string, unknown>,
+		args: cleanArgs,
 	};
 }
 

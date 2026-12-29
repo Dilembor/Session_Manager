@@ -167,6 +167,34 @@ export const fits = (b: Board, t: Tile, list = b.tiles) =>
 			t.y < o.y + o.h,
 	);
 
+export function buildBoardGridMatrix(
+	board: Pick<Board, "cols" | "rows" | "tiles">,
+): { gridMatrix: (string | null)[][]; freeCells: number } {
+	const cols = Math.max(0, Math.trunc(Number(board.cols) || 0));
+	const rows = Math.max(0, Math.trunc(Number(board.rows) || 0));
+	const gridMatrix: (string | null)[][] = Array.from({ length: rows }, () =>
+		Array.from({ length: cols }, () => null),
+	);
+	for (const tile of board.tiles ?? []) {
+		const startX = Math.max(0, tile.x);
+		const startY = Math.max(0, tile.y);
+		const endX = Math.min(cols, tile.x + tile.w);
+		const endY = Math.min(rows, tile.y + tile.h);
+		for (let y = startY; y < endY; y++) {
+			for (let x = startX; x < endX; x++) {
+				gridMatrix[y][x] = tile.id;
+			}
+		}
+	}
+	let freeCells = 0;
+	for (const row of gridMatrix) {
+		for (const cell of row) {
+			if (cell === null) freeCells++;
+		}
+	}
+	return { gridMatrix, freeCells };
+}
+
 function omitPhaseTileIds(phase: Phase): Phase {
 	const copy = { ...phase };
 	delete copy.tileIds;
