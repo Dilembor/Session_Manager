@@ -17,7 +17,122 @@
 	border-bottom: 2px solid color-mix(in srgb, var(--accent) 70%, var(--border));
 }
 
+.CampaignHero--layered {
+	position: relative;
+	overflow: clip;
+	background: var(--sidebar-bg);
+}
+
+.CampaignHero__parallax {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
+	z-index: 0;
+}
+
+.CampaignHero__layer {
+	position: absolute;
+	inset: 0;
+	will-change: transform;
+	transform: translate3d(0, calc(var(--hero-scroll, 0) * var(--scroll-y, 0px)), 0);
+}
+
+.CampaignHero__layer--l1 {
+	--mouse-x: 6px;
+	--mouse-y: 2px;
+	--scroll-y: 24px;
+}
+
+.CampaignHero__layer--l2 {
+	--mouse-x: 14px;
+	--mouse-y: 4px;
+	--scroll-y: 18px;
+}
+
+.CampaignHero__layer--l3 {
+	--mouse-x: 18px;
+	--mouse-y: 4px;
+	--scroll-y: 12px;
+}
+
+.CampaignHero__layer--l4 {
+	--mouse-x: 36px;
+	--mouse-y: 8px;
+	--scroll-y: 6px;
+}
+
+.CampaignHero__layer--l5 {
+	--mouse-x: 66px;
+	--mouse-y: 14px;
+	--scroll-y: 0px;
+}
+
+.CampaignHero__layerArt {
+	position: absolute;
+	inset: -26px -44px -14px -44px;
+	background-repeat: no-repeat;
+	background-position: center center;
+	background-size: cover;
+	will-change: transform;
+	transform: translate3d(
+		calc(var(--hero-px, 0) * var(--mouse-x, 0px)),
+		calc(var(--hero-py, 0) * var(--mouse-y, 0px)),
+		0
+	);
+}
+
+.CampaignHero__layerCanvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	pointer-events: none;
+}
+
+.CampaignHero__scrim {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--sidebar-bg) 94%, transparent),
+		color-mix(in srgb, var(--sidebar-bg) 68%, transparent) 29%,
+		transparent 62%
+	);
+}
+
+.CampaignHero__haze {
+	position: absolute;
+	inset: -26px 0 0 0;
+	pointer-events: none;
+}
+
+@keyframes campaignHeroScrollParallax {
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(0, var(--scroll-y, 0px), 0);
+	}
+}
+
+@supports ((animation-timeline: view()) and (animation-range: entry)) {
+	.CampaignHero--layered {
+		view-timeline: --campaign-hero;
+	}
+
+	.CampaignHero--layered .CampaignHero__layer {
+		transform: none;
+		animation: campaignHeroScrollParallax linear both;
+		animation-timeline: --campaign-hero;
+		animation-range: exit 0% exit 100%;
+	}
+}
+
 .CampaignHero__brand {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	align-items: center;
 	gap: var(--space-3);
@@ -42,6 +157,8 @@
 }
 
 .CampaignHero__title {
+	position: relative;
+	z-index: 1;
 	margin: var(--space-4) 0 28px;
 	color: inherit;
 	font: 500 clamp(38px, 5cqw, 94px) / 1.05 Georgia, serif;
@@ -49,6 +166,8 @@
 }
 
 .CampaignHero__createButton {
+	position: relative;
+	z-index: 1;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -82,6 +201,8 @@
 }
 
 .SystemPicker {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-2-5);
@@ -128,6 +249,27 @@
 			url("../chronicles.png") 76% top / auto 290px no-repeat var(--sidebar-bg);
 	}
 
+	.CampaignHero--layered {
+		background: var(--sidebar-bg);
+	}
+
+	.CampaignHero--layered .CampaignHero__layerArt {
+		inset: -24px 0 0 0;
+		background-position: 76% top;
+		background-size: auto 290px;
+	}
+
+	.CampaignHero__layerCanvas {
+		display: none;
+	}
+
+	.CampaignHero__scrim {
+		background: linear-gradient(
+			transparent 15%,
+			color-mix(in srgb, var(--sidebar-bg) 97%, transparent) 76%
+		);
+	}
+
 	.CampaignHero__createButton {
 		width: 100%;
 	}
@@ -136,5 +278,21 @@
 @media (max-width: 767px) {
 	.SystemPicker__item {
 		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.CampaignHero--layered .CampaignHero__layer {
+		animation: none;
+		transform: none;
+	}
+
+	.CampaignHero--layered .CampaignHero__layerArt {
+		inset: 0;
+		transform: none;
+	}
+
+	.CampaignHero__layerCanvas {
+		display: none;
 	}
 }

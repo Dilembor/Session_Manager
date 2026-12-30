@@ -10,6 +10,19 @@ import { standardDice, type DiceRules } from "../../../shared/game-systems/contr
 import { basicEncounter, type EncounterRules } from "../../../shared/game-systems/contracts/EncounterRules.ts";
 import { type ContentSlots, EncounterRulesProvider, DiceRulesProvider, GameManifestProvider } from "../../shared/ui/index.js";
 
+export interface LayeredHeroLayer {
+	id: "l1" | "l2" | "l3" | "l4" | "l5";
+	src: string;
+	depthSrc?: string;
+	reliefX?: number;
+	reliefY?: number;
+	haze?: string;
+}
+
+export interface LayeredHeroConfig {
+	layers: readonly LayeredHeroLayer[];
+}
+
 export interface GameUI {
 	dice?: DiceRules;
 	boardTabs?: BoardTabs;
@@ -20,6 +33,7 @@ export interface GameUI {
 	encounter?: EncounterRules;
 	characters?: CharacterSheet;
 	theme?: { workspaceClass: string };
+	layeredHero?: LayeredHeroConfig;
 	buildDemoCampaignBundle?: typeof buildDemoCampaignBundle;
 }
 
