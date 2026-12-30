@@ -54,6 +54,7 @@ import type { useEncounterPageController } from "../../model/useEncounterPageCon
 import {
 	MAX_BOARD_COLS,
 	MAX_BOARD_ROWS,
+	SYSTEM_PHASE_IDS,
 	findFreeCell,
 	isParticipantInPhase,
 	normalizeBoardState,
@@ -707,6 +708,19 @@ export default function BoardView({
 								const isPhaseActiveLinked = phaseLinks.activeLinkedTileIds.has(t.id);
 								const isPhaseHoverLinked = phaseLinks.hoverLinkedTileIds.has(t.id);
 								const isLinkTarget = phaseLinks.linkTargetTileId === t.id;
+								const isCustomPhaseLinked =
+									b.custom &&
+									b.phases.some(
+										(p) =>
+											!SYSTEM_PHASE_IDS.has(p.id) &&
+											Array.isArray(p.tileIds) &&
+											p.tileIds.includes(t.id),
+									);
+								const isPhaseInactiveLinked =
+									isCustomPhaseLinked &&
+									!isPhaseActiveLinked &&
+									!isPhaseHoverLinked &&
+									editingTileId !== t.id;
 								const isTileTurnDone = (() => {
 									if (!b.custom || t.kind !== "live") return false;
 									const actedSet = new Set(b.acted ?? []);
@@ -732,6 +746,7 @@ export default function BoardView({
 											(t.y === 0 && t.x + t.w === b.cols ? " EncounterBoard__corner" : "") +
 											(isPhaseActiveLinked ? " is_phaseActiveLinked" : "") +
 											(isPhaseHoverLinked ? " is_phaseHoverLinked" : "") +
+											(isPhaseInactiveLinked ? " is_phaseInactiveLinked" : "") +
 											(isLinkTarget ? " is_linkTarget" : "") +
 											(isTileTurnDone ? " is_turnDone" : "")
 										}

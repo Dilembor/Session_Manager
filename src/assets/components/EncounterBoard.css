@@ -436,12 +436,15 @@
 		0 0 0 3px color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
-.EncounterBoard__tile.is_turnDone {
+.EncounterBoard__tile.is_turnDone,
+.EncounterBoard__tile.is_phaseInactiveLinked {
 	opacity: 0.7;
 	transition: opacity 0.2s ease;
 }
 
-.EncounterBoard__tile.is_turnDone:hover {
+.EncounterBoard__tile.is_turnDone:hover,
+.EncounterBoard__tile.is_phaseInactiveLinked:hover,
+.EncounterBoard__tile.is_phaseInactiveLinked:focus-within {
 	opacity: 1;
 }
 
