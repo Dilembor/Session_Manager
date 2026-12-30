@@ -723,18 +723,22 @@ export default function BoardView({
 									editingTileId !== t.id;
 								const isTileTurnDone = (() => {
 									if (!b.custom || t.kind !== "live") return false;
-									const actedSet = new Set(b.acted ?? []);
+									if (isPhaseActiveLinked || isPhaseHoverLinked || editingTileId === t.id) {
+										return false;
+									}
 									const tileParticipants = encounter.monsters.filter(
 										(m) =>
 											species(m) === t.name &&
-											isParticipantInPhase(m, b.dc, b.active) &&
 											(m.participantType === "character" || Number(m.currentHp ?? 1) > 0),
 									);
-									return (
-										tileParticipants.length > 0 &&
-										tileParticipants.every((m) =>
-											actedSet.has(String(m.instanceId ?? m.id ?? "")),
-										)
+									if (tileParticipants.length === 0) return false;
+									const activeTileParticipants = tileParticipants.filter((m) =>
+										isParticipantInPhase(m, b.dc, b.active),
+									);
+									if (activeTileParticipants.length === 0) return true;
+									const actedSet = new Set(b.acted ?? []);
+									return activeTileParticipants.every((m) =>
+										actedSet.has(String(m.instanceId ?? m.id ?? "")),
 									);
 								})();
 								return (
