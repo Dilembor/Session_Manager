@@ -404,8 +404,8 @@
 }
 
 .Sidebar__systemSwitch {
-    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 18%, var(--sidebar-bg));
-    border: 1px solid color-mix(in srgb, var(--system-switch-accent, var(--accent)) 55%, transparent);
+    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 18%, var(--system-switch-bg, var(--sidebar-bg)));
+    border: 1px solid color-mix(in srgb, var(--system-switch-accent, var(--accent)) 55%, var(--system-switch-bg, transparent));
     color: var(--sidebar-title);
 }
 
@@ -414,7 +414,7 @@
 }
 
 .Sidebar__systemSwitch:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 28%, var(--sidebar-bg));
+    background: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 28%, var(--system-switch-bg, var(--sidebar-bg)));
     border-color: color-mix(in srgb, var(--system-switch-accent, var(--accent)) 85%, var(--sidebar-title));
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--system-switch-accent, var(--accent)) 35%, transparent);
     color: var(--sidebar-title);

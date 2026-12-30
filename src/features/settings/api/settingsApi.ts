@@ -171,6 +171,21 @@ export const settingsApi = {
 		}
 	},
 	getSettings: (): Promise<SettingsPayload | null> => request("/settings"),
+	async getSystemSettings(
+		systemId: string,
+		signal?: AbortSignal,
+	): Promise<SettingsPayload | null> {
+		try {
+			const response = await fetch(
+				`/api/systems/${encodeURIComponent(systemId)}/settings`,
+				{ cache: "no-store", signal },
+			);
+			if (!response.ok) return null;
+			return (await response.json()) as SettingsPayload;
+		} catch {
+			return null;
+		}
+	},
 	updateSettings: (
 		payload: SettingsPayload,
 	): Promise<SettingsPayload | null> =>

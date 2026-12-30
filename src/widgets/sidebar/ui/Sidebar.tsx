@@ -18,6 +18,11 @@ import {
 	backupApi,
 	type BackupImportStrategy,
 } from "../../../features/backup/index.js";
+import {
+	getThemeDefinition,
+	settingsApi,
+	type ThemeDefinition,
+} from "../../../features/settings/index.js";
 import { systemHref } from "../../../shared/lib/gameSystem.ts";
 import { downloadBlob, lang } from "../../../shared/lib/index.js";
 import { useGameManifest, Button, getTopModal, Icon, Tooltip } from "../../../shared/ui/index.js";
@@ -258,6 +263,26 @@ export default function Sidebar({
 				?.manifest ?? null,
 		[activeSystemId],
 	);
+	const [otherSystemTheme, setOtherSystemTheme] =
+		useState<ThemeDefinition | null>(null);
+	useEffect(() => {
+		const targetSystemId = otherSystem?.id;
+		if (!targetSystemId) {
+			setOtherSystemTheme(null);
+			return;
+		}
+		const controller = new AbortController();
+		void settingsApi
+			.getSystemSettings(targetSystemId, controller.signal)
+			.then((settings) => {
+				if (controller.signal.aborted || !settings) return;
+				setOtherSystemTheme(getThemeDefinition(settings.theme));
+			})
+			.catch(() => {
+				// Ignore errors and keep fallback accent color.
+			});
+		return () => controller.abort();
+	}, [otherSystem?.id]);
 	const handleOpenRulesReference = (
 		initialTab = "conditions",
 		options: SidebarRulesReferenceNavigationOptions = {},
@@ -692,7 +717,11 @@ export default function Sidebar({
 								className="Sidebar__link Sidebar__systemSwitch"
 								style={
 									{
-										"--system-switch-accent": otherSystem.accentColor,
+										"--system-switch-accent":
+											otherSystemTheme?.preview.accent ?? otherSystem.accentColor,
+										...(otherSystemTheme
+											? { "--system-switch-bg": otherSystemTheme.preview.sidebar }
+											: {}),
 									} as CSSProperties
 								}
 								onClick={(event) => {
