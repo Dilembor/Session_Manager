@@ -8,6 +8,7 @@ import { encounter } from "../../../shared/game-systems/systems/coc7/encounter.t
 import { investigatorSheet } from "../../widgets/campaign-entity-card/index.js";
 import { dice } from "../../../shared/game-systems/systems/coc7/dice.ts";
 import { buildCocDemoCampaignBundle } from "../../features/campaign-create/index.js";
+import "../../assets/components/CthulhuWorkspace.css";
 export const ui = {
 	panels: keeperPanels,
 	content: { DiceText, RollTable: CocRollTable },

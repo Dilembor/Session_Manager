@@ -1,0 +1,17 @@
+.CthulhuWorkspace .CampaignHero {
+	background:
+		linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--sidebar-bg) 74%, transparent),
+			transparent 65%
+		),
+		url("../cthulhu-harbor.png") 75% 20% / cover;
+}
+
+@container (max-width: 780px) {
+	.CthulhuWorkspace .CampaignHero {
+		background:
+			linear-gradient(transparent 20%, var(--sidebar-bg) 65%),
+			url("../cthulhu-harbor.png") 84% top / auto 290px no-repeat var(--sidebar-bg);
+	}
+}

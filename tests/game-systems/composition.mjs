@@ -91,7 +91,7 @@ for (const ids of [...all.map(id => [id]), all]) {
 
 test("core contracts, transport, storage and routes have no concrete rules imports", async () => {
 	const files = ["scripts/run-project.mjs", "shared/encounterBoard.ts", "src/App.tsx", "src/main.tsx", "server/mountLibrary.ts", "server/server.ts",
-		"server/modules/gameSystems/databases.ts", "server/modules/gameSystems/aiInstructions.ts", "src/app/game-systems/GameSystemProvider.tsx"];
+		"server/modules/gameSystems/databases.ts", "server/modules/gameSystems/aiInstructions.ts", "src/app/game-systems/GameSystemProvider.tsx", "src/app/game-systems/SystemPicker.tsx"];
 	for (const directory of ["shared/game-systems/contracts", "shared/game-systems/mechanics", "server/storage",
 		"server/routes", "server/modules/drive", "src/shared/api", "src/shared/model", "src/shared/ui"]) {
 		for (const file of await readdir(directory, { recursive: true })) {

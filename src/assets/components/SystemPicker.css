@@ -1,0 +1,140 @@
+.CampaignHero {
+	--hero-accent: color-mix(in srgb, var(--accent) 62%, var(--sidebar-title));
+	display: grid;
+	align-content: center;
+	justify-items: start;
+	min-height: 26cqw;
+	padding: 42px 6%;
+	color: var(--sidebar-title);
+	background:
+		linear-gradient(
+			90deg,
+			color-mix(in srgb, var(--sidebar-bg) 94%, transparent),
+			color-mix(in srgb, var(--sidebar-bg) 68%, transparent) 29%,
+			transparent 62%
+		),
+		url("../chronicles.png") center 24% / cover;
+	border-bottom: 2px solid color-mix(in srgb, var(--accent) 70%, var(--border));
+}
+
+.CampaignHero__brand {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	color: var(--hero-accent);
+	font: bold 18px Georgia, serif;
+	letter-spacing: 0.28em;
+}
+
+.CampaignHero__brand .Tooltip__trigger {
+	cursor: help;
+}
+
+.CampaignHero__brand::after {
+	content: "";
+	width: 85px;
+	height: 1px;
+	background: linear-gradient(90deg, currentColor, transparent);
+}
+
+.CampaignHero__logo {
+	flex-shrink: 0;
+}
+
+.CampaignHero__title {
+	margin: var(--space-4) 0 28px;
+	color: inherit;
+	font: 500 clamp(38px, 5cqw, 94px) / 1.05 Georgia, serif;
+	text-shadow: 0 3px 12px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+}
+
+.CampaignHero__createButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	width: min(216px, 100%);
+	min-width: 0;
+	padding: 0 var(--space-3-5);
+	height: 46px;
+	border-radius: var(--radius-xs);
+	border: 1px solid color-mix(in srgb, var(--accent) 75%, var(--sidebar-title));
+	font: 600 15px var(--font-body);
+	cursor: pointer;
+	background: linear-gradient(
+		color-mix(in srgb, var(--accent) 88%, var(--sidebar-title)),
+		var(--accent)
+	);
+	color: var(--text-on-accent);
+	transition:
+		filter var(--anim-duration-fast) var(--anim-ease-standard),
+		box-shadow var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.CampaignHero__createButton:hover:not(:disabled) {
+	box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+	filter: brightness(1.08);
+}
+
+.CampaignHero__createButton:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.SystemPicker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2-5);
+	margin-bottom: 18px;
+}
+
+.SystemPicker__item {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2-5);
+	min-height: 48px;
+	padding: 0 var(--space-4);
+	border-radius: var(--radius-md);
+	border: 1px solid color-mix(in srgb, var(--sidebar-title) 34%, transparent);
+	background: color-mix(in srgb, var(--sidebar-bg) 90%, transparent);
+	color: var(--sidebar-title);
+	font: 600 15px var(--font-body);
+	text-decoration: none;
+	transition:
+		border-color var(--anim-duration-fast) var(--anim-ease-standard),
+		background-color var(--anim-duration-fast) var(--anim-ease-standard),
+		color var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.SystemPicker__item:hover,
+.SystemPicker__item[aria-current="page"] {
+	border-color: var(--hero-accent);
+	background: color-mix(
+		in srgb,
+		color-mix(in srgb, var(--accent) 26%, var(--sidebar-bg)) 94%,
+		transparent
+	);
+	color: var(--hero-accent);
+}
+
+@container (max-width: 780px) {
+	.CampaignHero {
+		padding: 160px 6% 32px;
+		background:
+			linear-gradient(
+				transparent 15%,
+				color-mix(in srgb, var(--sidebar-bg) 97%, transparent) 76%
+			),
+			url("../chronicles.png") 76% top / auto 290px no-repeat var(--sidebar-bg);
+	}
+
+	.CampaignHero__createButton {
+		width: 100%;
+	}
+}
+
+@media (max-width: 767px) {
+	.SystemPicker__item {
+		width: 100%;
+	}
+}
